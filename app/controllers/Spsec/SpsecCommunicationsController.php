@@ -40,7 +40,6 @@ class SpsecCommunicationsController
 
         // Filters
         $search        = trim($_GET['search']   ?? '');
-        $filterStatus  = trim($_GET['status']   ?? '');
         $filterCat     = trim($_GET['category'] ?? '');
 
         $filterConditions = [];
@@ -100,11 +99,6 @@ class SpsecCommunicationsController
             $filterConditions[] = '(d.tracking_number LIKE ? OR d.subject_matter LIKE ?)';
             $filterParams[]     = "%{$search}%";
             $filterParams[]     = "%{$search}%";
-        }
-
-        if ($filterStatus !== '') {
-            $filterConditions[] = 'ds.id = ?';
-            $filterParams[]     = $filterStatus;
         }
 
         if ($filterCat !== '') {
@@ -171,14 +165,6 @@ class SpsecCommunicationsController
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([...$filterParams, $perPage, $offset]);
         $documents = $stmt->fetchAll();
-
-        // Dropdown filter options
-        $documentStatuses = $this->pdo->query("
-            SELECT id, name
-            FROM document_statuses
-            WHERE is_active = 1 AND is_deleted = 0
-            ORDER BY name ASC
-        ")->fetchAll();
 
         $communicationCategories = $this->pdo->query("
             SELECT id, name

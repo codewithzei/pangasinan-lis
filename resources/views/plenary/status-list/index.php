@@ -23,7 +23,14 @@ $page                   = $page                   ?? 1;
 $totalPages             = $totalPages             ?? 1;
 $total                  = $total                  ?? 0;
 $search                 = $search                 ?? '';
+$documentTypeId         = $documentTypeId         ?? 0;
+$perPage                = $perPage                ?? 20;
+$page                   = max(1, (int) $page);
+$totalPages             = max(1, (int) $totalPages);
+$firstRecord            = $total > 0 ? (($page - 1) * $perPage) + 1 : 0;
+$lastRecord             = min($page * $perPage, $total);
 $tabCounts['petitions'] = $tabCounts['petitions'] ?? 0;
+$hasStatusListFilters = $search !== '' || ($tab === 'legislative' && $documentTypeId > 0);
 $listTitle = $tab === 'communications'
     ? 'Finalized Communications'
     : ($tab === 'petitions' ? 'Finalized Petitions' : 'Finalized Documents');
@@ -36,9 +43,10 @@ function slTabUrl(string $targetTab, string $search = ''): string {
     return BASE_URL . '/plenary/status-list?' . $qs;
 }
 
-function slPageUrl(string $tab, int $pageNum, string $search): string {
+function slPageUrl(string $tab, int $pageNum, string $search, int $documentTypeId = 0): string {
     $qs = 'tab=' . $tab . '&page=' . $pageNum;
     if ($search !== '') { $qs .= '&search=' . urlencode($search); }
+    if ($documentTypeId > 0 && $tab === 'legislative') { $qs .= '&document_type_id=' . $documentTypeId; }
     return BASE_URL . '/plenary/status-list?' . $qs;
 }
 
@@ -118,7 +126,7 @@ function slDecisionLabel(string $decision): string {
     <!-- Tabs -->
     <section>
         <div class="border-b border-gray-200">
-            <nav class="-mb-px flex flex-wrap gap-6" aria-label="Finalized documents tabs">
+            <nav class="-mb-px flex flex-nowrap gap-6 overflow-x-auto overscroll-x-contain" aria-label="Finalized documents tabs">
                 <?php
                 $tabs = [
                     'legislative'    => ['label' => 'Legislative Documents', 'count' => $tabCounts['legislative']],
@@ -130,7 +138,7 @@ function slDecisionLabel(string $decision): string {
                 ?>
                 <a href="<?= slTabUrl($tabKey, $search) ?>"
                    class="<?= $isActive ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>
-                          whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                          shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     <?= htmlspecialchars($tabInfo['label']) ?>
                     <span class="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold
                                  <?= $isActive ? 'bg-primary text-white' : 'bg-gray-100 text-gray-700' ?>">
@@ -145,36 +153,123 @@ function slDecisionLabel(string $decision): string {
     <!-- List -->
     <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
-        <!-- Search bar -->
+        <!-- List heading and filters -->
         <div class="flex min-w-0 flex-col gap-4 border-b border-gray-100 px-5 py-5 md:px-6 xl:flex-row xl:items-center xl:justify-between">
-            <div class="shrink-0">
+            <div class="min-w-0">
                 <h2 class="text-base font-semibold text-gray-900"><?= htmlspecialchars($listTitle) ?></h2>
-                <p class="mt-1 text-xs text-gray-500"><?= number_format($total) ?> record<?= $total !== 1 ? 's' : '' ?> found</p>
+                <p class="mt-1 text-xs text-gray-500">
+                    <?php if ($total > 0): ?>
+                        Showing <?= number_format($firstRecord) ?>–<?= number_format($lastRecord) ?> of <?= number_format($total) ?> records
+                    <?php else: ?>
+                        No records found
+                    <?php endif; ?>
+                </p>
             </div>
             <form method="GET" action="<?= BASE_URL ?>/plenary/status-list"
-                  class="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center xl:max-w-2xl xl:justify-end">
+                  class="hidden w-full min-w-0 items-center justify-end gap-2 xl:flex xl:flex-1">
                 <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
-                <div class="relative min-w-0 flex-1">
+                <div class="relative w-full min-w-0 flex-none xl:flex-1" style="max-width: 360px;">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
+                    <label class="sr-only" for="status-list-desktop-search">Search finalized records</label>
                     <input type="search" name="search" value="<?= htmlspecialchars($search) ?>"
-                           placeholder="Search tracking #, subject, or document number"
+                           id="status-list-desktop-search" placeholder="Search tracking #, subject, type, or document number"
                            class="block w-full min-w-0 rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm
                                   text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none
                                   focus:ring-2 focus:ring-primary/20">
                 </div>
-                <button type="submit"
-                        class="shrink-0 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white
-                               transition hover:bg-indigo-700">Filter</button>
-                <?php if ($search !== ''): ?>
+                <?php if ($tab === 'legislative'): ?>
+                    <label class="sr-only" for="status-list-desktop-document-type">Document type</label>
+                    <select id="status-list-desktop-document-type" name="document_type_id"
+                            class="w-48 min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700
+                                   focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        <option value="0">All document types</option>
+                        <?php foreach ($legislativeDocumentTypes as $documentType): ?>
+                            <option value="<?= (int) $documentType['id'] ?>"
+                                <?= (int) $documentType['id'] === (int) $documentTypeId ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($documentType['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+                <button type="submit" class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                    Filter
+                </button>
+                <?php if ($hasStatusListFilters): ?>
                     <a href="<?= slTabUrl($tab) ?>"
-                       class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-center text-sm font-medium
-                              text-gray-700 transition hover:bg-gray-50">Clear</a>
+                       class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-center text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                        Clear
+                    </a>
                 <?php endif; ?>
             </form>
+
+            <div class="flex min-w-0 items-center gap-2 xl:hidden">
+                <form method="GET" action="<?= BASE_URL ?>/plenary/status-list" class="relative min-w-0 flex-1">
+                    <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
+                    <?php if ($tab === 'legislative'): ?>
+                        <input type="hidden" name="document_type_id" value="<?= (int) $documentTypeId ?>">
+                    <?php endif; ?>
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <label class="sr-only" for="status-list-mobile-search">Search finalized records</label>
+                    <input type="search" id="status-list-mobile-search" name="search" value="<?= htmlspecialchars($search) ?>"
+                           placeholder="Search tracking #, subject, or document number"
+                           class="block w-full min-w-0 rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                </form>
+                <?php if ($tab === 'legislative'): ?>
+                    <button type="button" data-inbox-filter-target="#status-list-filter-sheet"
+                            aria-label="Open filters" aria-haspopup="dialog"
+                            class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
+                        </svg>
+                        <?php if ($documentTypeId > 0): ?>
+                            <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
+                        <?php endif; ?>
+                    </button>
+                <?php endif; ?>
+            </div>
         </div>
+
+        <?php if ($tab === 'legislative'): ?>
+            <div id="status-list-filter-sheet" class="fixed inset-0 z-50 hidden xl:hidden">
+                <button type="button" class="inbox-filter-backdrop absolute inset-0 bg-gray-950/40" aria-label="Close filters"></button>
+                <form method="GET" action="<?= BASE_URL ?>/plenary/status-list"
+                      class="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-5 shadow-2xl">
+                    <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
+                    <input type="hidden" name="search" value="<?= htmlspecialchars($search) ?>">
+                    <div class="mb-4 flex items-center justify-between">
+                        <h3 class="font-semibold text-gray-900">Filters</h3>
+                        <button type="button" class="inbox-filter-close text-sm text-gray-500">Close</button>
+                    </div>
+                    <label for="status-list-mobile-document-type" class="mb-1 block text-xs font-medium text-gray-600">Document type</label>
+                    <select id="status-list-mobile-document-type" name="document_type_id"
+                            class="mb-4 w-full rounded-lg border border-gray-200 bg-white px-3 py-3 text-sm text-gray-700">
+                        <option value="0">All document types</option>
+                        <?php foreach ($legislativeDocumentTypes as $documentType): ?>
+                            <option value="<?= (int) $documentType['id'] ?>"
+                                <?= (int) $documentType['id'] === (int) $documentTypeId ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($documentType['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="flex gap-2">
+                        <button type="submit" class="flex-1 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white">Apply filters</button>
+                        <?php if ($hasStatusListFilters): ?>
+                            <a href="<?= slTabUrl($tab) ?>"
+                               class="rounded-lg border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700">
+                                Clear
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+            <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
+        <?php endif; ?>
 
         <?php if ($tab === 'communications'): ?>
         <!-- ── Communications Table ──────────────────────────────────────── -->
@@ -182,21 +277,17 @@ function slDecisionLabel(string $decision): string {
             <table class="w-full min-w-[1320px] text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="px-6 py-3 font-bold">Decision / Category</th>
-                        <th class="px-6 py-3 font-bold">Committees</th>
-                        <th class="px-6 py-3 font-bold">Proposed No.</th>
-                        <th class="px-6 py-3 font-bold">Resolution No.</th>
+                        <th class="px-6 py-3 font-bold">Document Tracking</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Type</th>
+                        <th class="px-6 py-3 font-bold">Decision</th>
                         <th class="px-6 py-3 font-bold">Finalized</th>
-                        <th class="px-6 py-3 font-bold">Files</th>
                         <th class="px-6 py-3 font-bold text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($communicationDocuments)): ?>
                         <tr>
-                            <td colspan="9" class="px-6 py-16 text-center">
+                            <td colspan="5" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
@@ -216,17 +307,21 @@ function slDecisionLabel(string $decision): string {
                                 : ($row['fr_final_output_type'] ?? '');
                             $propNum       = $isAdopted ? ($row['adoption_proposed_number']  ?? '') : ($row['fr_proposed_number']  ?? '');
                             $finalizedDate = $row['finalized_at'] ?? null;
-                            $committeeNames = $row['committee_names'] ?? '';
-                            $resFiles       = $row['resolution_files'] ?? [];
                         ?>
                             <tr class="hover:bg-gray-50/50 transition">
                                 <td class="px-6 py-4">
-                                    <div class="font-medium text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
-                                    <div class="text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></div>
+                                    <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
+                                    <?php if (!empty($propNum)): ?>
+                                        <div class="mt-1 text-xs text-gray-500">Proposed: <span class="font-medium text-gray-700"><?= htmlspecialchars($propNum) ?></span></div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($resNum)): ?>
+                                        <div class="mt-1 text-xs text-gray-500"><?= htmlspecialchars($finalOutputType ?: 'Resolution') ?>: <span class="font-medium text-primary"><?= htmlspecialchars($resNum) ?></span></div>
+                                    <?php endif; ?>
+                                    <div class="mt-1 text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <?php $approvedSubject = $row['adoption_approved_subject_matter'] ?: $row['fr_approved_subject_matter']; ?>
-                                    <p class="max-w-xs line-clamp-2 text-gray-800">
+                                    <p class="break-words text-gray-800">
                                         <?= htmlspecialchars($approvedSubject ?: $row['subject_matter']) ?>
                                     </p>
                                     <?php if (!empty($approvedSubject)
@@ -234,6 +329,12 @@ function slDecisionLabel(string $decision): string {
                                         <p class="mt-1 max-w-xs line-clamp-2 text-xs text-gray-500">
                                             Original: <?= htmlspecialchars($row['subject_matter']) ?>
                                         </p>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['document_type_name'])): ?>
+                                        <span class="mt-2 inline-flex max-w-full whitespace-normal break-words rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                              style="background-color:<?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>1a;color:<?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>;">
+                                            <?= htmlspecialchars($row['document_type_name']) ?>
+                                        </span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-6 py-4">
@@ -250,48 +351,10 @@ function slDecisionLabel(string $decision): string {
                                         <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600"><span class="h-1.5 w-1.5 rounded-full bg-gray-400"></span><?= htmlspecialchars(slDecisionLabel($frDecision)) ?></span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="px-6 py-4 text-xs text-gray-700">
-                                    <?= !empty($committeeNames)
-                                        ? htmlspecialchars($committeeNames)
-                                        : '<span class="italic text-gray-400">—</span>' ?>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <?= !empty($propNum)
-                                        ? '<span class="text-sm text-gray-800">' . htmlspecialchars($propNum) . '</span>'
-                                        : '<span class="text-xs italic text-gray-400">—</span>' ?>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <?php if ($finalOutputType !== ''): ?>
-                                        <span class="mb-1 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                                            <?= htmlspecialchars(ucfirst(strtolower($finalOutputType))) ?>
-                                        </span>
-                                    <?php endif; ?>
-                                    <?= !empty($resNum)
-                                        ? '<span class="font-semibold text-primary">' . htmlspecialchars($resNum) . '</span>'
-                                        : '<span class="text-xs italic text-gray-400">—</span>' ?>
-                                </td>
                                 <td class="px-6 py-4 text-sm font-medium text-emerald-700">
                                     <?= !empty($finalizedDate)
                                         ? htmlspecialchars(date('M j, Y', strtotime($finalizedDate)))
                                         : '<span class="italic text-gray-400">—</span>' ?>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <?php if (!empty($resFiles)): ?>
-                                        <div class="space-y-1">
-                                            <?php foreach ($resFiles as $rf): ?>
-                                                <a href="<?= BASE_URL ?>/<?= htmlspecialchars($rf['file_path']) ?>"
-                                                   target="_blank" rel="noopener noreferrer"
-                                                   class="flex items-center gap-1 text-xs text-primary hover:underline">
-                                                    <svg class="h-3 w-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
-                                                    </svg>
-                                                    <span class="truncate max-w-[120px]"><?= htmlspecialchars($rf['original_filename']) ?></span>
-                                                </a>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-xs italic text-gray-400">—</span>
-                                    <?php endif; ?>
                                 </td>
                                 <td class="px-6 py-4 text-right whitespace-nowrap">
                                     <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
@@ -318,12 +381,9 @@ function slDecisionLabel(string $decision): string {
             <table class="w-full min-w-[1240px] text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="px-6 py-3 font-bold">Type</th>
+                        <th class="px-6 py-3 font-bold">Document Tracking</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Type</th>
                         <th class="px-6 py-3 font-bold">Decision</th>
-                        <th class="px-6 py-3 font-bold">Committee(s)</th>
-                        <th class="px-6 py-3 font-bold">Resolution No.</th>
                         <th class="px-6 py-3 font-bold">Date Approved</th>
                         <th class="px-6 py-3 font-bold text-right">Action</th>
                     </tr>
@@ -331,7 +391,7 @@ function slDecisionLabel(string $decision): string {
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($petitionsDocuments ?? [])): ?>
                         <tr>
-                            <td colspan="8" class="px-6 py-16 text-center">
+                            <td colspan="5" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -352,26 +412,26 @@ function slDecisionLabel(string $decision): string {
                         ?>
                         <tr class="hover:bg-gray-50/50 transition">
                             <td class="px-6 py-4">
-                                <div class="font-medium text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
-                                <div class="text-xs text-gray-500">
-                                    <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 max-w-xs">
-                                <p class="line-clamp-2 font-medium text-gray-900"><?= htmlspecialchars($row['adoption_approved_subject_matter'] ?: $row['subject_matter']) ?></p>
-                                <?php if (!empty($row['adoption_approved_subject_matter'])
-                                    && $row['adoption_approved_subject_matter'] !== $row['subject_matter']): ?>
-                                    <p class="mt-1 line-clamp-2 text-xs text-gray-500">Original: <?= htmlspecialchars($row['subject_matter']) ?></p>
+                                <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
+                                <?php if (!empty($row['adoption_proposed_number'])): ?>
+                                    <div class="mt-1 text-xs text-gray-500">Proposed: <span class="font-medium text-gray-700"><?= htmlspecialchars($row['adoption_proposed_number']) ?></span></div>
                                 <?php endif; ?>
+                                <?php if (!empty($resolutionNo)): ?>
+                                    <div class="mt-1 text-xs text-gray-500"><?= htmlspecialchars($finalOutputType ?: 'Resolution') ?>: <span class="font-medium text-primary"><?= htmlspecialchars($resolutionNo) ?></span></div>
+                                <?php endif; ?>
+                                <div class="mt-1 text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></div>
                             </td>
                             <td class="px-6 py-4">
+                                <p class="break-words font-medium text-gray-900"><?= htmlspecialchars($row['adoption_approved_subject_matter'] ?: $row['subject_matter']) ?></p>
+                                <?php if (!empty($row['adoption_approved_subject_matter'])
+                                    && $row['adoption_approved_subject_matter'] !== $row['subject_matter']): ?>
+                                    <p class="mt-1 break-words text-xs text-gray-500">Original: <?= htmlspecialchars($row['subject_matter']) ?></p>
+                                <?php endif; ?>
                                 <?php if (!empty($row['document_type_name'])): ?>
-                                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
+                                    <span class="mt-2 inline-flex max-w-full whitespace-normal break-words rounded-full px-2 py-0.5 text-xs font-semibold"
                                           style="background-color:<?= htmlspecialchars($typeColor) ?>1a;color:<?= htmlspecialchars($typeColor) ?>;">
                                         <?= htmlspecialchars($row['document_type_name']) ?>
                                     </span>
-                                <?php else: ?>
-                                    <span class="text-xs italic text-gray-400">—</span>
                                 <?php endif; ?>
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-700">
@@ -385,24 +445,6 @@ function slDecisionLabel(string $decision): string {
                                     </span>
                                 <?php else: ?>
                                     <span class="text-xs italic text-gray-400">—</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-700">
-                                <?= !empty($row['committee_names'])
-                                    ? '<span class="text-gray-800">' . htmlspecialchars($row['committee_names']) . '</span>'
-                                    : '<span class="text-xs italic text-gray-400">—</span>' ?>
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-700">
-                                <?php if ($finalOutputType !== ''): ?>
-                                    <span class="mb-1 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                                        <?= htmlspecialchars(ucfirst(strtolower($finalOutputType))) ?>
-                                    </span>
-                                <?php endif; ?>
-                                <?= $resolutionNo !== ''
-                                    ? '<span class="font-medium">' . htmlspecialchars($resolutionNo) . '</span>'
-                                    : '<span class="text-xs italic text-gray-400">—</span>' ?>
-                                <?php if (!empty($row['adoption_proposed_number'])): ?>
-                                    <div class="text-xs text-gray-400">Proposed: <?= htmlspecialchars($row['adoption_proposed_number']) ?></div>
                                 <?php endif; ?>
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-700">
@@ -432,25 +474,21 @@ function slDecisionLabel(string $decision): string {
         </div>
         <?php else: ?>
         <!-- ── Legislative Documents Table ──────────────────────────────── -->                <div class="hidden overflow-x-auto 2xl:block">
-            <table class="w-full min-w-[1400px] text-left text-sm">
+            <table class="w-full table-fixed min-w-[960px] text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Approved No.</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="px-6 py-3 font-bold">Type</th>
-                        <th class="px-6 py-3 font-bold">Authors</th>
-                        <th class="px-6 py-3 font-bold">Committees</th>
-                        <th class="px-6 py-3 font-bold">1st Reading</th>
-                        <th class="px-6 py-3 font-bold">2nd Reading</th>
-                        <th class="px-6 py-3 font-bold">Date Approved</th>
-                        <th class="px-6 py-3 font-bold text-right">Action</th>
+                        <th class="w-[17%] px-3 py-3 font-bold">Document Tracking</th>
+                        <th class="w-[29%] px-3 py-3 font-bold">Subject Matter / Type</th>
+                        <th class="w-[19%] px-3 py-3 font-bold">Authors / Sponsors</th>
+                        <th class="w-[14%] px-3 py-3 font-bold">Reading Dates</th>
+                        <th class="w-[10%] px-2 py-3 font-bold">Date Approved</th>
+                        <th class="w-[11%] px-2 py-3 font-bold text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($documents)): ?>
                         <tr>
-                            <td colspan="10" class="px-6 py-16 text-center">
+                            <td colspan="6" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -463,63 +501,58 @@ function slDecisionLabel(string $decision): string {
                     <?php else: ?>
                         <?php foreach ($documents as $row): ?>
                             <tr class="hover:bg-gray-50/50 transition">
-                                <td class="px-6 py-4">
-                                    <div class="font-medium text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
-                                    <div class="text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></div>
-                                </td>
-                                <td class="px-6 py-4">
+                                <td class="px-3 py-4">
+                                    <div class="break-words font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
                                     <?php if (!empty($row['approved_no'])): ?>
-                                        <span class="font-semibold text-primary"><?= htmlspecialchars($row['approved_no']) ?></span>
-                                    <?php else: ?>
-                                        <span class="text-xs italic text-gray-400">—</span>
+                                        <div class="mt-1 text-xs text-gray-500">Approved: <span class="font-medium text-primary"><?= htmlspecialchars($row['approved_no']) ?></span></div>
                                     <?php endif; ?>
+                                    <?php if (!empty($row['proposed_number'])): ?>
+                                        <div class="mt-1 text-xs text-gray-500">Proposed: <span class="font-medium text-gray-700"><?= htmlspecialchars($row['proposed_number']) ?></span></div>
+                                    <?php endif; ?>
+                                    <div class="mt-1 text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></div>
                                 </td>
-                                <td class="px-6 py-4">
-                                    <div class="max-w-xs">
-                                        <p class="line-clamp-2 text-gray-900">
-                                            <?= htmlspecialchars($row['approved_subject_matter'] ?: $row['subject_matter']) ?>
-                                        </p>
-                                        <?php if (!empty($row['proposed_number'])): ?>
-                                            <p class="text-xs text-gray-500 mt-0.5">Proposed: <?= htmlspecialchars($row['proposed_number']) ?></p>
-                                        <?php endif; ?>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4">
+                                <td class="px-3 py-4">
+                                    <p class="whitespace-pre-wrap break-words text-gray-900"><?= htmlspecialchars($row['approved_subject_matter'] ?: $row['subject_matter']) ?></p>
                                     <?php if (!empty($row['document_type_name'])): ?>
-                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                        <span class="mt-2 inline-flex max-w-full whitespace-normal break-words rounded-full px-2 py-0.5 text-xs font-semibold"
                                               style="background-color: <?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>1a;
                                                      color: <?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>;">
                                             <?= htmlspecialchars($row['document_type_name']) ?>
                                         </span>
-                                    <?php else: ?>
-                                        <span class="text-xs italic text-gray-400">—</span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="px-6 py-4 text-xs text-gray-700">
-                                    <?= !empty($row['author_names']) ? htmlspecialchars($row['author_names']) : '<span class="italic text-gray-400">—</span>' ?>
-                                </td>
-                                <td class="px-6 py-4 text-xs text-gray-700">
-                                    <?= !empty($row['committee_names']) ? htmlspecialchars($row['committee_names']) : '<span class="italic text-gray-400">—</span>' ?>
-                                </td>
-                                <td class="px-6 py-4 text-xs text-gray-700">
-                                    <?php if (!empty($row['first_reading_date'])): ?>
-                                        <?= htmlspecialchars(date('M j, Y', strtotime($row['first_reading_date']))) ?>
-                                        <span class="block text-gray-400"><?= htmlspecialchars(str_replace('_', ' ', $row['first_reading_action'] ?? '')) ?></span>
+                                <td class="px-3 py-4 text-xs text-gray-700">
+                                    <?php if (!empty($row['author_names']) || !empty($row['coauthor_names'])): ?>
+                                        <?php foreach ([
+                                            ['label' => 'Author', 'names' => $row['author_names'] ?? ''],
+                                            ['label' => 'Co-author', 'names' => $row['coauthor_names'] ?? ''],
+                                        ] as $authorGroup): ?>
+                                            <?php if ($authorGroup['names']): ?>
+                                                <p class="mt-1 text-[10px] font-medium uppercase tracking-wide text-gray-400"><?= $authorGroup['label'] ?></p>
+                                                <p class="text-xs leading-5 text-gray-700"><?= htmlspecialchars($authorGroup['names']) ?></p>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
                                     <?php else: ?>
                                         <span class="italic text-gray-400">—</span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="px-6 py-4 text-xs text-gray-700">
-                                    <?= !empty($row['second_reading_date'])
-                                        ? htmlspecialchars(date('M j, Y', strtotime($row['second_reading_date'])))
-                                        : '<span class="italic text-gray-400">—</span>' ?>
+                                <td class="px-4 py-4 text-xs text-gray-700">
+                                    <?php if (!empty($row['first_reading_date'])): ?>
+                                        <div><span class="font-medium text-gray-500">1st:</span> <?= htmlspecialchars(date('M j, Y', strtotime($row['first_reading_date']))) ?></div>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['second_reading_date'])): ?>
+                                        <div class="mt-1"><span class="font-medium text-gray-500">2nd:</span> <?= htmlspecialchars(date('M j, Y', strtotime($row['second_reading_date']))) ?></div>
+                                    <?php endif; ?>
+                                    <?php if (empty($row['first_reading_date']) && empty($row['second_reading_date'])): ?>
+                                        <span class="italic text-gray-400">—</span>
+                                    <?php endif; ?>
                                 </td>
-                                <td class="px-6 py-4 text-sm font-medium text-emerald-700">
+                                <td class="whitespace-nowrap px-2 py-4 text-xs font-medium text-emerald-700">
                                     <?= !empty($row['date_finalized'])
                                         ? htmlspecialchars(date('M j, Y', strtotime($row['date_finalized'])))
                                         : '<span class="italic text-gray-400">—</span>' ?>
                                 </td>
-                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                <td class="px-2 py-4 text-right whitespace-nowrap">
                                     <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
                                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white
                                               px-3 py-1.5 text-xs font-medium text-gray-700 hover:border-primary
@@ -557,8 +590,6 @@ function slDecisionLabel(string $decision): string {
                             : ($row['fr_final_output_type'] ?? '');
                         $propNum = $isAdopted ? ($row['adoption_proposed_number'] ?? '') : ($row['fr_proposed_number'] ?? '');
                         $finalizedDate = $row['finalized_at'] ?? null;
-                        $committeeNames = $row['committee_names'] ?? '';
-                        $resFiles = $row['resolution_files'] ?? [];
                         if ($isAdopted) {
                             $decisionLabel = 'Adopted Comm. Report';
                             $decisionClass = 'bg-emerald-50 text-emerald-700';
@@ -578,27 +609,23 @@ function slDecisionLabel(string $decision): string {
                         }
                     ?>
                         <article class="p-5 sm:p-6">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="min-w-0">
-                                    <p class="break-words font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></p>
-                                    <p class="mt-1 text-xs text-gray-400"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></p>
-                                </div>
-                                <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
-                                   class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                    </svg>
-                                    View
-                                </a>
+                            <div class="min-w-0">
+                                <p class="break-words font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></p>
+                                <p class="mt-1 text-xs text-gray-400"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></p>
                             </div>
                             <p class="mt-4 text-sm font-medium leading-6 text-gray-900"><?= htmlspecialchars($approvedSubject ?: $row['subject_matter']) ?></p>
                             <?php if (!empty($approvedSubject) && $approvedSubject !== $row['subject_matter']): ?>
                                 <p class="mt-1 text-xs leading-5 text-gray-500">Original: <?= htmlspecialchars($row['subject_matter']) ?></p>
                             <?php endif; ?>
+                            <?php if (!empty($row['document_type_name'])): ?>
+                                <span class="mt-2 inline-flex max-w-full whitespace-normal break-words rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                      style="background-color:<?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>1a;color:<?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>;">
+                                    <?= htmlspecialchars($row['document_type_name']) ?>
+                                </span>
+                            <?php endif; ?>
                             <dl class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
                                 <div>
-                                    <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Decision / Category</dt>
+                                    <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400"></dt>Decision
                                     <dd class="mt-1">
                                         <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold <?= $decisionClass ?>">
                                             <span class="h-1.5 w-1.5 rounded-full <?= $decisionDot ?>"></span><?= htmlspecialchars($decisionLabel ?: '—') ?>
@@ -608,7 +635,6 @@ function slDecisionLabel(string $decision): string {
                                         <?php endif; ?>
                                     </dd>
                                 </div>
-                                <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Committees</dt><dd class="mt-1 text-sm text-gray-700"><?= htmlspecialchars($committeeNames ?: '—') ?></dd></div>
                                 <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Proposed No.</dt><dd class="mt-1 text-sm text-gray-700"><?= htmlspecialchars($propNum ?: '—') ?></dd></div>
                                 <div>
                                     <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Resolution No.</dt>
@@ -618,21 +644,17 @@ function slDecisionLabel(string $decision): string {
                                     </dd>
                                 </div>
                                 <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Finalized</dt><dd class="mt-1 text-sm text-gray-700"><?= $finalizedDate ? htmlspecialchars(date('M j, Y', strtotime($finalizedDate))) : '—' ?></dd></div>
-                                <div>
-                                    <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Files</dt>
-                                    <dd class="mt-1">
-                                        <?php if (!empty($resFiles)): ?>
-                                            <div class="space-y-1">
-                                                <?php foreach ($resFiles as $rf): ?>
-                                                    <a href="<?= BASE_URL ?>/<?= htmlspecialchars($rf['file_path']) ?>" target="_blank" rel="noopener noreferrer" class="block break-all text-xs text-primary hover:underline"><?= htmlspecialchars($rf['original_filename']) ?></a>
-                                                <?php endforeach; ?>
-                                            </div>
-                                        <?php else: ?>
-                                            <span class="text-sm text-gray-500">—</span>
-                                        <?php endif; ?>
-                                    </dd>
-                                </div>
                             </dl>
+                            <div class="mt-4 flex justify-end border-t border-gray-100 pt-3">
+                                <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
+                                   class="inline-flex max-w-56 items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary">
+                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.065 7-9.542 7s-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                    <span>View</span>
+                                </a>
+                            </div>
                         </article>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -663,34 +685,25 @@ function slDecisionLabel(string $decision): string {
                         }
                     ?>
                         <article class="p-5 sm:p-6">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="min-w-0">
-                                    <p class="break-words font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></p>
-                                    <p class="mt-1 text-xs text-gray-400"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></p>
-                                </div>
-                                <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
-                                   class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                    </svg>
-                                    View
-                                </a>
+                            <div class="min-w-0">
+                                <p class="break-words font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></p>
+                                <p class="mt-1 text-xs text-gray-400"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></p>
                             </div>
                             <p class="mt-4 text-sm font-medium leading-6 text-gray-900"><?= htmlspecialchars($row['adoption_approved_subject_matter'] ?: $row['subject_matter']) ?></p>
                             <?php if (!empty($row['adoption_approved_subject_matter']) && $row['adoption_approved_subject_matter'] !== $row['subject_matter']): ?>
                                 <p class="mt-1 text-xs leading-5 text-gray-500">Original: <?= htmlspecialchars($row['subject_matter']) ?></p>
                             <?php endif; ?>
+                            <?php if (!empty($row['document_type_name'])): ?>
+                                <span class="mt-2 inline-flex max-w-full whitespace-normal break-words rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      style="background-color: <?= htmlspecialchars($typeColor) ?>14; color: <?= htmlspecialchars($typeColor) ?>;">
+                                    <?= htmlspecialchars($row['document_type_name']) ?>
+                                </span>
+                            <?php endif; ?>
                             <dl class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
-                                <div>
-                                    <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Type</dt>
-                                    <dd class="mt-1"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium" style="background-color: <?= htmlspecialchars($typeColor) ?>14; color: <?= htmlspecialchars($typeColor) ?>;"><?= htmlspecialchars($row['document_type_name'] ?? '—') ?></span></dd>
-                                </div>
                                 <div>
                                     <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Decision</dt>
                                     <dd class="mt-1"><span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold <?= $decisionClass ?>"><span class="h-1.5 w-1.5 rounded-full <?= $decisionDot ?>"></span><?= htmlspecialchars($decisionLabel) ?></span></dd>
                                 </div>
-                                <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Committees</dt><dd class="mt-1 text-sm text-gray-700"><?= htmlspecialchars($row['committee_names'] ?: '—') ?></dd></div>
                                 <div>
                                     <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Resolution No.</dt>
                                     <dd class="mt-1 text-sm text-gray-700">
@@ -710,6 +723,16 @@ function slDecisionLabel(string $decision): string {
                                     </dd>
                                 </div>
                             </dl>
+                            <div class="mt-4 flex justify-end border-t border-gray-100 pt-3">
+                                <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
+                                   class="inline-flex max-w-56 items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary">
+                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.065 7-9.542 7s-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                    <span>View</span>
+                                </a>
+                            </div>
                         </article>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -724,81 +747,92 @@ function slDecisionLabel(string $decision): string {
                         $typeColor = $row['document_type_badge_color'] ?? '#2563EB';
                     ?>
                         <article class="p-5 sm:p-6">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="min-w-0">
-                                    <p class="break-words font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></p>
-                                    <p class="mt-1 text-xs text-gray-400"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></p>
-                                </div>
-                                <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
-                                   class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                    </svg>
-                                    View
-                                </a>
+                            <div class="min-w-0">
+                                <p class="break-words font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></p>
+                                <p class="mt-1 text-xs text-gray-400"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></p>
                             </div>
-                            <p class="mt-4 text-sm font-medium leading-6 text-gray-900"><?= htmlspecialchars($row['approved_subject_matter'] ?: $row['subject_matter']) ?></p>
+                            <p class="mt-4 whitespace-pre-wrap break-words text-sm font-medium leading-6 text-gray-900"><?= htmlspecialchars($row['approved_subject_matter'] ?: $row['subject_matter']) ?></p>
+                            <?php if (!empty($row['document_type_name'])): ?>
+                                <span class="mt-2 inline-flex max-w-full whitespace-normal break-words rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      style="background-color: <?= htmlspecialchars($typeColor) ?>14; color: <?= htmlspecialchars($typeColor) ?>;">
+                                    <?= htmlspecialchars($row['document_type_name']) ?>
+                                </span>
+                            <?php endif; ?>
                             <dl class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
                                 <div>
                                     <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Approved No.</dt>
                                     <dd class="mt-1 text-sm font-semibold text-primary"><?= htmlspecialchars($row['approved_no'] ?: '—') ?></dd>
                                 </div>
+                                <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Authors / Sponsors</dt><dd class="mt-1 text-sm text-gray-700"><?= htmlspecialchars(trim(($row['author_names'] ?? '') . (!empty($row['coauthor_names']) ? ' | Co-author: ' . $row['coauthor_names'] : '')) ?: '—') ?></dd></div>
                                 <div>
-                                    <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Type</dt>
-                                    <dd class="mt-1"><span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium" style="background-color: <?= htmlspecialchars($typeColor) ?>14; color: <?= htmlspecialchars($typeColor) ?>;"><?= htmlspecialchars($row['document_type_name'] ?? '—') ?></span></dd>
-                                </div>
-                                <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Authors</dt><dd class="mt-1 text-sm text-gray-700"><?= htmlspecialchars($row['author_names'] ?: '—') ?></dd></div>
-                                <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Committees</dt><dd class="mt-1 text-sm text-gray-700"><?= htmlspecialchars($row['committee_names'] ?: '—') ?></dd></div>
-                                <div>
-                                    <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">1st Reading</dt>
+                                    <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Reading Dates</dt>
                                     <dd class="mt-1 text-sm text-gray-700">
                                         <?php if (!empty($row['first_reading_date'])): ?>
-                                            <?= htmlspecialchars(date('M j, Y', strtotime($row['first_reading_date']))) ?>
-                                            <span class="block text-xs text-gray-400"><?= htmlspecialchars(str_replace('_', ' ', $row['first_reading_action'] ?? '')) ?></span>
-                                        <?php else: ?>—<?php endif; ?>
+                                            <div><span class="font-medium text-gray-500">1st:</span> <?= htmlspecialchars(date('M j, Y', strtotime($row['first_reading_date']))) ?></div>
+                                        <?php endif; ?>
+                                        <?php if (!empty($row['second_reading_date'])): ?>
+                                            <div class="mt-1"><span class="font-medium text-gray-500">2nd:</span> <?= htmlspecialchars(date('M j, Y', strtotime($row['second_reading_date']))) ?></div>
+                                        <?php endif; ?>
+                                        <?php if (empty($row['first_reading_date']) && empty($row['second_reading_date'])): ?>—<?php endif; ?>
                                     </dd>
                                 </div>
-                                <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">2nd Reading</dt><dd class="mt-1 text-sm text-gray-700"><?= !empty($row['second_reading_date']) ? htmlspecialchars(date('M j, Y', strtotime($row['second_reading_date']))) : '—' ?></dd></div>
                                 <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Date Approved</dt><dd class="mt-1 text-sm font-medium text-emerald-700"><?= !empty($row['date_finalized']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_finalized']))) : '—' ?></dd></div>
                             </dl>
                             <?php if (!empty($row['proposed_number'])): ?>
                                 <p class="mt-3 text-xs text-gray-500">Proposed: <?= htmlspecialchars($row['proposed_number']) ?></p>
                             <?php endif; ?>
+                            <div class="mt-4 flex justify-end border-t border-gray-100 pt-3">
+                                <a href="<?= BASE_URL ?>/plenary/status-list/show?id=<?= (int) $row['document_id'] ?>"
+                                   class="inline-flex max-w-56 items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary">
+                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.065 7-9.542 7s-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                    <span>View</span>
+                                </a>
+                            </div>
                         </article>
                     <?php endforeach; ?>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
 
-        <?php if ($totalPages > 1): ?>
-            <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
-                <p class="text-xs text-gray-500">
-                    Page <span class="font-medium"><?= $page ?></span>
-                    of <span class="font-medium"><?= $totalPages ?></span>
-                </p>
-                <nav class="flex items-center gap-1" aria-label="Pagination">
-                    <?php if ($page > 1): ?>
-                        <a href="<?= slPageUrl($tab, $page - 1, $search) ?>"
-                           aria-label="Go to previous page"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">Prev</a>
-                    <?php endif; ?>
-                    <?php for ($i = max(1, $page - 2); $i <= min($totalPages, $page + 2); $i++): ?>
-                        <a href="<?= slPageUrl($tab, $i, $search) ?>"
-                           <?= $i === $page ? 'aria-current="page"' : '' ?>
-                           class="rounded-lg border px-3 py-1.5 text-sm font-medium transition
-                                  <?= $i === $page ? 'border-primary bg-primary text-white' : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
-                            <?= $i ?>
-                        </a>
-                    <?php endfor; ?>
-                    <?php if ($page < $totalPages): ?>
-                        <a href="<?= slPageUrl($tab, $page + 1, $search) ?>"
-                           aria-label="Go to next page"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">Next</a>
-                    <?php endif; ?>
-                </nav>
-            </div>
-        <?php endif; ?>
+        <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
+            <p class="text-xs text-gray-500">
+                Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
+                <span class="font-medium text-gray-700"><?= $totalPages ?></span>
+                (<?= number_format($total) ?> total records)
+            </p>
+            <nav class="flex items-center gap-1" aria-label="Finalized documents pagination">
+                <?php if ($page > 1): ?>
+                    <a href="<?= slPageUrl($tab, $page - 1, $search, $documentTypeId) ?>"
+                       class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                        Prev
+                    </a>
+                <?php endif; ?>
+
+                <?php
+                $startPage = max(1, $page - 2);
+                $endPage   = min($totalPages, $page + 2);
+                for ($i = $startPage; $i <= $endPage; $i++):
+                ?>
+                    <a href="<?= slPageUrl($tab, $i, $search, $documentTypeId) ?>"
+                       <?= $i === $page ? 'aria-current="page"' : '' ?>
+                       class="rounded-lg border px-3 py-1.5 text-sm font-medium transition <?= $i === $page
+                           ? 'border-primary bg-primary text-white'
+                           : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
+                        <?= $i ?>
+                    </a>
+                <?php endfor; ?>
+
+                <?php if ($page < $totalPages): ?>
+                    <a href="<?= slPageUrl($tab, $page + 1, $search, $documentTypeId) ?>"
+                       class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                        Next
+                    </a>
+                <?php endif; ?>
+            </nav>
+        </div>
     </section>
 </div>
 

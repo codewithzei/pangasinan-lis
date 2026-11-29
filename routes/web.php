@@ -2211,6 +2211,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'plenary/resubmissions/show' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryReadingController',
+        'action'     => 'resubmissionShow',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     // =========================================================================
     // Communications Process Flow ï¿½ SP Secretary Comm Inbox
     // =========================================================================

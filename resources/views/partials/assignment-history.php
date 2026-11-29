@@ -35,8 +35,9 @@
                             <dt class="text-gray-400">Accepted By</dt>
                             <dd class="mt-0.5 break-words font-medium text-gray-700">
                                 <?= htmlspecialchars($assignment['accepted_by_username'] ?? '—') ?>
-                                <?php if (!empty(trim($assignment['accepted_by_fullname'] ?? ''))): ?>
-                                    <span class="block font-normal text-gray-400"><?= htmlspecialchars(trim($assignment['accepted_by_fullname'])) ?></span>
+                                <?php $acceptedByFullname = trim($assignment['accepted_by_fullname'] ?? $assignment['accepted_by_name'] ?? ''); ?>
+                                <?php if ($acceptedByFullname !== ''): ?>
+                                    <span class="block font-normal text-gray-400"><?= htmlspecialchars($acceptedByFullname) ?></span>
                                 <?php endif; ?>
                             </dd>
                         </div>
@@ -100,8 +101,9 @@
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-700">
                                 <?= htmlspecialchars($assignment['accepted_by_username'] ?? '—') ?>
-                                <?php if (!empty(trim($assignment['accepted_by_fullname'] ?? ''))): ?>
-                                    <span class="block text-gray-400"><?= htmlspecialchars(trim($assignment['accepted_by_fullname'])) ?></span>
+                                <?php $acceptedByFullname = trim($assignment['accepted_by_fullname'] ?? $assignment['accepted_by_name'] ?? ''); ?>
+                                <?php if ($acceptedByFullname !== ''): ?>
+                                    <span class="block text-gray-400"><?= htmlspecialchars($acceptedByFullname) ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-700">

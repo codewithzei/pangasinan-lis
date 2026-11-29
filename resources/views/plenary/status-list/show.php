@@ -1,8 +1,9 @@
 <?php
 /**
- * Plenary Finalized Documents — read-only full-history detail view
+ * Plenary document — read-only full-history detail view
  *
- * Variables supplied by PlenaryReadingController::statusListShow():
+ * Variables supplied by PlenaryReadingController::statusListShow() and
+ * PlenaryReadingController::resubmissionShow():
  *   $document             array        Document row + status/type joins
  *   $backTab              string       'legislative' | 'communications'
  *   $plenaryDetails       array|null
@@ -50,6 +51,7 @@ $casesAdoption        = $casesAdoption        ?? null;
 $casesAdoptionFiles   = $casesAdoptionFiles   ?? [];
 $committeeCase            = $committeeCase            ?? null;
 $committeeCaseProceedings = $committeeCaseProceedings ?? [];
+$isResubmissionDetailView = $isResubmissionDetailView ?? false;
 
 $isCommTab    = ($backTab === 'communications');
 $isPetition   = ($backTab === 'petitions');
@@ -372,33 +374,34 @@ ob_start();
         <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
-    <!-- Back + header -->
-    <div class="flex items-center gap-4">
-        <a href="<?= BASE_URL ?>/plenary/status-list?tab=<?= htmlspecialchars($backTab) ?>"
-           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200
-                  bg-white text-gray-500 hover:bg-gray-50 transition">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-        </a>
-        <div class="min-w-0">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Finalized Documents</p>
-            <h1 class="truncate text-xl font-bold text-gray-900"><?= htmlspecialchars($document['tracking_number'] ?? '') ?></h1>
+    <!-- Page header -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= BASE_URL ?>/plenary/status-list?tab=<?= htmlspecialchars($backTab) ?>"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="<?= $isResubmissionDetailView ? 'Back to documents' : 'Back to finalized documents' ?>">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">
+                    <?= $isResubmissionDetailView ? 'Plenary · Document History' : 'Plenary · Finalized Document' ?>
+                </p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($document['tracking_number'] ?? '') ?>
+                </h1>
+            </div>
         </div>
-        <div class="ml-auto">
-            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                  style="background-color: <?= htmlspecialchars($document['status_badge_color'] ?? '#6B7280') ?>1a;
-                         color: <?= htmlspecialchars($document['status_badge_color'] ?? '#6B7280') ?>;">
-                <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($document['status_badge_color'] ?? '#6B7280') ?>;"></span>
-                <?= htmlspecialchars($document['status_name'] ?? 'Finalized') ?>
-            </span>
-        </div>
-    </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
+    </section>
 
     <!-- Document details -->
     <?php
-// MFR relationship links — Finalized Document detail (status-list)
-$mfrDetailRoute = 'plenary/status-list';
+// Linked resubmission and Motion for Reconsideration details use the read-only history page.
+$mfrDetailRoute = 'plenary/resubmissions';
+$resubmissionDetailRoute = 'plenary/resubmissions';
 require __DIR__ . '/../../partials/resubmission-relationship.php';
 require __DIR__ . '/../../partials/mfr-relationship.php';
 ?>
@@ -430,21 +433,40 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
             </div>
             <div>
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current Phase</dt>
-                <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars(slShowPhase($document['current_phase'] ?? '')) ?></dd>
+                <dd class="mt-1">
+                    <span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
+                        <?= htmlspecialchars(slShowPhase($document['current_phase'] ?? '')) ?>
+                    </span>
+                </dd>
             </div>
             <div>
-                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Finalized At</dt>
-                <dd class="mt-1 text-sm font-medium text-emerald-700"><?= slShowDateTime($document['finalized_at'] ?? null) ?></dd>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                    <?= $isResubmissionDetailView ? 'Current Status' : 'Finalized At' ?>
+                </dt>
+                <?php if ($isResubmissionDetailView): ?>
+                    <?php $currentStatusColor = !empty($document['status_badge_color']) ? $document['status_badge_color'] : '#6B7280'; ?>
+                    <dd class="mt-1">
+                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                              style="background-color: <?= htmlspecialchars($currentStatusColor) ?>1a; color: <?= htmlspecialchars($currentStatusColor) ?>;">
+                            <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($currentStatusColor) ?>;"></span>
+                            <?= htmlspecialchars($document['status_name'] ?? '—') ?>
+                        </span>
+                    </dd>
+                <?php else: ?>
+                    <dd class="mt-1 text-sm font-medium text-emerald-700"><?= slShowDateTime($document['finalized_at'] ?? null) ?></dd>
+                <?php endif; ?>
             </div>
             <?php if ($plenaryDetails): ?>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Legislative Term</dt>
-                    <dd class="mt-1 text-sm text-gray-900">
-                        <?= !empty($plenaryDetails['legislative_term_name'])
-                            ? htmlspecialchars($plenaryDetails['legislative_term_name'])
-                            : '<span class="italic text-gray-400">—</span>' ?>
-                    </dd>
-                </div>
+                <?php if (!empty($plenaryDetails['legislative_term_name'])): ?>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Legislative Term</dt>
+                        <dd class="mt-1">
+                            <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
+                                <?= htmlspecialchars($plenaryDetails['legislative_term_name']) ?>
+                            </span>
+                        </dd>
+                    </div>
+                <?php endif; ?>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Proposed Number</dt>
                     <dd class="mt-1 font-mono text-sm text-gray-900">
@@ -476,6 +498,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
 
     <!-- Source information -->
     <?php if (!empty(array_filter($source))) : ?>
+        <?php $sourceTypeName = trim((string) ($source['source_type_name'] ?? '')); ?>
         <section class="rounded-2xl border border-gray-200 bg-white p-6">
             <h2 class="mb-4 text-base font-semibold text-gray-900">Source Information</h2>
             <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -483,87 +506,131 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Source Type</dt>
                     <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['source_type_name']) ? htmlspecialchars($source['source_type_name']) : '<span class="italic text-gray-400">—</span>' ?></dd>
                 </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Provincial Government Offices</dt>
-                    <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['external_office_name']) ? htmlspecialchars($source['external_office_name']) : '<span class="italic text-gray-400">—</span>' ?></dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Hospital</dt>
-                    <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['hospital_name']) ? htmlspecialchars($source['hospital_name']) : '<span class="italic text-gray-400">—</span>' ?></dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Municipality / City</dt>
-                    <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['municity_name']) ? htmlspecialchars($source['municity_name']) : '<span class="italic text-gray-400">—</span>' ?></dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Source Name</dt>
-                    <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['source_name']) ? htmlspecialchars($source['source_name']) : '<span class="italic text-gray-400">—</span>' ?></dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Contact Number</dt>
-                    <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['source_contact_number']) ? htmlspecialchars($source['source_contact_number']) : '<span class="italic text-gray-400">—</span>' ?></dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Liaison</dt>
-                    <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['source_liaison_name']) ? htmlspecialchars($source['source_liaison_name']) : '<span class="italic text-gray-400">—</span>' ?></dd>
-                </div>
-                <div class="sm:col-span-2">
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Address</dt>
-                    <dd class="mt-1 text-sm text-gray-900"><?= !empty($source['source_address']) ? htmlspecialchars($source['source_address']) : '<span class="italic text-gray-400">—</span>' ?></dd>
-                </div>
+                <?php if ($sourceTypeName === 'Provincial Government Offices' && !empty($source['external_office_name'])): ?>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Provincial Government Offices</dt>
+                        <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($source['external_office_name']) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if ($sourceTypeName === 'Hospital' && !empty($source['hospital_name'])): ?>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Hospital</dt>
+                        <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($source['hospital_name']) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if ($sourceTypeName === 'Client' && !empty($source['municity_name'])): ?>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Municipality / City</dt>
+                        <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($source['municity_name']) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (in_array($sourceTypeName, ['SP Member', 'Agency', 'Client'], true) && !empty($source['source_name'])): ?>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                            <?= $sourceTypeName === 'SP Member' ? 'SP Member' : ($sourceTypeName === 'Agency' ? 'Agency Name' : 'Client Name') ?>
+                        </dt>
+                        <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($source['source_name']) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($source['source_contact_number'])): ?>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Contact Number</dt>
+                        <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($source['source_contact_number']) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($source['source_liaison_name'])): ?>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Liaison</dt>
+                        <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($source['source_liaison_name']) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($source['source_address'])): ?>
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Address</dt>
+                        <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($source['source_address']) ?></dd>
+                    </div>
+                <?php endif; ?>
             </dl>
         </section>
     <?php endif; ?>
 
     <!-- Authors / Committees -->
-    <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="rounded-2xl border border-gray-200 bg-white p-6">
-            <h2 class="mb-4 text-base font-semibold text-gray-900">Authors</h2>
+    <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900">Authors &amp; Sponsors</h2>
+                    <p class="mt-0.5 text-xs text-gray-500">Authors and co-authors on this document</p>
+                </div>
+            </div>
             <?php if (empty($authors) && empty($coAuthors)): ?>
-                <p class="text-sm italic text-gray-400">No authors recorded.</p>
+                <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center">
+                    <p class="text-sm font-medium text-gray-600">No authors recorded</p>
+                    <p class="mt-1 text-xs text-gray-400">Author details will appear here when available.</p>
+                </div>
             <?php else: ?>
-                <div class="space-y-3">
-                    <?php if (!empty($authors)): ?>
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Author(s)</p>
-                            <?php if (!empty($authors[0]['is_all_selected'])): ?>
-                                <p class="mt-1 text-sm text-gray-800">All</p>
-                            <?php else: ?>
-                                <ol class="mt-1 list-decimal space-y-1 pl-5">
-                                    <?php foreach ($authors as $a): ?>
-                                        <li class="text-sm text-gray-800"><?= htmlspecialchars($a['full_name'] ?? '') ?></li>
-                                    <?php endforeach; ?>
-                                </ol>
-                            <?php endif; ?>
-                        </div>
-                    <?php endif; ?>
-                    <?php if (!empty($coAuthors)): ?>
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Co-Author(s)</p>
-                            <?php if (!empty($coAuthors[0]['is_all_selected'])): ?>
-                                <p class="mt-1 text-sm text-gray-800">All</p>
-                            <?php else: ?>
-                                <ol class="mt-1 list-decimal space-y-1 pl-5">
-                                    <?php foreach ($coAuthors as $a): ?>
-                                        <li class="text-sm text-gray-800"><?= htmlspecialchars($a['full_name'] ?? '') ?></li>
-                                    <?php endforeach; ?>
-                                </ol>
-                            <?php endif; ?>
-                        </div>
-                    <?php endif; ?>
+                <div class="space-y-4">
+                    <?php foreach ([
+                        [$authors, 'Authors / Sponsors', 'Author'],
+                        [$coAuthors, 'Co-authors / Co-sponsors', 'Co-Author'],
+                    ] as [$roleAuthors, $groupLabel, $roleLabel]): ?>
+                        <?php if (!empty($roleAuthors)): ?>
+                            <div>
+                                <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                    <?= htmlspecialchars($groupLabel) ?>
+                                </p>
+                                <div class="space-y-2">
+                                    <?php if (!empty($roleAuthors[0]['is_all_selected'])): ?>
+                                        <div class="flex items-center gap-3 rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
+                                            <p class="text-sm font-semibold text-gray-900">All</p>
+                                            <span class="ml-auto inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold <?= $roleLabel === 'Co-Author' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700' ?>">
+                                                <?= htmlspecialchars($roleLabel) ?>
+                                            </span>
+                                        </div>
+                                    <?php else: ?>
+                                        <?php foreach ($roleAuthors as $rank => $author): ?>
+                                            <div class="flex items-start gap-3 rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
+                                                <span class="shrink-0 pt-0.5 text-xs font-semibold text-gray-500"><?= $rank + 1 ?>.</span>
+                                                <div class="min-w-0">
+                                                    <p class="break-words text-sm font-semibold text-gray-900">
+                                                        <?= htmlspecialchars($author['full_name'] ?? '') ?>
+                                                    </p>
+                                                    <?php if (!empty($author['member_position'])): ?>
+                                                        <p class="text-xs text-gray-500"><?= htmlspecialchars($author['member_position']) ?></p>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                 </div>
             <?php endif; ?>
         </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-6">
-            <h2 class="mb-4 text-base font-semibold text-gray-900">Referred Committees</h2>
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900">Referred Committees</h2>
+                    <p class="mt-0.5 text-xs text-gray-500">Committees assigned to this document</p>
+                </div>
+                <?php if (!empty($docCommittees)): ?>
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                        <?= count($docCommittees) ?> assigned
+                    </span>
+                <?php endif; ?>
+            </div>
             <?php if (empty($docCommittees)): ?>
-                <p class="text-sm italic text-gray-400">No committees involved.</p>
+                <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center">
+                    <p class="text-sm font-medium text-gray-600">No committees involved</p>
+                    <p class="mt-1 text-xs text-gray-400">Committee assignments will appear here when available.</p>
+                </div>
             <?php else: ?>
-                <ul class="space-y-2">
+                <ul class="divide-y divide-gray-100">
                     <?php foreach ($docCommittees as $c): ?>
-                        <li class="flex items-center gap-2 text-sm text-gray-800">
-                            <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
-                            <?= htmlspecialchars($c['committee_name'] ?? '') ?>
+                        <li class="py-3 first:pt-0 last:pb-0">
+                            <p class="break-words text-sm font-medium text-gray-900"><?= htmlspecialchars($c['committee_name'] ?? '—') ?></p>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -575,7 +642,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
     <?php if ($firstReading || $secondReading || $secondReadingDetails): ?>
         <section class="rounded-2xl border border-gray-200 bg-white p-6">
             <h2 class="mb-4 text-base font-semibold text-gray-900">Reading Details</h2>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4">
                 <div class="rounded-xl border border-gray-100 bg-gray-50/60 p-4">
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">First Reading</p>
                     <?php if ($firstReading): ?>
@@ -622,38 +689,43 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                                     : number_format($approvalFileSize / 1024) . ' KB';
                                                 ?>
                                                 <li>
-                                                    <div class="flex items-center gap-3 rounded-xl border border-emerald-100 bg-white px-3 py-3 shadow-sm">
-                                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                                                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                                                      d="M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v5h5m-9 5h4m-4 4h6"/>
-                                                            </svg>
-                                                        </span>
-                                                        <div class="min-w-0 flex-1">
-                                                            <p class="truncate text-sm font-medium text-gray-800"
-                                                               title="<?= htmlspecialchars($file['original_filename'] ?? '') ?>">
-                                                                <?= htmlspecialchars($file['original_filename'] ?? 'Approval attachment') ?>
-                                                            </p>
-                                                            <p class="mt-0.5 text-xs text-gray-500">
-                                                                <?= htmlspecialchars($approvalFileSizeLabel) ?>
-                                                                <?php if (!empty($file['uploaded_at'])): ?>
-                                                                    · Uploaded <?= slShowDate($file['uploaded_at']) ?>
-                                                                <?php endif; ?>
-                                                            </p>
+                                                    <div class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                                        <div class="flex min-w-0 flex-1 items-center gap-3">
+                                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                                                          d="M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v5h5m-9 5h4m-4 4h6"/>
+                                                                </svg>
+                                                            </span>
+                                                            <div class="min-w-0 flex-1">
+                                                                <p class="truncate text-sm font-medium text-gray-800"
+                                                                   title="<?= htmlspecialchars($file['original_filename'] ?? '') ?>">
+                                                                    <?= htmlspecialchars($file['original_filename'] ?? 'Approval attachment') ?>
+                                                                </p>
+                                                                <p class="mt-0.5 text-xs text-gray-500">
+                                                                    <?= htmlspecialchars($approvalFileSizeLabel) ?>
+                                                                    <?php if (!empty($file['uploaded_at'])): ?>
+                                                                        · Uploaded <?= slShowDate($file['uploaded_at']) ?>
+                                                                    <?php endif; ?>
+                                                                </p>
+                                                            </div>
                                                         </div>
-                                                        <a href="<?= htmlspecialchars($approvalFileUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                                           data-attachment-preview
-                                                           data-preview-url="<?= htmlspecialchars($approvalFileUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                                           data-preview-name="<?= htmlspecialchars($file['original_filename'] ?? 'Approval attachment', ENT_QUOTES, 'UTF-8') ?>"
-                                                           class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                                                           aria-label="Preview <?= htmlspecialchars($file['original_filename'] ?? 'approval attachment', ENT_QUOTES, 'UTF-8') ?>">
-                                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                                                      d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6z"/>
-                                                                <circle cx="12" cy="12" r="2.5" stroke-width="1.8"/>
-                                                            </svg>
-                                                            Preview
-                                                        </a>
+                                                        <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+                                                            <a href="<?= htmlspecialchars($approvalFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                               target="_blank" rel="noopener"
+                                                               data-attachment-preview
+                                                               data-preview-url="<?= htmlspecialchars($approvalFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                               data-preview-name="<?= htmlspecialchars($file['original_filename'] ?? 'Approval attachment', ENT_QUOTES, 'UTF-8') ?>"
+                                                               data-download-url="<?= htmlspecialchars($approvalFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                               class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                               aria-label="Preview <?= htmlspecialchars($file['original_filename'] ?? 'approval attachment', ENT_QUOTES, 'UTF-8') ?>">
+                                                                Preview
+                                                            </a>
+                                                            <a href="<?= htmlspecialchars($approvalFileUrl, ENT_QUOTES, 'UTF-8') ?>" download
+                                                               class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100">
+                                                                Download
+                                                            </a>
+                                                        </div>
                                                     </div>
                                                 </li>
                                             <?php endforeach; ?>
@@ -749,20 +821,50 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
             <?php if (!empty($resolutionFiles)): ?>
                 <div class="mt-4">
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Resolution Files</p>
-                    <ul class="mt-2 divide-y divide-gray-100">
+                    <ul class="mt-2 space-y-2">
                         <?php foreach ($resolutionFiles as $rf): ?>
-                            <li class="flex items-center gap-3 py-2">
-                                <svg class="h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
-                                </svg>
-                                <div class="min-w-0 flex-1">
-                                    <div class="truncate text-sm text-gray-800"><?= htmlspecialchars($rf['original_filename'] ?? '') ?></div>
-                                    <div class="text-xs text-gray-400"><?= slShowDateTime($rf['uploaded_at'] ?? null) ?></div>
+                            <?php
+                            $resolutionFileName = (string) ($rf['original_filename'] ?? 'Resolution file');
+                            $resolutionFilePath = preg_replace(
+                                '#^(?:public/)+#i',
+                                '',
+                                ltrim((string) ($rf['file_path'] ?? ''), '/\\')
+                            );
+                            $resolutionFileUrl = BASE_URL . '/public/' . $resolutionFilePath;
+                            $resolutionFileSize = (int) ($rf['file_size'] ?? 0);
+                            $resolutionFileSizeLabel = $resolutionFileSize >= 1048576
+                                ? number_format($resolutionFileSize / 1048576, 1) . ' MB'
+                                : number_format($resolutionFileSize / 1024) . ' KB';
+                            ?>
+                            <li class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex min-w-0 flex-1 items-center gap-3">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-medium text-gray-900" title="<?= htmlspecialchars($resolutionFileName, ENT_QUOTES, 'UTF-8') ?>">
+                                            <?= htmlspecialchars($resolutionFileName, ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+                                        <p class="text-xs text-gray-500">
+                                            <?= htmlspecialchars($resolutionFileSizeLabel, ENT_QUOTES, 'UTF-8') ?>
+                                            &bull; <?= htmlspecialchars(slShowDate((string) ($rf['uploaded_at'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+                                    </div>
                                 </div>
                                 <?php if (!empty($rf['file_path'])): ?>
-                                    <a href="<?= BASE_URL ?>/<?= htmlspecialchars(ltrim($rf['file_path'], '/')) ?>"
-                                       target="_blank" rel="noopener noreferrer"
-                                       class="shrink-0 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">View</a>
+                                    <div class="grid grid-cols-2 gap-2 sm:ml-4 sm:flex sm:shrink-0 sm:items-center">
+                                        <a href="<?= htmlspecialchars($resolutionFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                           target="_blank" rel="noopener"
+                                           data-attachment-preview
+                                           data-preview-url="<?= htmlspecialchars($resolutionFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                           data-preview-name="<?= htmlspecialchars($resolutionFileName, ENT_QUOTES, 'UTF-8') ?>"
+                                           data-download-url="<?= htmlspecialchars($resolutionFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                           class="inline-flex justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover sm:py-1.5">Preview</a>
+                                        <a href="<?= htmlspecialchars($resolutionFileUrl, ENT_QUOTES, 'UTF-8') ?>" download
+                                           class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 sm:py-1.5">Download</a>
+                                    </div>
                                 <?php endif; ?>
                             </li>
                         <?php endforeach; ?>
@@ -850,20 +952,50 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         Committee Report Attachments
                         <span class="ml-1 font-normal text-gray-400">(<?= count($casesAdoptionFiles) ?>)</span>
                     </p>
-                    <ul class="mt-2 divide-y divide-gray-100">
+                    <ul class="mt-2 space-y-2">
                         <?php foreach ($casesAdoptionFiles as $af): ?>
-                            <li class="flex items-center gap-3 py-2">
-                                <svg class="h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
-                                </svg>
-                                <div class="min-w-0 flex-1">
-                                    <div class="truncate text-sm text-gray-800"><?= htmlspecialchars($af['original_filename'] ?? '') ?></div>
-                                    <div class="text-xs text-gray-400"><?= slShowDateTime($af['uploaded_at'] ?? null) ?></div>
+                            <?php
+                            $adoptionFileName = (string) ($af['original_filename'] ?? 'Committee report attachment');
+                            $adoptionFilePath = preg_replace(
+                                '#^(?:public/)+#i',
+                                '',
+                                ltrim((string) ($af['file_path'] ?? ''), '/\\')
+                            );
+                            $adoptionFileUrl = BASE_URL . '/public/' . $adoptionFilePath;
+                            $adoptionFileSize = (int) ($af['file_size'] ?? 0);
+                            $adoptionFileSizeLabel = $adoptionFileSize >= 1048576
+                                ? number_format($adoptionFileSize / 1048576, 1) . ' MB'
+                                : number_format($adoptionFileSize / 1024) . ' KB';
+                            ?>
+                            <li class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex min-w-0 flex-1 items-center gap-3">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-medium text-gray-900" title="<?= htmlspecialchars($adoptionFileName, ENT_QUOTES, 'UTF-8') ?>">
+                                            <?= htmlspecialchars($adoptionFileName, ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+                                        <p class="text-xs text-gray-500">
+                                            <?= htmlspecialchars($adoptionFileSizeLabel, ENT_QUOTES, 'UTF-8') ?>
+                                            &bull; <?= htmlspecialchars(slShowDate((string) ($af['uploaded_at'] ?? '')), ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+                                    </div>
                                 </div>
                                 <?php if (!empty($af['file_path'])): ?>
-                                    <a href="<?= BASE_URL ?>/<?= htmlspecialchars(ltrim($af['file_path'], '/')) ?>"
-                                       target="_blank" rel="noopener noreferrer"
-                                       class="shrink-0 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">View</a>
+                                    <div class="grid grid-cols-2 gap-2 sm:ml-4 sm:flex sm:shrink-0 sm:items-center">
+                                        <a href="<?= htmlspecialchars($adoptionFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                           target="_blank" rel="noopener"
+                                           data-attachment-preview
+                                           data-preview-url="<?= htmlspecialchars($adoptionFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                           data-preview-name="<?= htmlspecialchars($adoptionFileName, ENT_QUOTES, 'UTF-8') ?>"
+                                           data-download-url="<?= htmlspecialchars($adoptionFileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                           class="inline-flex justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover sm:py-1.5">Preview</a>
+                                        <a href="<?= htmlspecialchars($adoptionFileUrl, ENT_QUOTES, 'UTF-8') ?>" download
+                                           class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 sm:py-1.5">Download</a>
+                                    </div>
                                 <?php endif; ?>
                             </li>
                         <?php endforeach; ?>
@@ -1005,107 +1137,90 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
         </section>
     <?php endif; ?>
 
-    <!-- Chronological history -->
-    <section class="rounded-2xl border border-gray-200 bg-white p-6">
-        <h2 class="mb-4 text-base font-semibold text-gray-900">
-            Document Timeline
-            <span class="ml-1 text-xs font-normal text-gray-400">(<?= count($timeline) ?> event<?= count($timeline) !== 1 ? 's' : '' ?>)</span>
-        </h2>
-        <p class="-mt-2 mb-4 text-xs text-gray-500">Chronological record from document receipt through approval and finalization.</p>
-        <?php if (empty($timeline)): ?>
-            <p class="text-sm italic text-gray-400">No history recorded for this document.</p>
-        <?php else: ?>
-            <ol class="relative space-y-5 border-l border-gray-200 pl-6">
-                <?php foreach ($timeline as $item): ?>
-                    <li class="relative">
-                        <span class="absolute -left-[31px] top-1 h-3 w-3 rounded-full border-2 border-white
-                                     <?= $item['tone'] === 'emerald' ? 'bg-emerald-500' : ($item['tone'] === 'blue' ? 'bg-blue-500' : 'bg-indigo-500') ?>"></span>
-                        <p class="text-sm font-medium text-gray-800">
-                            <?= htmlspecialchars($item['title']) ?>
-                            <?php if (!empty($item['status'])): ?>
-                                <span class="text-xs font-normal text-gray-500">→ <?= htmlspecialchars($item['status']) ?></span>
+    <section class="grid grid-cols-1 gap-4">
+        <!-- Attachments -->
+        <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900">Attachments</h2>
+                    <p class="mt-0.5 text-xs text-gray-500">Files associated with this document</p>
+                </div>
+                <span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                    <?= count($attachments) ?> file<?= count($attachments) !== 1 ? 's' : '' ?>
+                </span>
+            </div>
+            <?php if (empty($attachments)): ?>
+                <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center">
+                    <p class="text-sm font-medium text-gray-600">No attachments</p>
+                    <p class="mt-1 text-xs text-gray-400">Uploaded files will appear here.</p>
+                </div>
+            <?php else: ?>
+                <ul class="space-y-2">
+                    <?php foreach ($attachments as $att): ?>
+                        <?php
+                        $attachmentName = (string) ($att['file_name'] ?? 'Attachment');
+                        $attachmentPath = preg_replace(
+                            '#^(?:public/)+#i',
+                            '',
+                            ltrim((string) ($att['stored_path'] ?? ''), '/\\')
+                        );
+                        $attachmentUrl = BASE_URL . '/public/' . $attachmentPath;
+                        $attachmentSize = (int) ($att['file_size'] ?? 0);
+                        $attachmentSizeLabel = $attachmentSize >= 1048576
+                            ? number_format($attachmentSize / 1048576, 1) . ' MB'
+                            : number_format($attachmentSize / 1024) . ' KB';
+                        ?>
+                        <li class="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-3">
+                            <div class="flex min-w-0 flex-1 items-center gap-3">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-medium text-gray-900" title="<?= htmlspecialchars($attachmentName, ENT_QUOTES, 'UTF-8') ?>">
+                                        <?= htmlspecialchars($attachmentName, ENT_QUOTES, 'UTF-8') ?>
+                                    </p>
+                                    <p class="text-xs text-gray-500">
+                                        <?= htmlspecialchars($attachmentSizeLabel, ENT_QUOTES, 'UTF-8') ?>
+                                        <?php if (!empty($att['phase'])): ?>
+                                            &bull; <?= htmlspecialchars(slShowPhase((string) $att['phase']), ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                        <?php if (!empty($att['created_at'])): ?>
+                                            &bull; <?= htmlspecialchars(slShowDate((string) $att['created_at']), ENT_QUOTES, 'UTF-8') ?>
+                                        <?php endif; ?>
+                                    </p>
+                                </div>
+                            </div>
+                            <?php if (!empty($att['stored_path'])): ?>
+                                <a href="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                   target="_blank" rel="noopener"
+                                   class="ml-3 shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                                        Download
+                                </a>
                             <?php endif; ?>
-                        </p>
-                        <p class="text-xs text-gray-400">
-                            <?= slShowTimelineDateTime($item['ts'] ?: null) ?>
-                            <?php if (!empty($item['actor'])): ?> — <?= htmlspecialchars($item['actor']) ?><?php endif; ?>
-                            <?php if (!empty($item['phase'])): ?> — <?= htmlspecialchars($item['phase']) ?><?php endif; ?>
-                        </p>
-                        <?php if (!empty($item['detail'])): ?>
-                            <p class="mt-0.5 text-xs italic text-gray-500">"<?= htmlspecialchars($item['detail']) ?>"</p>
-                        <?php endif; ?>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
-        <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+
+        <?php
+        $documentEvents = array_map(static fn(array $item): array => [
+            'event_label' => $item['title'],
+            'phase' => $item['phase'],
+            'performed_by_name' => $item['actor'],
+            'created_at' => $item['ts'],
+            'from_status_name' => '',
+            'to_status_name' => $item['status'],
+            'remarks' => $item['detail'],
+        ], $timeline);
+        require __DIR__ . '/../../partials/document-action-timeline.php';
+        ?>
     </section>
 
     <!-- Assignment history -->
-    <?php if (!empty($assignments)): ?>
-        <section class="order-2 rounded-2xl border border-gray-200 bg-white p-6">
-            <h2 class="mb-4 text-base font-semibold text-gray-900">Assignment History</h2>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-gray-50 uppercase text-gray-500">
-                        <tr>
-                            <th class="px-4 py-2 font-medium">Phase</th>
-                            <th class="px-4 py-2 font-medium">Role</th>
-                            <th class="px-4 py-2 font-medium">Decision</th>
-                            <th class="px-4 py-2 font-medium">Accepted By</th>
-                            <th class="px-4 py-2 font-medium">Accepted At</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <?php foreach ($assignments as $asgn): ?>
-                            <tr>
-                                <td class="px-4 py-2"><?= htmlspecialchars(slShowPhase($asgn['phase'] ?? '')) ?></td>
-                                <td class="px-4 py-2"><?= htmlspecialchars($asgn['role_name'] ?? '—') ?></td>
-                                <td class="px-4 py-2"><?= htmlspecialchars(slShowDecision($asgn['decision'] ?? null)) ?></td>
-                                <td class="px-4 py-2"><?= htmlspecialchars($asgn['accepted_by_username'] ?? '—') ?></td>
-                                <td class="px-4 py-2"><?= slShowDateTime($asgn['accepted_at'] ?? null) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    <?php endif; ?>
-
-    <!-- Attachments -->
-    <?php if (!empty($attachments)): ?>
-        <section class="order-1 rounded-2xl border border-gray-200 bg-white p-6">
-            <h2 class="mb-4 text-base font-semibold text-gray-900">
-                Attachments <span class="ml-1 text-xs font-normal text-gray-400">(<?= count($attachments) ?>)</span>
-            </h2>
-            <ul class="divide-y divide-gray-100">
-                <?php foreach ($attachments as $att): ?>
-                    <li class="flex items-center gap-3 py-3">
-                        <svg class="h-5 w-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
-                        </svg>
-                        <div class="min-w-0 flex-1">
-                            <div class="truncate text-sm font-medium text-gray-800"><?= htmlspecialchars($att['file_name'] ?? '') ?></div>
-                            <div class="text-xs text-gray-400">
-                                <?= htmlspecialchars($att['uploaded_by_username'] ?? '') ?>
-                                — <?= slShowDateTime($att['created_at'] ?? null) ?>
-                                <?php if (!empty($att['attachment_type'])): ?>
-                                    — <span class="font-medium"><?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $att['attachment_type'])))) ?></span>
-                                <?php endif; ?>
-                                <?php if (!empty($att['report_number'])): ?>
-                                    — Committee Report #<?= htmlspecialchars($att['report_number']) ?>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                        <?php if (!empty($att['stored_path'])): ?>
-                            <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars(ltrim($att['stored_path'], '/')) ?>"
-                               target="_blank" rel="noopener"
-                               class="shrink-0 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">Download</a>
-                        <?php endif; ?>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        </section>
-    <?php endif; ?>
+    <?php require __DIR__ . '/../../partials/assignment-history.php'; ?>
 
 </div>
 

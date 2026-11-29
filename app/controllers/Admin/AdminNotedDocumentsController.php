@@ -162,6 +162,7 @@ class AdminNotedDocumentsController
         $pageSubtitle = 'Copies of documents marked as Noted by Admin, organized by document type.';
         $notedBaseUrl = BASE_URL . '/admin/noted-documents';
         $documentViewUrl = BASE_URL . '/admin/inbox/show?id=';
+        $showStatusFilter = true;
 
         ob_start();
         require __DIR__ . '/../../../resources/views/admin/noted-documents/index.php';

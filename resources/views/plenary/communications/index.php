@@ -77,7 +77,7 @@ ob_start();
             </div>
             <p class="text-xs text-gray-500">Marked as Noted at Plenary First Reading</p>
         </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <span class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></span>
                 <div class="flex items-start justify-between">
@@ -92,21 +92,6 @@ ob_start();
                     </div>
                 </div>
                 <p class="mt-3 text-[11px] text-gray-400">Documents marked as Noted by Plenary</p>
-            </article>
-            <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <span class="absolute inset-x-0 top-0 h-1 bg-blue-500"></span>
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-sm text-gray-500">Filtered Results</p>
-                        <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($total) ?></p>
-                    </div>
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
-                        </svg>
-                    </div>
-                </div>
-                <p class="mt-3 text-[11px] text-gray-400">Records matching the current filters</p>
             </article>
             <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <span class="absolute inset-x-0 top-0 h-1 bg-teal-500"></span>
@@ -286,15 +271,16 @@ ob_start();
                                         <?= htmlspecialchars($row['status'] ?? '—') ?>
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                <td class="px-6 py-4 text-right whitespace-nowrap align-bottom">
                                     <a href="<?= BASE_URL ?>/plenary/communications/show?id=<?= (int) $row['id'] ?>"
-                                       aria-label="View communication details"
+                                       aria-label="View details for <?= htmlspecialchars($row['tracking_number'], ENT_QUOTES, 'UTF-8') ?>"
                                        title="View details"
-                                       class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 transition hover:border-primary hover:bg-primary hover:text-white">
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                       class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                         </svg>
+                                        <span>View details</span>
                                     </a>
                                 </td>
                             </tr>
@@ -329,14 +315,6 @@ ob_start();
                                     Received <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
                                 </p>
                             </div>
-                            <a href="<?= BASE_URL ?>/plenary/communications/show?id=<?= (int) $row['id'] ?>"
-                               class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 transition hover:border-primary hover:bg-primary hover:text-white"
-                               title="View details" aria-label="View communication details">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                </svg>
-                            </a>
                         </div>
                         <p class="mt-3 break-words text-sm font-medium text-gray-900"><?= htmlspecialchars($row['subject_matter']) ?></p>
                         <span class="mt-1.5 inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
@@ -367,6 +345,19 @@ ob_start();
                                 </dd>
                             </div>
                         </dl>
+                        <div class="mt-4 border-t border-gray-100 pt-3">
+                            <div class="ml-auto flex w-full max-w-56 flex-col items-end gap-2">
+                                <a href="<?= BASE_URL ?>/plenary/communications/show?id=<?= (int) $row['id'] ?>"
+                                   class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                   title="View details" aria-label="View details for <?= htmlspecialchars($row['tracking_number'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                    <span>View details</span>
+                                </a>
+                            </div>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             <?php endif; ?>

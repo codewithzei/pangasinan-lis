@@ -12,6 +12,7 @@ if (!empty($includeCommunications)) {
 }
 $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== false
     || strpos($documentViewUrl, '/spsec/inbox/show?id=') !== false;
+$showStatusFilter = $showStatusFilter ?? true;
 ?>
 
 <div class="space-y-6">
@@ -126,6 +127,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                            placeholder="Search tracking # or subject..."
                            class="block w-full min-w-0 rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </div>
+                <?php if ($showStatusFilter): ?>
                 <select name="status" aria-label="Filter by status"
                         class="w-40 min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                     <option value="">All statuses</option>
@@ -135,10 +137,11 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <?php endif; ?>
                 <button type="submit" class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
                     Filter
                 </button>
-                <?php if ($search !== '' || $filterStatus !== ''): ?>
+                <?php if ($search !== '' || ($showStatusFilter && $filterStatus !== '')): ?>
                     <a href="<?= htmlspecialchars($notedBaseUrl) ?>?tab=<?= urlencode($tab) ?>"
                        class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-center text-sm font-medium text-gray-700 transition hover:bg-gray-50">
                         Clear
@@ -149,7 +152,9 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
             <div class="flex min-w-0 items-center gap-2 xl:hidden">
                 <form method="GET" action="<?= htmlspecialchars($notedBaseUrl) ?>" class="relative min-w-0 flex-1">
                     <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
+                    <?php if ($showStatusFilter): ?>
                     <input type="hidden" name="status" value="<?= htmlspecialchars($filterStatus) ?>">
+                    <?php endif; ?>
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -159,6 +164,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                            placeholder="Search tracking # or subject..."
                            class="block w-full min-w-0 rounded-lg border border-gray-200 py-2.5 pl-9 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </form>
+                <?php if ($showStatusFilter): ?>
                 <button type="button" data-inbox-filter-target="#noted-documents-filter-sheet"
                         aria-label="Open filters" aria-haspopup="dialog"
                         class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600">
@@ -169,9 +175,11 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                         <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
                     <?php endif; ?>
                 </button>
+                <?php endif; ?>
             </div>
         </div>
 
+        <?php if ($showStatusFilter): ?>
         <div id="noted-documents-filter-sheet" class="fixed inset-0 z-50 hidden xl:hidden">
             <button type="button" class="inbox-filter-backdrop absolute inset-0 bg-gray-950/40" aria-label="Close filters"></button>
             <form method="GET" action="<?= htmlspecialchars($notedBaseUrl) ?>"
@@ -201,8 +209,9 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                 </div>
             </form>
         </div>
+        <?php endif; ?>
 
-        <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
+        <?php if ($showStatusFilter) require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
 
         <div class="hidden overflow-x-auto xl:block">
             <table class="w-full min-w-[1050px] text-left text-sm">
@@ -247,7 +256,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="max-w-sm text-sm font-medium text-gray-900 line-clamp-2">
+                                    <div class="break-words text-sm font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['subject_matter']) ?>
                                     </div>
                                 </td>
@@ -285,7 +294,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                                             'page' => $page,
                                         ];
                                         if ($search !== '') $viewQuery['search'] = $search;
-                                        if ($filterStatus !== '') $viewQuery['status'] = $filterStatus;
+                                        if ($showStatusFilter && $filterStatus !== '') $viewQuery['status'] = $filterStatus;
                                         $viewUrl .= '&' . http_build_query($viewQuery);
                                     }
                                     ?>
@@ -314,7 +323,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                 <div class="px-5 py-12 text-center">
                     <p class="text-sm font-medium text-gray-700">No noted documents found.</p>
                     <p class="mt-1 text-xs text-gray-500">
-                        <?= ($search !== '' || $filterStatus !== '')
+                        <?= ($search !== '' || ($showStatusFilter && $filterStatus !== ''))
                             ? 'Try adjusting your filters or search criteria.'
                             : 'Documents marked as Noted will appear here.' ?>
                     </p>
@@ -332,7 +341,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
                             'page' => $page,
                         ];
                         if ($search !== '') $viewQuery['search'] = $search;
-                        if ($filterStatus !== '') $viewQuery['status'] = $filterStatus;
+                        if ($showStatusFilter && $filterStatus !== '') $viewQuery['status'] = $filterStatus;
                         $viewUrl .= '&' . http_build_query($viewQuery);
                     }
                     ?>
@@ -395,7 +404,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
         <?php
         $queryArgs = ['tab' => $tab];
         if ($search !== '') $queryArgs['search'] = $search;
-        if ($filterStatus !== '') $queryArgs['status'] = $filterStatus;
+        if ($showStatusFilter && $filterStatus !== '') $queryArgs['status'] = $filterStatus;
         $queryString = '&' . http_build_query($queryArgs);
         $startPage = max(1, $page - 2);
         $endPage = min($totalPages, $page + 2);

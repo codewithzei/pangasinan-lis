@@ -54,8 +54,10 @@ if (empty($resubmissionReference) && empty($relatedResubmissions)) {
         <?php if (!empty($resubmissionReference['ref_status'])): ?>
         <div>
             <p class="text-xs font-medium text-gray-500">Current Status</p>
-            <span class="mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
-                  style="background-color:<?= htmlspecialchars($resubmissionReference['ref_status_badge_color'] ?? '#6B7280') ?>;">
+            <?php $referenceStatusColor = $resubmissionReference['ref_status_badge_color'] ?? '#6B7280'; ?>
+            <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                  style="background-color:<?= htmlspecialchars($referenceStatusColor) ?>14;color:<?= htmlspecialchars($referenceStatusColor) ?>;">
+                <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($referenceStatusColor) ?>;"></span>
                 <?= htmlspecialchars($resubmissionReference['ref_status']) ?>
             </span>
         </div>
@@ -106,8 +108,10 @@ if (empty($resubmissionReference) && empty($relatedResubmissions)) {
                 <?php endif; ?>
             </div>
             <?php if (!empty($resubmission['resubmitted_status'])): ?>
-                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
-                      style="background-color:<?= htmlspecialchars($resubmission['resubmitted_status_badge_color'] ?? '#6B7280') ?>;">
+                <?php $resubmittedStatusColor = $resubmission['resubmitted_status_badge_color'] ?? '#6B7280'; ?>
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                      style="background-color:<?= htmlspecialchars($resubmittedStatusColor) ?>14;color:<?= htmlspecialchars($resubmittedStatusColor) ?>;">
+                    <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($resubmittedStatusColor) ?>;"></span>
                     <?= htmlspecialchars($resubmission['resubmitted_status']) ?>
                 </span>
             <?php endif; ?>

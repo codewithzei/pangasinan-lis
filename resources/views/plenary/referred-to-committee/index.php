@@ -241,7 +241,7 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                 </div>
                 <select name="doc_type"
                         aria-label="Filter by document type"
-                        class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        class="w-64 shrink-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                     <option value="0">All document types</option>
                     <?php foreach ($documentTypes as $documentType): ?>
                         <option value="<?= (int) $documentType['id'] ?>"
@@ -400,9 +400,9 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                                     </span>
                                 </td>
                                 <td class="px-4 py-4">
-                                    <div class="ml-auto flex w-full max-w-56 flex-col items-end gap-2">
+                                    <div class="ml-auto flex w-full max-w-56 flex-col items-end gap-1">
                                     <a href="<?= htmlspecialchars($detailUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                       class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                       class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium leading-4 text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                        aria-label="View details for <?= htmlspecialchars($row['tracking_number'], ENT_QUOTES, 'UTF-8') ?>"
                                        title="View details">
                                         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -417,7 +417,7 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                                             <!-- Cases/Petitions returned from Committee: Adopt Committee Report -->
                                             <button type="button"
                                                     onclick="openAdoptCasesModal(<?= (int) $row['document_id'] ?>, <?= htmlspecialchars(json_encode((string) $row['tracking_number'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars(json_encode((string) ($row['subject_matter'] ?? ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>)"
-                                                    class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                    class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                     aria-label="Adopt Committee Report for <?= htmlspecialchars($row['tracking_number'], ENT_QUOTES, 'UTF-8') ?>"
                                                     title="Adopt Committee Report">
                                                 <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -429,7 +429,7 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                                             <!-- Communication returned from Committee: Adopt Committee Report -->
                                             <button type="button"
                                                     onclick="openAdoptModal(<?= (int) $row['document_id'] ?>, <?= htmlspecialchars(json_encode((string) $row['tracking_number'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars(json_encode((string) ($row['subject_matter'] ?? ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>, <?= !empty($row['is_mfr']) ? 'true' : 'false' ?>)"
-                                                    class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                    class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                     aria-label="Adopt Committee Report for <?= htmlspecialchars($row['tracking_number'], ENT_QUOTES, 'UTF-8') ?>"
                                                     title="Adopt Committee Report">
                                                 <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -440,7 +440,7 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                                         <?php else: ?>
                                             <!-- Adoption follows the latest Committee hearing outcome. -->
                                             <button type="button"
-                                                    class="open-report-adoption-confirmation inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg px-3 py-1.5 text-center text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 <?= $hearingApproved ? 'bg-violet-600 text-white hover:bg-violet-700' : 'border border-gray-300 bg-white text-gray-600 hover:bg-gray-50' ?>"
+                                                    class="open-report-adoption-confirmation inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg px-3 py-1.5 text-center text-xs font-medium leading-4 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 <?= $hearingApproved ? 'bg-violet-600 text-white hover:bg-violet-700' : 'border border-gray-300 bg-white text-gray-600 hover:bg-gray-50' ?>"
                                                     data-document-id="<?= (int) $row['document_id'] ?>"
                                                     data-decision="<?= $hearingApproved ? 'APPROVED' : 'DISAPPROVED' ?>"
                                                     data-tracking-number="<?= htmlspecialchars($row['tracking_number'] ?? '', ENT_QUOTES, 'UTF-8') ?>"

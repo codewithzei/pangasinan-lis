@@ -71,17 +71,19 @@ if (empty($mfrLink) && empty($relatedMotions)) {
 
     <?php
         $mfrOutcome = strtoupper(trim((string) ($mfrLink['outcome'] ?? 'PENDING')));
-        $mfrOutcome = in_array($mfrOutcome, ['GRANTED', 'DENIED'], true) ? $mfrOutcome : 'PENDING';
-        $mfrOutcomeConfig = match ($mfrOutcome) {
-            'GRANTED' => ['accent' => 'border-l-emerald-500', 'badge' => 'border-emerald-200 bg-emerald-50 text-emerald-700'],
-            'DENIED' => ['accent' => 'border-l-red-500', 'badge' => 'border-red-200 bg-red-50 text-red-700'],
-            default => ['accent' => 'border-l-gray-400', 'badge' => 'border-gray-200 bg-gray-50 text-gray-600'],
+        $mfrOutcomeColor = match ($mfrOutcome) {
+            'GRANTED' => '#059669',
+            'DENIED' => '#DC2626',
+            'PENDING' => '#6B7280',
+            default => '#6B7280',
         };
     ?>
     <div class="mt-4">
         <div class="flex flex-wrap items-center gap-2.5">
             <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Plenary Outcome</p>
-            <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-bold <?= $mfrOutcomeConfig['badge'] ?>">
+            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                  style="background-color:<?= htmlspecialchars($mfrOutcomeColor) ?>14;color:<?= htmlspecialchars($mfrOutcomeColor) ?>;">
+                <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($mfrOutcomeColor) ?>;"></span>
                 <?= htmlspecialchars(ucwords(strtolower($mfrOutcome))) ?>
             </span>
             <?php if (!empty($mfrLink['outcome_at'])): ?>
@@ -135,8 +137,10 @@ if (empty($mfrLink) && empty($relatedMotions)) {
         <?php if (!empty($mfrLink['ref_status'])): ?>
         <div>
             <p class="text-xs font-medium text-gray-500">Current Status</p>
-            <span class="mt-1 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold shadow-sm"
-                  style="background-color:<?= htmlspecialchars($mfrLink['ref_status_badge_color'] ?? '#6B7280') ?>;border-color:<?= htmlspecialchars($mfrLink['ref_status_badge_color'] ?? '#6B7280') ?>;color:white;">
+            <?php $referencedStatusColor = $mfrLink['ref_status_badge_color'] ?? '#6B7280'; ?>
+            <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                  style="background-color:<?= htmlspecialchars($referencedStatusColor) ?>14;color:<?= htmlspecialchars($referencedStatusColor) ?>;">
+                <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($referencedStatusColor) ?>;"></span>
                 <?= htmlspecialchars($mfrLink['ref_status']) ?>
             </span>
         </div>
@@ -220,9 +224,11 @@ if (empty($mfrLink) && empty($relatedMotions)) {
                     <?php endif; ?>
                 </div>
                 <div class="flex flex-wrap justify-end gap-2">
-                    <?php if (!empty($motion['mfr_status_badge_color'])): ?>
-                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                          style="background-color:<?= htmlspecialchars($motion['mfr_status_badge_color']) ?>;color:white;">
+                    <?php if (!empty($motion['mfr_status'])): ?>
+                    <?php $motionStatusColor = $motion['mfr_status_badge_color'] ?? '#6B7280'; ?>
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                          style="background-color:<?= htmlspecialchars($motionStatusColor) ?>14;color:<?= htmlspecialchars($motionStatusColor) ?>;">
+                        <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($motionStatusColor) ?>;"></span>
                         <?= htmlspecialchars($motion['mfr_status'] ?? '') ?>
                     </span>
                     <?php endif; ?>

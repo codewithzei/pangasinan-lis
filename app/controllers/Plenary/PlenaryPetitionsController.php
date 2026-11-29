@@ -45,14 +45,19 @@ class PlenaryPetitionsController
 
         $this->requirePlenaryAccess();
 
-        $search  = trim($_GET['search'] ?? '');
-        $page    = max(1, (int) ($_GET['page'] ?? 1));
-        $offset  = ($page - 1) * self::PER_PAGE;
+        $search = trim($_GET['search'] ?? '');
+        $documentTypeId = max(0, (int) ($_GET['document_type_id'] ?? 0));
+        $page = max(1, (int) ($_GET['page'] ?? 1));
 
         $notedStatusId = $this->getStatusId('Plenary Cases: Noted');
 
         $where  = ['d.current_status_id = ?'];
         $params = [$notedStatusId];
+
+        if ($documentTypeId > 0) {
+            $where[] = 'd.document_type_id = ?';
+            $params[] = $documentTypeId;
+        }
 
         if ($search !== '') {
             $where[]  = "(d.tracking_number LIKE ? OR d.subject_matter LIKE ?)";
@@ -61,10 +66,14 @@ class PlenaryPetitionsController
         }
 
         $whereClause = implode(' AND ', $where);
+        $petitionTypeCondition = "(LOWER(dt.name) LIKE '%complaint%' OR LOWER(dt.name) LIKE '%administrative case%')";
 
         $countSql = "
             SELECT COUNT(DISTINCT d.id)
             FROM documents d
+            INNER JOIN document_types dt ON dt.id = d.document_type_id
+                AND dt.is_deleted = 0
+                AND {$petitionTypeCondition}
             INNER JOIN plenary_cases_first_reading pcfr
                 ON pcfr.document_id = d.id AND pcfr.decision = 'NOTED'
             WHERE {$whereClause}
@@ -74,6 +83,7 @@ class PlenaryPetitionsController
         $total      = (int) $cntStmt->fetchColumn();
         $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
         $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * self::PER_PAGE;
 
         $listSql = "
             SELECT
@@ -92,10 +102,12 @@ class PlenaryPetitionsController
                 pcfr.remarks,
                 ua.username          AS performed_by_username
             FROM documents d
+            INNER JOIN document_types dt ON dt.id = d.document_type_id
+                AND dt.is_deleted = 0
+                AND {$petitionTypeCondition}
             INNER JOIN plenary_cases_first_reading pcfr
                 ON pcfr.document_id = d.id AND pcfr.decision = 'NOTED'
             LEFT JOIN document_statuses  ds ON ds.id  = d.current_status_id
-            LEFT JOIN document_types     dt ON dt.id  = d.document_type_id AND dt.is_deleted = 0
             LEFT JOIN user_accounts      ua ON ua.id  = pcfr.performed_by
             WHERE {$whereClause}
             ORDER BY pcfr.reading_date DESC, d.id DESC
@@ -105,9 +117,38 @@ class PlenaryPetitionsController
         $listStmt->execute([...$params, self::PER_PAGE, $offset]);
         $petitions = $listStmt->fetchAll();
 
-        $tabCounts = ['noted' => $total];
+        $notedCountStmt = $this->pdo->prepare("
+            SELECT COUNT(DISTINCT d.id)
+            FROM documents d
+            INNER JOIN document_types dt ON dt.id = d.document_type_id
+                AND dt.is_deleted = 0
+                AND {$petitionTypeCondition}
+            INNER JOIN plenary_cases_first_reading pcfr
+                ON pcfr.document_id = d.id AND pcfr.decision = 'NOTED'
+            WHERE d.current_status_id = ?
+        ");
+        $notedCountStmt->execute([$notedStatusId]);
+        $tabCounts = ['noted' => (int) $notedCountStmt->fetchColumn()];
+
+        $documentTypes = $this->pdo->query("
+            SELECT id, name
+            FROM document_types dt
+            WHERE dt.is_active = 1
+              AND dt.is_deleted = 0
+              AND {$petitionTypeCondition}
+              AND EXISTS (
+                  SELECT 1
+                  FROM documents d
+                  INNER JOIN plenary_cases_first_reading pcfr
+                      ON pcfr.document_id = d.id AND pcfr.decision = 'NOTED'
+                  WHERE d.document_type_id = dt.id
+                    AND d.current_status_id = {$notedStatusId}
+              )
+            ORDER BY name ASC
+        ")->fetchAll();
 
         $pageTitle = 'Plenary Petitions';
+        $perPage = self::PER_PAGE;
 
         require __DIR__ . '/../../../resources/views/plenary/petitions/index.php';
     }
@@ -163,17 +204,71 @@ class PlenaryPetitionsController
             redirect('plenary/petitions');
         }
 
-        // Route history
-        $routeStmt = $this->pdo->prepare("
-            SELECT dr.*, ro.name AS routing_option_name, ua.username AS routed_by_username
-            FROM document_routes dr
-            LEFT JOIN routing_options ro ON ro.id = dr.routing_option_id
-            LEFT JOIN user_accounts   ua ON ua.id = dr.routed_by
-            WHERE dr.document_id = ?
-            ORDER BY dr.created_at ASC
+        $plenaryDetailsStmt = $this->pdo->prepare("
+            SELECT pdd.*, ds.name AS plenary_status_name,
+                   ds.badge_color AS plenary_status_badge_color
+            FROM plenary_document_details pdd
+            LEFT JOIN document_statuses ds ON ds.id = pdd.status_id
+            WHERE pdd.document_id = ?
+            LIMIT 1
         ");
-        $routeStmt->execute([$documentId]);
-        $routes = $routeStmt->fetchAll();
+        $plenaryDetailsStmt->execute([$documentId]);
+        $plenaryDetails = $plenaryDetailsStmt->fetch() ?: null;
+
+        $sourceStmt = $this->pdo->prepare("
+            SELECT st.name AS source_type_name,
+                   eo.name AS external_office_name,
+                   h.name AS hospital_name,
+                   m.name AS municity_name,
+                   d.source_name, d.source_contact_number,
+                   d.source_address, d.source_liaison_name
+            FROM documents d
+            LEFT JOIN source_types st ON st.id = d.source_type_id
+            LEFT JOIN provincial_government_offices eo ON eo.id = d.external_office_id
+            LEFT JOIN hospitals h ON h.id = d.hospital_id
+            LEFT JOIN municities m ON m.id = d.municipality_id
+            WHERE d.id = ?
+            LIMIT 1
+        ");
+        $sourceStmt->execute([$documentId]);
+        $source = $sourceStmt->fetch() ?: [];
+
+        $authorsStmt = $this->pdo->prepare("
+            SELECT da.*, sm.sp_member_id, sm.position AS member_position,
+                   pdd.authors_all, pdd.co_authors_all,
+                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
+                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
+            FROM document_authors da
+            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
+            LEFT JOIN plenary_document_details pdd ON pdd.document_id = da.document_id
+            WHERE da.document_id = ? AND da.author_role = ?
+            ORDER BY da.sort_order ASC
+        ");
+        $authorsStmt->execute([$documentId, 'AUTHOR']);
+        $authors = $authorsStmt->fetchAll();
+        $authorsAll = !empty($authors[0]['authors_all']);
+        foreach ($authors as &$author) {
+            $author['is_all_selected'] = $authorsAll;
+        }
+        unset($author);
+
+        $authorsStmt->execute([$documentId, 'CO_AUTHOR']);
+        $coAuthors = $authorsStmt->fetchAll();
+        $coAuthorsAll = !empty($coAuthors[0]['co_authors_all']);
+        foreach ($coAuthors as &$coAuthor) {
+            $coAuthor['is_all_selected'] = $coAuthorsAll;
+        }
+        unset($coAuthor);
+
+        $committeesStmt = $this->pdo->prepare("
+            SELECT dc.*, c.name AS committee_name
+            FROM document_committees dc
+            INNER JOIN committees c ON c.id = dc.committee_id
+            WHERE dc.document_id = ?
+            ORDER BY c.name ASC
+        ");
+        $committeesStmt->execute([$documentId]);
+        $docCommittees = $committeesStmt->fetchAll();
 
         $assignmentsStmt = $this->pdo->prepare("
             SELECT
@@ -195,7 +290,52 @@ class PlenaryPetitionsController
         $assignmentsStmt->execute([$documentId]);
         $assignments = $assignmentsStmt->fetchAll();
 
-        $documentEvents = (new DocumentService($this->pdo))->getDocumentEvents($documentId);
+        $attachmentsStmt = $this->pdo->prepare("
+            SELECT *
+            FROM (
+                SELECT da.id, da.file_name, da.stored_path, da.mime_type, da.file_size,
+                       da.phase, da.attachment_type, da.created_at,
+                       ua.username AS uploaded_by_username,
+                       NULL AS report_number
+                FROM document_attachments da
+                LEFT JOIN user_accounts ua ON ua.id = da.uploaded_by
+                WHERE da.document_id = ?
+
+                UNION ALL
+
+                SELECT cra.id, cra.file_name, cra.stored_path, cra.mime_type, cra.file_size,
+                       'COMMITTEE' AS phase, 'COMMITTEE_REPORT' AS attachment_type, cra.created_at,
+                       ua.username AS uploaded_by_username,
+                       cr.report_number
+                FROM committee_report_attachments cra
+                INNER JOIN committee_reports cr ON cr.id = cra.committee_report_id
+                INNER JOIN committee_report_documents crd
+                    ON crd.committee_report_id = cr.id AND crd.document_id = ?
+                LEFT JOIN user_accounts ua ON ua.id = cra.uploaded_by
+            ) attachment_rows
+            ORDER BY created_at ASC, id ASC
+        ");
+        $attachmentsStmt->execute([$documentId, $documentId]);
+        $attachments = $attachmentsStmt->fetchAll();
+
+        $adoptionStmt = $this->pdo->prepare("
+            SELECT pca.*, ua.username AS adopted_by_username
+            FROM plenary_cases_adoptions pca
+            LEFT JOIN user_accounts ua ON ua.id = pca.adopted_by
+            WHERE pca.document_id = ?
+            LIMIT 1
+        ");
+        $adoptionStmt->execute([$documentId]);
+        $casesAdoption = $adoptionStmt->fetch() ?: null;
+
+        $adoptionFilesStmt = $this->pdo->prepare("
+            SELECT *
+            FROM plenary_cases_adoption_files
+            WHERE document_id = ?
+            ORDER BY uploaded_at ASC
+        ");
+        $adoptionFilesStmt->execute([$documentId]);
+        $casesAdoptionFiles = $adoptionFilesStmt->fetchAll();
 
         $pageTitle = 'Petition — ' . htmlspecialchars($document['tracking_number'] ?? '');
 
@@ -203,6 +343,7 @@ class PlenaryPetitionsController
         // Petitions are Complaint / Administrative Cases docs.
         // Load any MFRs that have been filed against this case.
         $docService     = new DocumentService($this->pdo);
+        $documentEvents = $docService->getDocumentEvents($documentId);
         $mfrLink        = null;
         $relatedMotions = [];
         $docTypeName    = $document['document_type_name'] ?? '';

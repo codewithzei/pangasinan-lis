@@ -43,7 +43,7 @@ class SpsecNotedDocumentsController
         $perPage      = 20;
         $offset       = ($page - 1) * $perPage;
         $search       = trim((string) ($_GET['search'] ?? ''));
-        $filterStatus = trim((string) ($_GET['status'] ?? ''));
+        $filterStatus = '';
 
         $categoryExpression = "
             CASE
@@ -81,12 +81,6 @@ class SpsecNotedDocumentsController
             $where[]  = '(d.tracking_number LIKE ? OR d.subject_matter LIKE ?)';
             $params[] = "%{$search}%";
             $params[] = "%{$search}%";
-        }
-        if ($filterStatus !== '' && ctype_digit($filterStatus)) {
-            $where[]  = 'ds.id = ?';
-            $params[] = (int) $filterStatus;
-        } else {
-            $filterStatus = '';
         }
         $whereSql = implode(' AND ', $where);
 
@@ -150,18 +144,12 @@ class SpsecNotedDocumentsController
             }
         }
 
-        $documentStatuses = $this->pdo->query("
-            SELECT id, name
-            FROM document_statuses
-            WHERE is_active = 1 AND is_deleted = 0
-            ORDER BY name ASC
-        ")->fetchAll();
-
         $totalNoted     = array_sum($tabCounts);
         $pageTitle      = 'Noted Documents';
         $pageSubtitle   = 'Copies of documents marked as Noted by SP Secretary, organized by document type.';
         $notedBaseUrl   = BASE_URL . '/spsec/noted-documents';
         $documentViewUrl = BASE_URL . '/spsec/inbox/show?id=';
+        $showStatusFilter = false;
 
         ob_start();
         require __DIR__ . '/../../../resources/views/admin/noted-documents/index.php';

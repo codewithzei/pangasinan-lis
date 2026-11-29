@@ -328,8 +328,8 @@ function formatPhaseName(string $phase): string
 
                                 <!-- Subject + document type badge -->
                                 <td class="px-6 py-4">
-                                    <div class="max-w-xs">
-                                        <div class="text-sm font-medium text-gray-900 line-clamp-2">
+                                    <div>
+                                        <div class="break-words text-sm font-medium text-gray-900">
                                             <?= htmlspecialchars($doc['subject_matter']) ?>
                                         </div>
                                         <div class="mt-1">

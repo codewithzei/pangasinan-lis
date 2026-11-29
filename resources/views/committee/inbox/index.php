@@ -136,9 +136,9 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
     <!-- Navigation Tabs ------------------------------------------------------>
     <section>
         <div class="border-b border-gray-200">
-            <nav class="-mb-px flex gap-6">
+            <nav class="-mb-px flex flex-nowrap gap-6 overflow-x-auto overscroll-x-contain">
                 <a href="<?= BASE_URL ?>/committee/inbox?view=inbox<?= $search ? '&search=' . urlencode($search) : '' ?><?= $typeFilterQuery ?>"
-                   class="<?= $currentView === 'inbox' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                   class="<?= $currentView === 'inbox' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     Inbox
                     <?php if ($pendingCount > 0): ?>
                         <span class="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
@@ -147,7 +147,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                     <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>/committee/inbox?view=accepted<?= $search ? '&search=' . urlencode($search) : '' ?><?= $typeFilterQuery ?>"
-                   class="<?= $currentView === 'accepted' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                   class="<?= $currentView === 'accepted' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     Accepted
                     <?php if ($acceptedCount > 0): ?>
                         <span class="ml-2 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
@@ -241,12 +241,14 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
                         <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
                         <th class="px-6 py-3 font-bold">Status</th>
-                        <th class="px-6 py-3 font-bold"><?= $currentView === 'inbox' ? 'Sent By' : 'Phase' ?></th>
-                        <th class="px-6 py-3 font-bold">Date Received</th>
+                        <?php if ($currentView === 'inbox'): ?>
+                            <th class="px-6 py-3 font-bold">Sent By / Date Received</th>
+                        <?php else: ?>
+                            <th class="px-6 py-3 font-bold">Phase</th>
+                            <th class="px-6 py-3 font-bold">Date Received</th>
+                        <?php endif; ?>
                         <?php if ($currentView !== 'inbox'): ?>
-                            <th class="px-6 py-3 font-bold">Decision</th>
-                            <th class="px-6 py-3 font-bold">Accepted By</th>
-                            <th class="px-6 py-3 font-bold">Accepted At</th>
+                            <th class="px-6 py-3 font-bold">Accepted By / Decision</th>
                         <?php endif; ?>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
@@ -254,7 +256,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($assignments)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="<?= $currentView === 'inbox' ? '6' : '9' ?>"
+                            <td colspan="<?= $currentView === 'inbox' ? '5' : '7' ?>"
                                 class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -323,68 +325,66 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                 </td>
                                 <td class="px-6 py-4">
                                     <?php if ($currentView === 'inbox'): ?>
-                                        <span class="text-sm text-gray-700"><?= htmlspecialchars($row['sent_by_display'] ?? '—') ?></span>
+                                        <div class="text-sm font-medium text-gray-700"><?= htmlspecialchars($row['sent_by_display'] ?? '—') ?></div>
+                                        <div class="mt-1 text-xs text-gray-500">
+                                            <?= !empty($row['date_received']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) : '—' ?>
+                                            <?php if (!empty($row['time_received'])): ?>
+                                                <span class="text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($row['time_received']))) ?></span>
+                                            <?php endif; ?>
+                                        </div>
                                     <?php else: ?>
-                                        <span class="text-sm text-gray-600">
+                                        <span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
                                             <?= htmlspecialchars(committeeInboxPhaseLabel($row['current_phase'])) ?>
                                         </span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="px-6 py-4 text-gray-600">
-                                    <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
-                                    <span class="block text-xs text-gray-400">
-                                        <?= htmlspecialchars(date('g:i A', strtotime($row['time_received']))) ?>
-                                    </span>
-                                </td>
+                                <?php if ($currentView !== 'inbox'): ?>
+                                    <td class="px-6 py-4 text-gray-600">
+                                        <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
+                                        <span class="block text-xs text-gray-400">
+                                            <?= htmlspecialchars(date('g:i A', strtotime($row['time_received']))) ?>
+                                        </span>
+                                    </td>
+                                <?php endif; ?>
                                 <?php if ($currentView !== 'inbox'): ?>
                                     <td class="px-6 py-4">
-                                        <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
+                                        <div class="text-sm font-medium text-gray-800">
+                                            <?= !empty($row['accepted_by_username']) ? htmlspecialchars($row['accepted_by_username']) : '<span class="text-xs italic text-gray-400">—</span>' ?>
+                                        </div>
+                                        <?php $fullName = trim($row['accepted_by_name'] ?? ''); ?>
+                                        <?php if ($fullName !== ''): ?>
+                                            <div class="text-xs text-gray-400"><?= htmlspecialchars($fullName) ?></div>
+                                        <?php endif; ?>
+                                        <span class="mt-1 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
                                               style="background-color: <?= htmlspecialchars($decisionInfo['color']) ?>14;
                                                      color: <?= htmlspecialchars($decisionInfo['color']) ?>;">
                                             <?= htmlspecialchars($decisionInfo['label']) ?>
                                         </span>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <?php if (!empty($row['accepted_by_username'])): ?>
-                                            <div class="text-sm font-medium text-gray-800">
-                                                <?= htmlspecialchars($row['accepted_by_username']) ?>
-                                            </div>
-                                            <?php
-                                            $fullName = trim($row['accepted_by_name'] ?? '');
-                                            if ($fullName !== ''): ?>
-                                                <div class="text-xs text-gray-400">
-                                                    <?= htmlspecialchars($fullName) ?>
-                                                </div>
+                                        <div class="mt-0.5 text-xs text-gray-500">
+                                            <?php if (!empty($row['accepted_at'])): ?>
+                                                <?= htmlspecialchars(date('M j, Y g:i A', strtotime($row['accepted_at']))) ?>
+                                            <?php else: ?>
+                                                <span class="text-gray-400">—</span>
                                             <?php endif; ?>
-                                        <?php else: ?>
-                                            <span class="text-xs text-gray-400 italic">—</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td class="px-6 py-4 text-xs text-gray-500">
-                                        <?php if (!empty($row['accepted_at'])): ?>
-                                            <?= htmlspecialchars(date('M j, Y', strtotime($row['accepted_at']))) ?>
-                                            <span class="block text-gray-400">
-                                                <?= htmlspecialchars(date('g:i A', strtotime($row['accepted_at']))) ?>
-                                            </span>
-                                        <?php else: ?>
-                                            <span class="text-gray-400">—</span>
-                                        <?php endif; ?>
+                                        </div>
                                     </td>
                                 <?php endif; ?>
-                                <td class="px-6 py-4 text-right">
-                                    <a href="<?= BASE_URL ?>/committee/inbox/show?id=<?= (int) $row['document_id'] ?>"
-                                       class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200
-                                              bg-white text-gray-500 hover:border-primary hover:bg-primary hover:text-white transition"
-                                       title="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>"
-                                       aria-label="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>">
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7
-                                                     -1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                        </svg>
-                                    </a>
+                                <td class="w-36 px-3 py-4 text-right">
+                                    <div class="flex w-full justify-end">
+                                        <a href="<?= BASE_URL ?>/committee/inbox/show?id=<?= (int) $row['document_id'] ?>"
+                                           class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                           title="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>"
+                                           aria-label="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>">
+                                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7
+                                                         -1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                            </svg>
+                                            <span><?= $currentView === 'inbox' ? 'Process' : 'View' ?></span>
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -419,20 +419,13 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                 <a href="<?= BASE_URL ?>/committee/inbox/show?id=<?= (int) $row['document_id'] ?>" class="break-words font-semibold text-gray-900 hover:text-primary">
                                     <?= htmlspecialchars($row['tracking_number']) ?>
                                 </a>
-                                <p class="mt-1 text-xs text-gray-400">
+                                <?php if ($currentView !== 'inbox'): ?>
+                                    <p class="mt-1 text-xs text-gray-400">
                                     Received <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
                                     · <?= htmlspecialchars(date('g:i A', strtotime($row['time_received']))) ?>
-                                </p>
+                                    </p>
+                                <?php endif; ?>
                             </div>
-                            <a href="<?= BASE_URL ?>/committee/inbox/show?id=<?= (int) $row['document_id'] ?>"
-                               class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 transition hover:border-primary hover:bg-primary hover:text-white"
-                               title="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>"
-                               aria-label="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                </svg>
-                            </a>
                         </div>
                         <p class="mt-3 break-words text-sm font-medium text-gray-900"><?= htmlspecialchars($row['subject_matter']) ?></p>
                         <span class="mt-1.5 inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
@@ -449,27 +442,45 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                 </span>
                             </div>
                             <div>
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400"><?= $currentView === 'inbox' ? 'Sent By' : 'Phase' ?></p>
-                                <p class="mt-1 break-words text-sm text-gray-700"><?= htmlspecialchars($currentView === 'inbox' ? ($row['sent_by_display'] ?? '—') : committeeInboxPhaseLabel($row['current_phase'])) ?></p>
+                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400"><?= $currentView === 'inbox' ? 'Sent By / Date Received' : 'Phase' ?></p>
+                                <?php if ($currentView === 'inbox'): ?>
+                                    <p class="mt-1 break-words text-sm text-gray-700"><?= htmlspecialchars($row['sent_by_display'] ?? '—') ?></p>
+                                    <p class="mt-0.5 text-xs text-gray-500">
+                                        <?= !empty($row['date_received']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) : '—' ?>
+                                        <?php if (!empty($row['time_received'])): ?>
+                                            <span class="text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($row['time_received']))) ?></span>
+                                        <?php endif; ?>
+                                    </p>
+                                <?php else: ?>
+                                    <span class="mt-1 inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700"><?= htmlspecialchars(committeeInboxPhaseLabel($row['current_phase'])) ?></span>
+                                <?php endif; ?>
                             </div>
                             <?php if ($currentView !== 'inbox'): ?>
-                                <div>
-                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Decision</p>
-                                    <span class="mt-1 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($decisionInfo['color']) ?>14; color: <?= htmlspecialchars($decisionInfo['color']) ?>;">
-                                        <?= htmlspecialchars($decisionInfo['label']) ?>
-                                    </span>
-                                </div>
-                                <div>
-                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Accepted By</p>
-                                    <p class="mt-1 break-words text-sm font-medium text-gray-700"><?= htmlspecialchars($row['accepted_by_username'] ?? '—') ?></p>
-                                    <?php if (!empty(trim($row['accepted_by_name'] ?? ''))): ?><p class="text-xs text-gray-400"><?= htmlspecialchars(trim($row['accepted_by_name'])) ?></p><?php endif; ?>
-                                </div>
-                                <div>
-                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Accepted At</p>
-                                    <p class="mt-1 text-sm text-gray-700"><?= !empty($row['accepted_at']) ? htmlspecialchars(date('M j, Y g:i A', strtotime($row['accepted_at']))) : '—' ?></p>
+                                <div class="sm:col-span-2">
+                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Accepted By / Decision</p>
+                                    <div class="mt-1 flex flex-wrap items-center gap-2">
+                                        <span class="text-sm font-medium text-gray-700"><?= htmlspecialchars($row['accepted_by_username'] ?? '—') ?></span>
+                                        <?php if (!empty(trim($row['accepted_by_name'] ?? ''))): ?><span class="text-xs text-gray-400"><?= htmlspecialchars(trim($row['accepted_by_name'])) ?></span><?php endif; ?>
+                                        <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
+                                              style="background-color: <?= htmlspecialchars($decisionInfo['color']) ?>14; color: <?= htmlspecialchars($decisionInfo['color']) ?>;">
+                                            <?= htmlspecialchars($decisionInfo['label']) ?>
+                                        </span>
+                                    </div>
+                                    <p class="mt-1 text-xs text-gray-500"><?= !empty($row['accepted_at']) ? htmlspecialchars(date('M j, Y g:i A', strtotime($row['accepted_at']))) : '—' ?></p>
                                 </div>
                             <?php endif; ?>
+                        </div>
+                        <div class="mt-4 flex justify-end border-t border-gray-100 pt-3">
+                            <a href="<?= BASE_URL ?>/committee/inbox/show?id=<?= (int) $row['document_id'] ?>"
+                               class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                               title="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>"
+                               aria-label="<?= $currentView === 'inbox' ? 'Process document' : 'View document' ?>">
+                                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                <span><?= $currentView === 'inbox' ? 'Process' : 'View' ?></span>
+                            </a>
                         </div>
                     </article>
                 <?php endforeach; ?>

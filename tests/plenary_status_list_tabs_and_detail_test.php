@@ -456,6 +456,41 @@ try {
     if ($showView === false) {
         fail('C4  finalized detail view is readable', 'file_get_contents failed');
     } else {
+        $readingController = @file_get_contents(__DIR__ . '/../app/controllers/Plenary/PlenaryReadingController.php');
+        check('C4e resubmission links use the separate document-history route',
+            $readingController !== false
+            && str_contains($readingController, "\$resubmissionDetailRoute = 'plenary/resubmissions';"));
+        check('C4f linked resubmissions have a separate read-only detail route',
+            str_contains($routesFile, "'plenary/resubmissions/show'")
+            && str_contains($routesFile, "'action'     => 'resubmissionShow'")
+            && $readingController !== false
+            && str_contains($readingController, 'public function resubmissionShow(): void')
+            && str_contains($readingController, '$isResubmissionDetailView')
+            && str_contains($readingController, 'empty($mfrLink)')
+            && str_contains($readingController, 'empty($relatedMotions)')
+            && str_contains($readingController, 'if (!$isFinalizedDocument && !$isResubmissionDetailView)'));
+        $sidebarView = @file_get_contents(__DIR__ . '/../resources/views/layouts/sidebar.php');
+        check('C4g resubmission detail keeps Finalized Documents navigation highlighted',
+            $sidebarView !== false
+            && str_contains($sidebarView, "\$currentRoute === 'plenary/resubmissions/show'")
+            && str_contains($sidebarView, "\$currentRoute = 'plenary/status-list';"));
+        $resubmissionView = @file_get_contents(__DIR__ . '/../resources/views/partials/resubmission-relationship.php');
+        $mfrView = @file_get_contents(__DIR__ . '/../resources/views/partials/mfr-relationship.php');
+        check('C4h resubmission status badges use Admin soft-color badges with status dots',
+            $resubmissionView !== false
+            && str_contains($resubmissionView, 'rounded-full px-2.5 py-1 text-xs font-semibold')
+            && str_contains($resubmissionView, '?>14;color:')
+            && str_contains($resubmissionView, 'h-1.5 w-1.5 rounded-full'));
+        check('C4i Motion status badges use Admin soft-color badges with status dots',
+            $mfrView !== false
+            && str_contains($mfrView, 'rounded-full px-2.5 py-1 text-xs font-semibold')
+            && str_contains($mfrView, '?>14;color:')
+            && str_contains($mfrView, 'h-1.5 w-1.5 rounded-full'));
+        check('C4j Motion detail status badge uses its actual document status color',
+            $showView !== false
+            && str_contains($showView, "\$document['status_badge_color']")
+            && str_contains($showView, "htmlspecialchars(\$currentStatusColor) ?>1a")
+            && str_contains($showView, "htmlspecialchars(\$document['status_name'] ?? '—')"));
         check('C4a stored public prefixes are normalized before URL creation',
             str_contains($showView, "preg_replace(")
             && str_contains($showView, "ltrim((string) (\$file['file_path'] ?? ''), '/\\\\')")
@@ -466,7 +501,7 @@ try {
             && str_contains($showView, 'data-preview-name='));
         check('C4c approval attachments show a dedicated Preview action',
             (bool) preg_match('/>\s*Preview\s*<\/a>/', $showView)
-            && str_contains($showView, 'rounded-xl border border-emerald-100'));
+            && str_contains($showView, 'rounded-lg border border-gray-200 bg-gray-50'));
         check('C4d the old broken direct path construction is absent',
             !str_contains($showView, "BASE_URL ?>/<?= htmlspecialchars(ltrim(\$file['file_path'], '/'))"));
     }

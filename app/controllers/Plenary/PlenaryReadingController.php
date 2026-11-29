@@ -87,6 +87,7 @@ class PlenaryReadingController
 {
     protected PDO             $pdo;
     protected DocumentService $docService;
+    private bool $isResubmissionDetailView = false;
 
     private const MAX_RETRIES  = 3;
     private const RETRY_DELAY  = 100_000; // µs
@@ -1518,11 +1519,30 @@ class PlenaryReadingController
         if (!in_array($tab, ['legislative', 'communications', 'petitions'], true)) { $tab = 'legislative'; }
 
         $search  = trim($_GET['search'] ?? '');
+        $documentTypeId = max(0, (int) ($_GET['document_type_id'] ?? 0));
         $page    = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 20;
 
         $approvedStatusId   = $this->requireStatusId('Second Reading Approved');
         $commFinalStatusId  = $this->requireStatusId('Plenary Comm: Finalized');
+        $documentTypesStmt = $this->pdo->query("
+            SELECT id, name
+            FROM document_types
+            WHERE is_active = 1
+              AND is_deleted = 0
+              AND LOWER(name) NOT LIKE '%case%'
+              AND LOWER(name) NOT LIKE '%complaint%'
+              AND LOWER(name) NOT LIKE '%petition%'
+            ORDER BY name ASC
+        ");
+        $legislativeDocumentTypes = $documentTypesStmt->fetchAll(PDO::FETCH_ASSOC);
+        $allowedDocumentTypeIds = array_map(
+            static fn (array $type): int => (int) $type['id'],
+            $legislativeDocumentTypes
+        );
+        if (!in_array($documentTypeId, $allowedDocumentTypeIds, true)) {
+            $documentTypeId = 0;
+        }
 
         $documents              = [];
         $communicationDocuments = [];
@@ -1584,12 +1604,7 @@ class PlenaryReadingController
                     pca.final_output_type AS adoption_final_output_type,
                     pca.approved_subject_matter AS adoption_approved_subject_matter,
                     pca.proposed_number   AS adoption_proposed_number,
-                    pca.adopted_at,
-                    -- Committees
-                    (SELECT GROUP_CONCAT(c2.name ORDER BY c2.name SEPARATOR ', ')
-                     FROM document_committees dc2
-                     INNER JOIN committees c2 ON c2.id = dc2.committee_id
-                     WHERE dc2.document_id = d.id) AS committee_names
+                    pca.adopted_at
                 FROM documents d
                 LEFT JOIN document_statuses           ds   ON ds.id  = d.current_status_id
                 LEFT JOIN document_types              dt   ON dt.id  = d.document_type_id
@@ -1670,12 +1685,7 @@ class PlenaryReadingController
                     pca.final_output_type AS adoption_final_output_type,
                     pca.approved_subject_matter AS adoption_approved_subject_matter,
                     pca.proposed_number   AS adoption_proposed_number,
-                    pca.adopted_at,
-                    -- Committees
-                    (SELECT GROUP_CONCAT(c2.name ORDER BY c2.name SEPARATOR ', ')
-                     FROM document_committees dc2
-                     INNER JOIN committees c2 ON c2.id = dc2.committee_id
-                     WHERE dc2.document_id = d.id) AS committee_names
+                    pca.adopted_at
                 FROM documents d
                 LEFT JOIN document_statuses             ds   ON ds.id  = d.current_status_id
                 LEFT JOIN document_types                dt   ON dt.id  = d.document_type_id
@@ -1692,9 +1702,30 @@ class PlenaryReadingController
         } else {
             // ── Legislative tab ───────────────────────────────────────────
             $whereParams = [$approvedStatusId];
-            $whereExtra  = '';
+            $whereExtra = " AND (
+                dt.name IS NULL
+                OR (
+                    LOWER(dt.name) NOT LIKE '%case%'
+                    AND LOWER(dt.name) NOT LIKE '%complaint%'
+                    AND LOWER(dt.name) NOT LIKE '%petition%'
+                )
+            )";
+            if ($documentTypeId > 0) {
+                $whereExtra .= ' AND dt.id = ?';
+                $whereParams[] = $documentTypeId;
+            }
             if ($search !== '') {
-                $whereExtra    = " AND (d.tracking_number LIKE ? OR d.subject_matter LIKE ? OR psrd.approved_no LIKE ?)";
+                $whereExtra .= " AND (
+                    d.tracking_number LIKE ?
+                    OR d.subject_matter LIKE ?
+                    OR psrd.approved_subject_matter LIKE ?
+                    OR dt.name LIKE ?
+                    OR psrd.approved_no LIKE ?
+                    OR pdd.proposed_number LIKE ?
+                )";
+                $whereParams[] = "%{$search}%";
+                $whereParams[] = "%{$search}%";
+                $whereParams[] = "%{$search}%";
                 $whereParams[] = "%{$search}%";
                 $whereParams[] = "%{$search}%";
                 $whereParams[] = "%{$search}%";
@@ -1704,6 +1735,8 @@ class PlenaryReadingController
                 SELECT COUNT(*) FROM documents d
                 LEFT JOIN plenary_readings pr ON pr.document_id = d.id AND pr.reading_number = 2 AND pr.action = 'APPROVED'
                 LEFT JOIN plenary_second_reading_details psrd ON psrd.reading_id = pr.id
+                LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
+                LEFT JOIN document_types dt ON dt.id = d.document_type_id
                 WHERE d.current_status_id = ? {$whereExtra}
             ");
             $countStmt->execute($whereParams);
@@ -1731,14 +1764,20 @@ class PlenaryReadingController
                     pr1.reading_date   AS first_reading_date,
                     pr1.action         AS first_reading_action,
                     pr2.reading_date   AS second_reading_date,
-                    GROUP_CONCAT(
-                        DISTINCT CONCAT_WS(' ',
-                            NULLIF(sm.first_name,''), NULLIF(sm.last_name,''))
-                        ORDER BY da.sort_order ASC SEPARATOR ', '
-                    ) AS author_names,
-                    GROUP_CONCAT(
-                        DISTINCT c.name ORDER BY c.name SEPARATOR ', '
-                    ) AS committee_names
+                    (SELECT GROUP_CONCAT(
+                        CONCAT_WS(' ', NULLIF(sm_author.first_name, ''), NULLIF(sm_author.last_name, ''))
+                        ORDER BY da_author.sort_order SEPARATOR ', ')
+                     FROM document_authors da_author
+                     LEFT JOIN sp_members sm_author ON sm_author.sp_member_id = da_author.sp_member_id
+                     WHERE da_author.document_id = d.id
+                       AND da_author.author_role = 'AUTHOR') AS author_names,
+                    (SELECT GROUP_CONCAT(
+                        CONCAT_WS(' ', NULLIF(sm_coauthor.first_name, ''), NULLIF(sm_coauthor.last_name, ''))
+                        ORDER BY da_coauthor.sort_order SEPARATOR ', ')
+                     FROM document_authors da_coauthor
+                     LEFT JOIN sp_members sm_coauthor ON sm_coauthor.sp_member_id = da_coauthor.sp_member_id
+                     WHERE da_coauthor.document_id = d.id
+                       AND da_coauthor.author_role = 'CO_AUTHOR') AS coauthor_names
                 FROM documents d
                 LEFT JOIN document_statuses            ds  ON ds.id  = d.current_status_id
                 LEFT JOIN document_types               dt  ON dt.id  = d.document_type_id
@@ -1746,10 +1785,6 @@ class PlenaryReadingController
                 LEFT JOIN plenary_readings             pr1 ON pr1.document_id = d.id AND pr1.reading_number = 1
                 LEFT JOIN plenary_readings             pr2 ON pr2.document_id = d.id AND pr2.reading_number = 2 AND pr2.action = 'APPROVED'
                 LEFT JOIN plenary_second_reading_details psrd ON psrd.reading_id = pr2.id
-                LEFT JOIN document_authors             da  ON da.document_id = d.id AND da.author_role = 'AUTHOR'
-                LEFT JOIN sp_members                   sm  ON sm.sp_member_id = da.sp_member_id
-                LEFT JOIN document_committees          dc  ON dc.document_id = d.id
-                LEFT JOIN committees                   c   ON c.id = dc.committee_id
                 WHERE d.current_status_id = ? {$whereExtra}
                 GROUP BY
                     d.id, d.tracking_number, d.subject_matter, d.date_received, d.finalized_at,
@@ -1788,12 +1823,12 @@ class PlenaryReadingController
     }
 
     /**
-     * Read-only detail view for a single finalized document.
+     * Read-only detail view for a finalized document or a linked resubmission.
      *
      * Shows the document's full history from submission through finalization:
      * details, status/phase changes, decisions, involved offices/committees and
-     * attachments. Works for both finalized tabs (legislative and communications)
-     * and tolerates documents with incomplete or optional data.
+     * attachments. Non-finalized documents are accepted only through the
+     * resubmission detail route and only when linked to a resubmission lineage.
      */
     public function statusListShow(): void
     {
@@ -1804,6 +1839,17 @@ class PlenaryReadingController
         if ($documentId <= 0) { flash_set('error', 'Invalid document ID.'); redirect('plenary/status-list'); }
 
         $document = $this->requireDocument($documentId);
+        $isResubmissionDetailView = $this->isResubmissionDetailView;
+        $resubmissionReference = $this->docService->getResubmissionReference($documentId);
+        $relatedResubmissions = $this->docService->getRelatedResubmissions($documentId);
+        $statusListTypeName = strtolower(trim($document['document_type_name'] ?? ''));
+        $mfrLink = null;
+        $relatedMotions = [];
+        if (strpos($statusListTypeName, 'motion for reconsideration') !== false) {
+            $mfrLink = $this->docService->getMotionLink($documentId);
+        } elseif ($this->isCasesTypeName($statusListTypeName)) {
+            $relatedMotions = $this->docService->getRelatedMotions($documentId);
+        }
 
         $approvedStatusId  = $this->requireStatusId('Second Reading Approved');
         $commFinalStatusId = $this->requireStatusId('Plenary Comm: Finalized');
@@ -1814,10 +1860,27 @@ class PlenaryReadingController
         }
 
         $isLegislative   = (int) $document['current_status_id'] === $approvedStatusId;
-        $isCommunication = (int) $document['current_status_id'] === $commFinalStatusId;
-        $isPetition      = (int) $document['current_status_id'] === $casesFinalStatusId;
+        $isFinalizedDocument = $isLegislative;
+        $documentTypeName = (string) ($document['document_type_name'] ?? '');
+        $isCommunication = (int) $document['current_status_id'] === $commFinalStatusId
+            || ($isResubmissionDetailView && stripos($documentTypeName, 'communication') !== false);
+        $isPetition = (int) $document['current_status_id'] === $casesFinalStatusId
+            || ($isResubmissionDetailView && $this->isCasesTypeName($documentTypeName));
+        $isFinalizedDocument = $isFinalizedDocument
+            || (int) $document['current_status_id'] === $commFinalStatusId
+            || (int) $document['current_status_id'] === $casesFinalStatusId;
 
-        if (!$isLegislative && !$isCommunication && !$isPetition) {
+        if ($isResubmissionDetailView
+            && empty($resubmissionReference)
+            && empty($relatedResubmissions)
+            && empty($mfrLink)
+            && empty($relatedMotions)
+        ) {
+            flash_set('error', 'That document is not linked through a resubmission or Motion for Reconsideration.');
+            redirect('plenary/status-list');
+        }
+
+        if (!$isFinalizedDocument && !$isResubmissionDetailView) {
             flash_set('error', 'That document is not a finalized document.');
             redirect('plenary/status-list');
         }
@@ -1865,23 +1928,24 @@ class PlenaryReadingController
                                         ? $this->fetchCaseProceedingsForDocument((int) $committeeCase['id'])
                                         : [];
 
-        $pageTitle = 'Finalized Document — ' . $document['tracking_number'];
+        $pageTitle = ($isResubmissionDetailView ? 'Document History — ' : 'Finalized Document — ')
+            . $document['tracking_number'];
 
         // ── Motion for Reconsideration data ───────────────────────────────────
         // Finalized petitions (Complaint / Administrative Cases) may have MFRs
         // filed against them.  Communications may themselves be MFRs.
-        $mfrLink        = null;
-        $relatedMotions = [];
-        $statusListTypeName = strtolower(trim($document['document_type_name'] ?? ''));
-        if (strpos($statusListTypeName, 'motion for reconsideration') !== false) {
-            $mfrLink = $this->docService->getMotionLink($documentId);
-        } elseif ($this->isCasesTypeName($statusListTypeName)) {
-            $relatedMotions = $this->docService->getRelatedMotions($documentId);
-        }
-        $resubmissionReference = $this->docService->getResubmissionReference($documentId);
-        $relatedResubmissions = $this->docService->getRelatedResubmissions($documentId);
+        $resubmissionDetailRoute = 'plenary/resubmissions';
 
         require __DIR__ . '/../../../resources/views/plenary/status-list/show.php';
+    }
+
+    /**
+     * Read-only detail page for documents in a resubmission lineage.
+     */
+    public function resubmissionShow(): void
+    {
+        $this->isResubmissionDetailView = true;
+        $this->statusListShow();
     }
 
     // =========================================================================
@@ -2542,7 +2606,7 @@ class PlenaryReadingController
     private function fetchAuthors(int $documentId, string $role): array
     {
         $stmt = $this->pdo->prepare("
-            SELECT da.*, sm.sp_member_id,
+            SELECT da.*, sm.sp_member_id, sm.position AS member_position,
                    pdd.authors_all, pdd.co_authors_all,
                    CONCAT_WS(' ', NULLIF(sm.first_name,''), NULLIF(sm.middle_name,''),
                                   NULLIF(sm.last_name,''), NULLIF(sm.suffix,'')) AS full_name
@@ -2673,13 +2737,19 @@ class PlenaryReadingController
     {
         $stmt = $this->pdo->prepare("
             SELECT da.*,
-                   ab.username AS accepted_by_username,
+                   assigned.username AS assigned_to_username,
+                   assigner.username AS assigned_by_username,
+                   accepted.username AS accepted_by_username,
+                   CONCAT(COALESCE(accepted_info.first_name, ''), ' ', COALESCE(accepted_info.last_name, '')) AS accepted_by_fullname,
                    r.name AS role_name
             FROM document_assignments da
-            LEFT JOIN user_accounts ab ON ab.id = da.accepted_by
             LEFT JOIN roles r ON r.id = da.assigned_to_role_id
+            LEFT JOIN user_accounts assigned ON assigned.id = da.assigned_to_user_id
+            LEFT JOIN user_accounts assigner ON assigner.id = da.assigned_by
+            LEFT JOIN user_accounts accepted ON accepted.id = da.accepted_by
+            LEFT JOIN user_info accepted_info ON accepted_info.user_account_id = accepted.id
             WHERE da.document_id = ?
-            ORDER BY da.id ASC
+            ORDER BY da.created_at ASC, da.id ASC
         ");
         $stmt->execute([$documentId]);
         return $stmt->fetchAll();

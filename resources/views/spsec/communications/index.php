@@ -6,10 +6,8 @@ $pageSubtitle            = $pageSubtitle            ?? '';
 $totalNoted              = $totalNoted              ?? 0;
 $totalRows               = $totalRows               ?? 0;
 $search                  = $search                  ?? '';
-$filterStatus            = $filterStatus            ?? '';
 $filterCat               = $filterCat               ?? '';
 $documents               = $documents               ?? [];
-$documentStatuses        = $documentStatuses        ?? [];
 $communicationCategories = $communicationCategories ?? [];
 $totalPages              = $totalPages              ?? 1;
 $page                    = $page                    ?? 1;
@@ -145,23 +143,12 @@ $page                    = $page                    ?? 1;
                     <?php endforeach; ?>
                 </select>
 
-                <select name="status" aria-label="Filter by status"
-                        class="w-40 min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                    <option value="">All statuses</option>
-                    <?php foreach ($documentStatuses as $statusOption): ?>
-                        <option value="<?= (int) $statusOption['id'] ?>"
-                            <?= (string) $filterStatus === (string) $statusOption['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($statusOption['name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-
                 <button type="submit"
                         class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                     Filter
                 </button>
 
-                <?php if ($search !== '' || $filterStatus !== '' || $filterCat !== ''): ?>
+                <?php if ($search !== '' || $filterCat !== ''): ?>
                     <a href="<?= BASE_URL ?>/spsec/communications"
                        class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition text-center">
                         Clear
@@ -172,7 +159,6 @@ $page                    = $page                    ?? 1;
             <div class="flex min-w-0 items-center gap-2 xl:hidden">
                 <form method="GET" action="<?= BASE_URL ?>/spsec/communications" class="relative min-w-0 flex-1">
                     <input type="hidden" name="category" value="<?= htmlspecialchars($filterCat) ?>">
-                    <input type="hidden" name="status" value="<?= htmlspecialchars($filterStatus) ?>">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -188,7 +174,7 @@ $page                    = $page                    ?? 1;
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
                     </svg>
-                    <?php if ($filterCat !== '' || $filterStatus !== ''): ?>
+                    <?php if ($filterCat !== ''): ?>
                         <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
                     <?php endif; ?>
                 </button>
@@ -214,20 +200,10 @@ $page                    = $page                    ?? 1;
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <label for="spsec-communications-status" class="mb-1 block text-xs font-medium text-gray-600">Status</label>
-                <select id="spsec-communications-status" name="status"
-                        class="mb-4 w-full rounded-lg border border-gray-200 px-3 py-3 text-sm">
-                    <option value="">All statuses</option>
-                    <?php foreach ($documentStatuses as $statusOption): ?>
-                        <option value="<?= (int) $statusOption['id'] ?>" <?= (string) $filterStatus === (string) $statusOption['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($statusOption['name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
                 <button type="submit" class="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white">
                     Apply Filter
                 </button>
-                <?php if ($search !== '' || $filterCat !== '' || $filterStatus !== ''): ?>
+                <?php if ($search !== '' || $filterCat !== ''): ?>
                     <a href="<?= BASE_URL ?>/spsec/communications"
                        class="mt-2 block w-full rounded-lg border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700">
                         Clear filters
@@ -264,7 +240,7 @@ $page                    = $page                    ?? 1;
                                 </div>
                                 <p class="mt-4 text-sm font-medium text-gray-700">No communications found.</p>
                                 <p class="mt-1 text-xs text-gray-500">
-                                    <?= ($search !== '' || $filterStatus !== '' || $filterCat !== '')
+                                    <?= ($search !== '' || $filterCat !== '')
                                         ? 'Try adjusting your search criteria or clearing filters.'
                                         : 'Communication documents marked as Noted will appear here.' ?>
                                 </p>
@@ -378,7 +354,7 @@ $page                    = $page                    ?? 1;
                     </div>
                     <p class="mt-3 text-sm font-medium text-gray-700">No communications found.</p>
                     <p class="mt-1 text-xs text-gray-500">
-                        <?= ($search !== '' || $filterStatus !== '' || $filterCat !== '')
+                        <?= ($search !== '' || $filterCat !== '')
                             ? 'Try adjusting your search criteria or clearing filters.'
                             : 'Communication documents marked as Noted will appear here.' ?>
                     </p>
@@ -456,9 +432,6 @@ $page                    = $page                    ?? 1;
         $paginationQuery = [];
         if ($search !== '') {
             $paginationQuery['search'] = $search;
-        }
-        if ($filterStatus !== '') {
-            $paginationQuery['status'] = $filterStatus;
         }
         if ($filterCat !== '') {
             $paginationQuery['category'] = $filterCat;

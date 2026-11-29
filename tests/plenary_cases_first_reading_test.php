@@ -734,6 +734,74 @@ if (!file_exists($slPath)) {
     check('11.4 petitionsDocuments variable referenced', strpos($slHtml, 'petitionsDocuments') !== false);
 }
 
+section('Group 11.5 — Plenary Petitions list UI and document-type filtering');
+
+$petitionsViewPath = __DIR__ . '/../resources/views/plenary/petitions/index.php';
+$petitionsControllerPath = __DIR__ . '/../app/controllers/Plenary/PlenaryPetitionsController.php';
+$petitionsViewHtml = @file_get_contents($petitionsViewPath);
+$petitionsControllerHtml = @file_get_contents($petitionsControllerPath);
+check('11.5a petitions list view exists', $petitionsViewHtml !== false);
+check('11.5b petitions page follows Communications blue banner and at-a-glance cards',
+    $petitionsViewHtml !== false
+    && strpos($petitionsViewHtml, 'bg-gradient-to-br from-primary via-primary to-indigo-700') !== false
+    && strpos($petitionsViewHtml, 'At a glance') !== false
+    && strpos($petitionsViewHtml, 'Filtered Results') !== false);
+check('11.5c petitions page has desktop document-type filter and mobile filter sheet',
+    $petitionsViewHtml !== false
+    && substr_count($petitionsViewHtml, 'name="document_type_id"') >= 2
+    && strpos($petitionsViewHtml, 'plenary-petitions-filter-sheet') !== false
+    && strpos($petitionsViewHtml, 'data-inbox-filter-target="#plenary-petitions-filter-sheet"') !== false);
+check('11.5d petitions page uses a wide-screen table and stacked mobile cards',
+    $petitionsViewHtml !== false
+    && strpos($petitionsViewHtml, 'hidden overflow-x-auto xl:block') !== false
+    && strpos($petitionsViewHtml, 'divide-y divide-gray-100 xl:hidden') !== false
+    && strpos($petitionsViewHtml, 'Reading Date') !== false
+    && strpos($petitionsViewHtml, 'Current Status') !== false);
+check('11.5g subject and document type share one column with full subject text',
+    $petitionsViewHtml !== false
+    && strpos($petitionsViewHtml, 'Subject Matter / Document Type') !== false
+    && strpos($petitionsViewHtml, 'whitespace-pre-wrap break-words text-sm font-medium text-gray-900') !== false
+    && strpos($petitionsViewHtml, 'line-clamp-2') === false
+    && strpos($petitionsViewHtml, '<td colspan="5"') !== false);
+check('11.5e petitions pagination preserves active search and document-type filters',
+    $petitionsViewHtml !== false
+    && strpos($petitionsViewHtml, '$paginationSuffix') !== false
+    && strpos($petitionsViewHtml, 'aria-label="Petitions pagination"') !== false);
+check('11.5f petitions controller applies the selected type and only exposes petition types',
+    $petitionsControllerHtml !== false
+    && strpos($petitionsControllerHtml, "\$_GET['document_type_id']") !== false
+    && strpos($petitionsControllerHtml, 'd.document_type_id = ?') !== false
+    && strpos($petitionsControllerHtml, "LOWER(dt.name) LIKE '%complaint%'") !== false
+    && strpos($petitionsControllerHtml, "LOWER(dt.name) LIKE '%administrative case%'") !== false);
+
+$petitionDetailPath = __DIR__ . '/../resources/views/plenary/petitions/show.php';
+$petitionDetailHtml = @file_get_contents($petitionDetailPath);
+check('11.6a petition detail uses the Plenary detail banner and full document details',
+    $petitionDetailHtml !== false
+    && strpos($petitionDetailHtml, 'bg-gradient-to-br from-primary via-primary to-indigo-700') !== false
+    && strpos($petitionDetailHtml, '>Document Details</h2>') !== false
+    && strpos($petitionDetailHtml, 'Current Phase') !== false
+    && strpos($petitionDetailHtml, 'Current Status') !== false);
+check('11.6b petition detail includes source, authors, committees, and reading details',
+    $petitionDetailHtml !== false
+    && strpos($petitionDetailHtml, '>Source Information</h2>') !== false
+    && strpos($petitionDetailHtml, '>Authors &amp; Sponsors</h2>') !== false
+    && strpos($petitionDetailHtml, '>Referred Committees</h2>') !== false
+    && strpos($petitionDetailHtml, '>Reading Details</h2>') !== false);
+check('11.6c petition detail includes attachment, action, assignment, and linked-record views',
+    $petitionDetailHtml !== false
+    && strpos($petitionDetailHtml, '>Attachments</h2>') !== false
+    && strpos($petitionDetailHtml, "partials/document-action-timeline.php") !== false
+    && strpos($petitionDetailHtml, "partials/assignment-history.php") !== false
+    && strpos($petitionDetailHtml, "'plenary/resubmissions'") !== false);
+check('11.6d petition controller loads detail metadata and document histories',
+    $petitionsControllerHtml !== false
+    && strpos($petitionsControllerHtml, '$plenaryDetailsStmt') !== false
+    && strpos($petitionsControllerHtml, '$sourceStmt') !== false
+    && strpos($petitionsControllerHtml, '$authorsStmt') !== false
+    && strpos($petitionsControllerHtml, '$attachmentsStmt') !== false
+    && strpos($petitionsControllerHtml, '$documentEvents = $docService->getDocumentEvents($documentId);') !== false);
+
 section('Group 12 — Routes file contains new case routes');
 
 $routesPath = __DIR__ . '/../routes/web.php';

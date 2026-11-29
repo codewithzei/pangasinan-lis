@@ -400,7 +400,7 @@ ob_start();
 
                                 <!-- Subject & Type -->
                                 <td class="px-6 py-4">
-                                    <p class="max-w-xs leading-snug text-sm text-gray-800 line-clamp-2">
+                                    <p class="break-words text-sm leading-snug text-gray-800">
                                         <?= htmlspecialchars($row['subject_matter']) ?>
                                     </p>
                                     <span class="mt-1 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-xs font-semibold"

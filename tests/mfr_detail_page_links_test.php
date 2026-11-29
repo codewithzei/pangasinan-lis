@@ -137,7 +137,7 @@ $applicableViews = [
     'plenary/petitions/show.php'            => 'plenary/petitions',
     'plenary/cases-first-reading/show.php'  => 'plenary/inbox',
     'plenary/comm-first-reading/show.php'   => 'plenary/inbox',
-    'plenary/status-list/show.php'          => 'plenary/status-list',
+    'plenary/status-list/show.php'          => 'plenary/resubmissions',
 ];
 
 // Controllers to check for $mfrLink/$relatedMotions variable assignment
@@ -522,6 +522,23 @@ try {
             && (!empty($mfrLink['ref_case_number'])
                 ? str_contains($html, htmlspecialchars((string) $mfrLink['ref_case_number']))
                 : true));
+
+        foreach ([
+            'GRANTED' => '#059669',
+            'DENIED' => '#DC2626',
+            'PENDING' => '#6B7280',
+        ] as $outcome => $expectedColor) {
+            $mfrLink['outcome'] = $outcome;
+            ob_start();
+            require $partial;
+            $outcomeHtml = ob_get_clean();
+            ok(
+                "7: {$outcome} Plenary Outcome badge uses its matching color",
+                str_contains($outcomeHtml, "background-color:{$expectedColor}14;color:{$expectedColor};")
+                    && str_contains($outcomeHtml, "style=\"background-color:{$expectedColor};\"")
+                    && str_contains($outcomeHtml, ucwords(strtolower($outcome)))
+            );
+        }
     }
 } catch (Throwable $e) {
     fail('Group 7 exception', $e->getMessage());

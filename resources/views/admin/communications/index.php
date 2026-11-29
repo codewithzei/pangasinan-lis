@@ -285,8 +285,8 @@ $page                    = $page                    ?? 1;
                                 </td>
 
                                 <!-- Subject matter -->
-                                <td class="px-6 py-4 max-w-xs">
-                                    <div class="text-sm font-medium text-gray-900 line-clamp-2">
+                                <td class="px-6 py-4">
+                                    <div class="break-words text-sm font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['subject_matter']) ?>
                                     </div>
                                 </td>
