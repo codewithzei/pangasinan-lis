@@ -1,7 +1,7 @@
 <!-- Hero Section -->
 <section class="portal-hero text-white py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center gap-3 text-primary-100 mb-3">
+        <div class="flex items-center gap-3 text-blue-100 mb-3">
             <a href="<?= BASE_URL ?>/public/portal" class="hover:text-white transition-colors">
                 <i class="fa-solid fa-home"></i> Portal
             </a>
@@ -12,7 +12,7 @@
         <h1 class="text-4xl sm:text-5xl font-bold tracking-tight mb-4">
             About the Sangguniang Panlalawigan
         </h1>
-        <p class="text-xl text-primary-100 max-w-3xl">
+        <p class="text-xl text-blue-100 max-w-3xl">
             Learn about the legislative body of the Province of Pangasinan
         </p>
     </div>
@@ -39,13 +39,13 @@
         </div>
 
         <!-- Mission and Functions -->
-        <div class="mb-12 bg-primary-50 rounded-2xl p-8 border border-primary-200">
+        <div class="mb-12 bg-blue-50 rounded-2xl p-8 border border-blue-200">
             <h2 class="text-2xl font-bold text-gray-900 mb-6">Core Functions</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 
                 <div class="flex gap-4">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-primary-600 text-white">
+                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-900 text-white">
                             <i class="fa-solid fa-gavel text-xl"></i>
                         </div>
                     </div>
@@ -60,7 +60,7 @@
 
                 <div class="flex gap-4">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-primary-600 text-white">
+                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-900 text-white">
                             <i class="fa-solid fa-coins text-xl"></i>
                         </div>
                     </div>
@@ -75,7 +75,7 @@
 
                 <div class="flex gap-4">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-primary-600 text-white">
+                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-900 text-white">
                             <i class="fa-solid fa-scale-balanced text-xl"></i>
                         </div>
                     </div>
@@ -90,7 +90,7 @@
 
                 <div class="flex gap-4">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-primary-600 text-white">
+                        <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-900 text-white">
                             <i class="fa-solid fa-users text-xl"></i>
                         </div>
                     </div>
@@ -134,7 +134,7 @@
                 
                 <div class="flex gap-4 items-start">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                             1
                         </div>
                     </div>
@@ -148,7 +148,7 @@
 
                 <div class="flex gap-4 items-start">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                             2
                         </div>
                     </div>
@@ -162,7 +162,7 @@
 
                 <div class="flex gap-4 items-start">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                             3
                         </div>
                     </div>
@@ -176,7 +176,7 @@
 
                 <div class="flex gap-4 items-start">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                             4
                         </div>
                     </div>
@@ -190,7 +190,7 @@
 
                 <div class="flex gap-4 items-start">
                     <div class="flex-shrink-0">
-                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                             5
                         </div>
                     </div>
@@ -208,19 +208,19 @@
         <!-- Transparency and Accountability -->
         <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-8 text-white">
             <h2 class="text-2xl font-bold mb-4">Transparency and Public Access</h2>
-            <p class="text-primary-100 leading-relaxed mb-6">
+            <p class="text-blue-100 leading-relaxed mb-6">
                 The Sangguniang Panlalawigan is committed to transparency, accountability, and public participation in governance. 
                 This Legislative Information System provides the public with access to legislative records, session proceedings, 
                 and information about their elected representatives.
             </p>
             <div class="flex flex-wrap gap-4">
                 <a href="<?= BASE_URL ?>/public/portal/documents" 
-                   class="inline-flex items-center gap-2 px-6 py-3 bg-white text-primary-700 font-semibold rounded-xl hover:bg-primary-50 transition-colors">
+                   class="inline-flex items-center gap-2 px-6 py-3 bg-white text-blue-900 font-semibold rounded-xl hover:bg-blue-50 transition-colors">
                     <i class="fa-solid fa-file-lines"></i>
                     Browse Legislative Records
                 </a>
                 <a href="<?= BASE_URL ?>/public/portal/members" 
-                   class="inline-flex items-center gap-2 px-6 py-3 bg-primary-500 text-white font-semibold rounded-xl hover:bg-blue-400 transition-colors border-2 border-primary-400">
+                   class="inline-flex items-center gap-2 px-6 py-3 bg-blue-800 text-white font-semibold rounded-xl hover:bg-blue-700 transition-colors border-2 border-blue-300">
                     <i class="fa-solid fa-users"></i>
                     View SP Members
                 </a>
@@ -239,7 +239,7 @@
             or to raise matters that require legislative attention.
         </p>
         <a href="<?= BASE_URL ?>/public/portal/contact" 
-           class="inline-flex items-center gap-2 px-8 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors shadow-md">
+           class="inline-flex items-center gap-2 px-8 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 transition-colors shadow-md">
             <i class="fa-solid fa-envelope"></i>
             Contact Us
         </a>

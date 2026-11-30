@@ -15,6 +15,9 @@
         <p class="text-xl text-blue-100 max-w-3xl">
             We welcome your feedback, inquiries, and legislative concerns
         </p>
+        <button type="button" onclick="window.print()" class="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/60 bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20">
+            <i class="fa-solid fa-print" aria-hidden="true"></i>Print contact information
+        </button>
     </div>
 </section>
 
@@ -36,10 +39,10 @@
                 </div>
 
                 <!-- Office Address -->
-                <div class="bg-primary-50 rounded-xl p-6 border border-primary-200">
+                <div class="bg-blue-50 rounded-xl p-6 border border-blue-200">
                     <div class="flex items-start gap-4">
                         <div class="flex-shrink-0">
-                            <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-primary-600 text-white">
+                            <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-900 text-white">
                                 <i class="fa-solid fa-location-dot text-xl"></i>
                             </div>
                         </div>
@@ -51,15 +54,20 @@
                                 Capitol Compound, Lingayen, Pangasinan<br>
                                 2401 Philippines
                             </p>
+                            <a href="https://www.google.com/maps/search/?api=1&amp;query=Pangasinan+Provincial+Capitol%2C+Lingayen%2C+Pangasinan"
+                               target="_blank" rel="noopener noreferrer"
+                               class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-800 hover:text-blue-950">
+                                <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>Get directions
+                            </a>
                         </div>
                     </div>
                 </div>
 
                 <!-- Phone -->
-                <div class="bg-green-50 rounded-xl p-6 border border-green-200">
+                <div class="bg-slate-50 rounded-xl p-6 border border-slate-200">
                     <div class="flex items-start gap-4">
                         <div class="flex-shrink-0">
-                            <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-green-600 text-white">
+                            <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-800 text-white">
                                 <i class="fa-solid fa-phone text-xl"></i>
                             </div>
                         </div>
@@ -74,10 +82,10 @@
                 </div>
 
                 <!-- Email -->
-                <div class="bg-purple-50 rounded-xl p-6 border border-purple-200">
+                <div class="bg-blue-50 rounded-xl p-6 border border-blue-200">
                     <div class="flex items-start gap-4">
                         <div class="flex-shrink-0">
-                            <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-purple-600 text-white">
+                            <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-700 text-white">
                                 <i class="fa-solid fa-envelope text-xl"></i>
                             </div>
                         </div>
@@ -85,10 +93,15 @@
                             <h3 class="text-lg font-semibold text-gray-900 mb-2">Email Address</h3>
                             <p class="text-gray-700">
                                 <a href="mailto:info@pangasinan.gov.ph" 
-                                   class="text-purple-700 hover:text-purple-900 font-medium">
+                                   class="text-blue-800 hover:text-blue-950 font-medium">
                                     info@pangasinan.gov.ph
                                 </a><br>
                                 <span class="text-sm text-gray-600">For general inquiries and concerns</span>
+                                <button type="button" id="copyContactEmail" data-email="info@pangasinan.gov.ph"
+                                        class="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                    <i class="fa-regular fa-copy" aria-hidden="true"></i>Copy email
+                                </button>
+                                <span id="copyContactEmailStatus" class="mt-2 block min-h-5 text-xs text-slate-600" aria-live="polite"></span>
                             </p>
                         </div>
                     </div>
@@ -125,7 +138,7 @@
                         <i class="fa-solid fa-paper-plane mr-2"></i>
                         Submit a Communication
                     </h2>
-                    <p class="text-primary-100 leading-relaxed mb-6">
+                    <p class="text-blue-100 leading-relaxed mb-6">
                         Members of the public may submit written communications to the Sangguniang Panlalawigan 
                         regarding matters that require legislative action or attention.
                     </p>
@@ -139,7 +152,7 @@
 
                     <div class="flex gap-4 items-start">
                         <div class="flex-shrink-0">
-                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                                 1
                             </div>
                         </div>
@@ -154,7 +167,7 @@
 
                     <div class="flex gap-4 items-start">
                         <div class="flex-shrink-0">
-                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                                 2
                             </div>
                         </div>
@@ -176,7 +189,7 @@
 
                     <div class="flex gap-4 items-start">
                         <div class="flex-shrink-0">
-                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                                 3
                             </div>
                         </div>
@@ -191,7 +204,7 @@
 
                     <div class="flex gap-4 items-start">
                         <div class="flex-shrink-0">
-                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-primary-100 text-primary-700 font-bold">
+                            <div class="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-900 font-bold">
                                 4
                             </div>
                         </div>
@@ -239,13 +252,18 @@
                     <i class="fa-solid fa-map-location-dot text-6xl text-gray-400 mb-4"></i>
                     <p class="text-gray-600 font-medium">Pangasinan Provincial Capitol</p>
                     <p class="text-gray-500 text-sm">Capitol Compound, Lingayen, Pangasinan</p>
+                    <a href="https://www.google.com/maps/search/?api=1&amp;query=Pangasinan+Provincial+Capitol%2C+Lingayen%2C+Pangasinan"
+                       target="_blank" rel="noopener noreferrer"
+                       class="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                        <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>Open directions
+                    </a>
                 </div>
             </div>
             
             <div class="p-6 bg-white">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
                     <div>
-                        <div class="text-3xl font-bold text-primary-600 mb-2">
+                        <div class="text-3xl font-bold text-blue-800 mb-2">
                             <i class="fa-solid fa-car"></i>
                         </div>
                         <h3 class="font-semibold text-gray-900 mb-1">By Private Vehicle</h3>
@@ -254,7 +272,7 @@
                         </p>
                     </div>
                     <div>
-                        <div class="text-3xl font-bold text-green-600 mb-2">
+                        <div class="text-3xl font-bold text-blue-800 mb-2">
                             <i class="fa-solid fa-bus"></i>
                         </div>
                         <h3 class="font-semibold text-gray-900 mb-1">By Public Transport</h3>
@@ -263,7 +281,7 @@
                         </p>
                     </div>
                     <div>
-                        <div class="text-3xl font-bold text-purple-600 mb-2">
+                        <div class="text-3xl font-bold text-blue-800 mb-2">
                             <i class="fa-solid fa-building"></i>
                         </div>
                         <h3 class="font-semibold text-gray-900 mb-1">At the Capitol</h3>
@@ -277,6 +295,21 @@
     </div>
 </section>
 
+<script>
+    const copyEmailButton = document.getElementById('copyContactEmail');
+    const copyEmailStatus = document.getElementById('copyContactEmailStatus');
+    if (copyEmailButton && copyEmailStatus) {
+        copyEmailButton.addEventListener('click', async function () {
+            try {
+                await navigator.clipboard.writeText(this.dataset.email);
+                copyEmailStatus.textContent = 'Email address copied.';
+            } catch (error) {
+                copyEmailStatus.textContent = 'Copy is unavailable in this browser. Select the email address above and copy it manually.';
+            }
+        });
+    }
+</script>
+
 <!-- FAQ Section -->
 <section class="py-16 bg-white">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -286,7 +319,7 @@
             
             <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
                 <h3 class="text-lg font-semibold text-gray-900 mb-2">
-                    <i class="fa-solid fa-question-circle text-primary-600 mr-2"></i>
+                    <i class="fa-solid fa-question-circle text-blue-800 mr-2"></i>
                     What types of concerns can I bring to the Sangguniang Panlalawigan?
                 </h3>
                 <p class="text-gray-700 leading-relaxed">
@@ -297,7 +330,7 @@
 
             <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
                 <h3 class="text-lg font-semibold text-gray-900 mb-2">
-                    <i class="fa-solid fa-question-circle text-primary-600 mr-2"></i>
+                    <i class="fa-solid fa-question-circle text-blue-800 mr-2"></i>
                     How long does it take to process a communication?
                 </h3>
                 <p class="text-gray-700 leading-relaxed">
@@ -309,7 +342,7 @@
 
             <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
                 <h3 class="text-lg font-semibold text-gray-900 mb-2">
-                    <i class="fa-solid fa-question-circle text-primary-600 mr-2"></i>
+                    <i class="fa-solid fa-question-circle text-blue-800 mr-2"></i>
                     Can I attend legislative sessions?
                 </h3>
                 <p class="text-gray-700 leading-relaxed">
@@ -320,7 +353,7 @@
 
             <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
                 <h3 class="text-lg font-semibold text-gray-900 mb-2">
-                    <i class="fa-solid fa-question-circle text-primary-600 mr-2"></i>
+                    <i class="fa-solid fa-question-circle text-blue-800 mr-2"></i>
                     How can I obtain copies of ordinances and resolutions?
                 </h3>
                 <p class="text-gray-700 leading-relaxed">
@@ -337,18 +370,18 @@
 <section class="py-12 bg-gradient-to-r from-blue-600 to-blue-800 text-white">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <h2 class="text-3xl font-bold mb-4">Stay Informed</h2>
-        <p class="text-primary-100 mb-8 max-w-2xl mx-auto text-lg">
+        <p class="text-blue-100 mb-8 max-w-2xl mx-auto text-lg">
             Explore legislative records, learn about your representatives, and stay updated on the work 
             of the Sangguniang Panlalawigan.
         </p>
         <div class="flex flex-wrap justify-center gap-4">
             <a href="<?= BASE_URL ?>/public/portal/documents" 
-               class="inline-flex items-center gap-2 px-6 py-3 bg-white text-primary-700 font-semibold rounded-xl hover:bg-primary-50 transition-colors shadow-lg">
+               class="inline-flex items-center gap-2 px-6 py-3 bg-white text-blue-900 font-semibold rounded-xl hover:bg-blue-50 transition-colors shadow-lg">
                 <i class="fa-solid fa-file-lines"></i>
                 Browse Records
             </a>
             <a href="<?= BASE_URL ?>/public/portal/members" 
-               class="inline-flex items-center gap-2 px-6 py-3 bg-primary-700 text-white font-semibold rounded-xl hover:bg-primary-600 transition-colors border-2 border-primary-400 shadow-lg">
+               class="inline-flex items-center gap-2 px-6 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 transition-colors border-2 border-blue-300 shadow-lg">
                 <i class="fa-solid fa-users"></i>
                 View Members
             </a>

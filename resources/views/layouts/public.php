@@ -1,5 +1,23 @@
 <?php
 $pageTitle = $pageTitle ?? 'Public Portal';
+$currentRoute = $GLOBALS['route'] ?? '';
+$currentCategory = $_GET['category'] ?? '';
+$navLinkClass = static function (string $target) use ($currentRoute, $currentCategory): string {
+    $current = match ($target) {
+        'home' => $currentRoute === 'public/portal',
+        'about' => $currentRoute === 'public/portal/about',
+        'members' => in_array($currentRoute, ['public/portal/members', 'public/portal/members/profile'], true),
+        'documents' => in_array($currentRoute, ['public/portal/documents', 'public/portal/documents/view'], true) && $currentCategory === '',
+        'ordinance' => in_array($currentRoute, ['public/portal/documents', 'public/portal/documents/view'], true) && $currentCategory === 'ordinance',
+        'resolution' => in_array($currentRoute, ['public/portal/documents', 'public/portal/documents/view'], true) && $currentCategory === 'resolution',
+        'sessions' => $currentRoute === 'public/portal/sessions',
+        'contact' => $currentRoute === 'public/portal/contact',
+        default => false,
+    };
+    return $current
+        ? 'border-yellow-300 text-white'
+        : 'border-transparent text-blue-100 hover:border-blue-200 hover:text-white';
+};
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -20,7 +38,21 @@ $pageTitle = $pageTitle ?? 'Public Portal';
         }
 
         .portal-hero {
-            background: linear-gradient(120deg, #163b68 0%, #1d5b96 100%);
+            background-image:
+                linear-gradient(120deg, rgba(10, 35, 75, 0.88) 0%, rgba(14, 58, 105, 0.72) 58%, rgba(18, 67, 115, 0.55) 100%),
+                url('<?= BASE_URL ?>/public/assets/images/branding/Provincial_Capitol_of_Pangasinan.jpg');
+            background-color: #163b68;
+            background-position: center, center 56%;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+
+        .portal-brand-name {
+            color: oklch(0.28 0.03 256 / 1);
+        }
+
+        .portal-header-band {
+            background-color: #fff;
         }
 
         .portal-cta-primary {
@@ -32,13 +64,14 @@ $pageTitle = $pageTitle ?? 'Public Portal';
             background: #eff6ff;
         }
 
-        .portal-cta-secondary {
-            background: #0f3154;
+        .portal-cta-outline {
+            background: rgb(15 49 84 / 0.18);
+            border-color: rgb(255 255 255 / 0.65);
             color: #fff;
         }
 
-        .portal-cta-secondary:hover {
-            background: #0b2744;
+        .portal-cta-outline:hover {
+            background: rgb(255 255 255 / 0.12);
         }
         
         .card-hover {
@@ -52,8 +85,15 @@ $pageTitle = $pageTitle ?? 'Public Portal';
         
         .official-seal {
             background-image:
-                radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%),
-                linear-gradient(120deg, #163b68 0%, #1d5b96 100%);
+                linear-gradient(90deg, rgba(10, 43, 82, 0.82) 0%, rgba(14, 58, 105, 0.62) 56%, rgba(18, 67, 115, 0.32) 100%),
+                url('<?= BASE_URL ?>/public/assets/images/branding/Provincial_Capitol_of_Pangasinan.jpg');
+            background-color: #163b68;
+            background-position: center, center 56%;
+            background-repeat: no-repeat;
+            background-size: cover;
+            display: flex;
+            align-items: center;
+            min-height: 25rem;
         }
 
         a:focus-visible,
@@ -73,95 +113,87 @@ $pageTitle = $pageTitle ?? 'Public Portal';
     </a>
 
     <!-- Public Navigation Header -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <!-- Logo and Site Title -->
-                <div class="flex items-center gap-3">
-                    <a href="<?= BASE_URL ?>/public/portal" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
-                        <div class="flex h-10 w-10 items-center justify-center overflow-hidden">
-                            <img 
-                                src="<?= BASE_URL ?>/public/assets/images/branding/logo.png" 
-                                alt="<?= APP_NAME ?> Logo" 
-                                class="h-full w-full object-contain"
-                            />
-                        </div>
-                        <div class="hidden sm:block">
-                            <div class="text-sm font-bold text-gray-900 leading-tight">Pangasinan</div>
-                            <div class="text-xs text-gray-600">Legislative Portal</div>
-                        </div>
-                    </a>
-                </div>
-
-                <!-- Desktop Navigation -->
-                <nav class="hidden md:flex items-center gap-1" aria-label="Main navigation">
-                    <a href="<?= BASE_URL ?>/public/portal" 
-                       class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors">
-                        <i class="fa-solid fa-home mr-2"></i>Home
-                    </a>
-                    <a href="<?= BASE_URL ?>/public/portal/members" 
-                       class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors">
-                        <i class="fa-solid fa-users mr-2"></i>SP Members
-                    </a>
-                    <a href="<?= BASE_URL ?>/public/portal/documents" 
-                       class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors">
-                        <i class="fa-solid fa-file-lines mr-2"></i>Legislative Records
-                    </a>
-                    <a href="<?= BASE_URL ?>/public/portal/committees" 
-                       class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors">
-                        <i class="fa-solid fa-sitemap mr-2"></i>Committees
-                    </a>
-                    <a href="<?= BASE_URL ?>/public/portal/about" 
-                       class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors">
-                        <i class="fa-solid fa-info-circle mr-2"></i>About
-                    </a>
-                    <a href="<?= BASE_URL ?>/public/portal/contact" 
-                       class="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors">
-                        <i class="fa-solid fa-envelope mr-2"></i>Contact
-                    </a>
-                </nav>
-
-                <!-- Mobile Menu Button -->
-                <div class="flex items-center">
-                    <button id="mobileMenuBtn" 
-                            class="md:hidden inline-flex items-center justify-center p-2 rounded-lg text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary"
-                            aria-expanded="false"
-                            aria-controls="mobileMenu"
-                            aria-label="Open navigation menu">
-                        <i class="fa-solid fa-bars text-xl" aria-hidden="true"></i>
-                    </button>
-                </div>
+    <header class="sticky top-0 z-50 shadow-sm">
+        <div class="bg-blue-950 text-blue-100">
+            <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-[10px] sm:px-6 sm:text-xs lg:px-8">
+                <span class="truncate">An official public information portal of the Province of Pangasinan</span>
+                <span class="hidden shrink-0 sm:inline">Public records · Read-only access</span>
             </div>
         </div>
 
-        <!-- Mobile Navigation Menu -->
-        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-200 bg-white">
-            <nav class="max-w-7xl mx-auto px-4 py-3 space-y-1" aria-label="Mobile navigation">
-                <a href="<?= BASE_URL ?>/public/portal" 
-                   class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                    <i class="fa-solid fa-home w-5"></i>Home
+        <div class="portal-header-band">
+            <div class="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+                <a href="<?= BASE_URL ?>/public/portal" class="flex min-w-0 items-center gap-3 hover:opacity-80 transition-opacity">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden sm:h-14 sm:w-14">
+                        <img
+                            src="<?= BASE_URL ?>/public/assets/images/branding/logo.png"
+                            alt="<?= APP_NAME ?> Logo"
+                            class="h-full w-full object-contain"
+                        />
+                    </span>
+                    <span class="min-w-0">
+                        <span class="portal-brand-name block font-serif text-sm font-bold leading-tight sm:text-lg">Pangasinan Legislative Information System</span>
+                        <span class="mt-1 block text-[10px] leading-tight text-slate-600 sm:text-xs">Sangguniang Panlalawigan of Pangasinan</span>
+                    </span>
                 </a>
-                <a href="<?= BASE_URL ?>/public/portal/members" 
-                   class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                    <i class="fa-solid fa-users w-5"></i>SP Members
-                </a>
-                <a href="<?= BASE_URL ?>/public/portal/documents" 
-                   class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                    <i class="fa-solid fa-file-lines w-5"></i>Legislative Records
-                </a>
-                <a href="<?= BASE_URL ?>/public/portal/committees" 
-                   class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                    <i class="fa-solid fa-sitemap w-5"></i>Committees
-                </a>
-                <a href="<?= BASE_URL ?>/public/portal/about" 
-                   class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                    <i class="fa-solid fa-info-circle w-5"></i>About
-                </a>
-                <a href="<?= BASE_URL ?>/public/portal/contact" 
-                   class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                    <i class="fa-solid fa-envelope w-5"></i>Contact
-                </a>
+
+                <form method="GET" action="<?= BASE_URL ?>/public/portal/search" class="relative hidden w-full max-w-xs md:block">
+                    <label class="sr-only" for="publicRecordSearch">Search all public information</label>
+                    <input
+                        id="publicRecordSearch"
+                        type="search"
+                        name="q"
+                        aria-label="Search all public information"
+                        placeholder="Search all public information"
+                        class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700"
+                    />
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+                </form>
+
+                <button id="mobileMenuBtn"
+                        class="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-blue-950 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-700 md:hidden"
+                        aria-expanded="false"
+                        aria-controls="mobileMenu"
+                        aria-label="Open navigation menu">
+                    <i class="fa-solid fa-bars text-xl" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-blue-900">
+            <nav class="mx-auto hidden max-w-7xl items-center justify-between overflow-x-auto px-4 md:flex sm:px-6 lg:px-8" aria-label="Main">
+                <a href="<?= BASE_URL ?>/public/portal" aria-current="<?= $currentRoute === 'public/portal' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors lg:px-3 lg:text-xs <?= $navLinkClass('home') ?> hover:bg-blue-800">Home</a>
+                <a href="<?= BASE_URL ?>/public/portal/about" aria-current="<?= $currentRoute === 'public/portal/about' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('about') ?>">About PLIS</a>
+                <a href="<?= BASE_URL ?>/public/portal/members" aria-current="<?= in_array($currentRoute, ['public/portal/members', 'public/portal/members/profile'], true) ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('members') ?>">SP Members</a>
+                <a href="<?= BASE_URL ?>/public/portal/documents" aria-current="<?= $currentRoute === 'public/portal/documents' && $currentCategory === '' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('documents') ?>">Legislative Documents</a>
+                <a href="<?= BASE_URL ?>/public/portal/documents?category=ordinance" aria-current="<?= $currentCategory === 'ordinance' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('ordinance') ?>">Ordinances</a>
+                <a href="<?= BASE_URL ?>/public/portal/documents?category=resolution" aria-current="<?= $currentCategory === 'resolution' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('resolution') ?>">Resolutions</a>
+                <a href="<?= BASE_URL ?>/public/portal/sessions" aria-current="<?= $currentRoute === 'public/portal/sessions' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('sessions') ?>">Sessions</a>
+                <a href="<?= BASE_URL ?>/public/portal/contact" aria-current="<?= $currentRoute === 'public/portal/contact' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('contact') ?>">Contact Us</a>
             </nav>
+        </div>
+
+        <div id="mobileMenu" class="hidden border-b border-slate-200 bg-white md:hidden">
+            <nav class="mx-auto max-w-7xl space-y-1 px-4 py-3 sm:px-6" aria-label="Mobile navigation">
+                <a href="<?= BASE_URL ?>/public/portal" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Home</a>
+                <a href="<?= BASE_URL ?>/public/portal/about" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">About PLIS</a>
+                <a href="<?= BASE_URL ?>/public/portal/members" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">SP Members</a>
+                <a href="<?= BASE_URL ?>/public/portal/documents" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Legislative Documents</a>
+                <a href="<?= BASE_URL ?>/public/portal/documents?category=ordinance" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Ordinances</a>
+                <a href="<?= BASE_URL ?>/public/portal/documents?category=resolution" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Resolutions</a>
+                <a href="<?= BASE_URL ?>/public/portal/sessions" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Sessions</a>
+                <a href="<?= BASE_URL ?>/public/portal/contact" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Contact Us</a>
+            </nav>
+            <form method="GET" action="<?= BASE_URL ?>/public/portal/search" class="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
+                <label class="sr-only" for="mobilePublicRecordSearch">Search all public information</label>
+                <input
+                    id="mobilePublicRecordSearch"
+                    type="search"
+                    name="q"
+                    placeholder="Search all public information"
+                    class="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700"
+                />
+            </form>
         </div>
     </header>
 
@@ -172,88 +204,77 @@ $pageTitle = $pageTitle ?? 'Public Portal';
 
     <!-- Public Footer -->
     <footer class="bg-gray-900 text-gray-300 mt-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                
-                <!-- About Section -->
+        <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+            <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <div class="flex items-center gap-3 mb-4">
-                        <div class="flex h-10 w-10 items-center justify-center overflow-hidden bg-white/10 rounded-lg">
-                            <img 
-                                src="<?= BASE_URL ?>/public/assets/images/branding/logo.png" 
-                                alt="<?= APP_NAME ?> Logo" 
+                    <div class="mb-4 flex items-center gap-3">
+                        <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10">
+                            <img
+                                src="<?= BASE_URL ?>/public/assets/images/branding/logo.png"
+                                alt="<?= APP_NAME ?> Logo"
                                 class="h-full w-full object-contain p-1"
                             />
                         </div>
                         <div>
-                            <div class="text-sm font-bold text-white">Pangasinan</div>
-                            <div class="text-xs text-gray-400">Legislative Portal</div>
+                            <p class="text-sm font-bold text-white">Pangasinan Legislative Information System</p>
+                            <p class="text-xs text-gray-400">Sangguniang Panlalawigan of Pangasinan</p>
                         </div>
                     </div>
-                    <p class="text-sm text-gray-400 leading-relaxed">
-                        Access public legislative information, view records of ordinances and resolutions, 
-                        and learn about your elected officials serving the province of Pangasinan.
+                    <p class="text-sm leading-relaxed text-gray-300">
+                        Public access to approved ordinances, resolutions, and session records of the Sangguniang Panlalawigan.
                     </p>
                 </div>
 
-                <!-- Quick Links -->
                 <div>
-                    <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Quick Links</h3>
-                    <ul class="space-y-2">
-                        <li>
-                            <a href="<?= BASE_URL ?>/public/portal" 
-                               class="text-sm text-gray-400 hover:text-white transition-colors">
-                                Portal Home
-                            </a>
-                        </li>
-                        <li>
-                            <a href="<?= BASE_URL ?>/public/portal/members" 
-                               class="text-sm text-gray-400 hover:text-white transition-colors">
-                                SP Members Directory
-                            </a>
-                        </li>
-                        <li>
-                            <a href="<?= BASE_URL ?>/public/portal/documents" 
-                               class="text-sm text-gray-400 hover:text-white transition-colors">
-                                Legislative Records
-                            </a>
-                        </li>
-                        <li>
-                            <a href="<?= BASE_URL ?>/public/portal/committees" 
-                               class="text-sm text-gray-400 hover:text-white transition-colors">
-                                Committees
-                            </a>
-                        </li>
+                    <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Quick links</h3>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="<?= BASE_URL ?>/public/portal" class="hover:text-white">Home</a></li>
+                        <li><a href="<?= BASE_URL ?>/public/portal/about" class="hover:text-white">About PLIS</a></li>
+                        <li><a href="<?= BASE_URL ?>/public/portal/members" class="hover:text-white">SP Members</a></li>
+                        <li><a href="<?= BASE_URL ?>/public/portal/documents" class="hover:text-white">Legislative Documents</a></li>
                     </ul>
                 </div>
 
-                <!-- Public access note -->
                 <div>
-                    <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Public information</h3>
-                    <p class="text-sm text-gray-400 leading-relaxed">
-                        This portal displays public-facing information and archived legislative records explicitly published for public access.
-                        Internal workflow files are not part of the public record listing.
-                    </p>
-                    <a href="<?= BASE_URL ?>/public/portal/contact"
-                       class="inline-flex items-center gap-2 mt-4 text-sm text-white hover:text-blue-200 transition-colors">
-                        Contact the office <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                    </a>
+                    <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Records</h3>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="<?= BASE_URL ?>/public/portal/documents?category=ordinance" class="hover:text-white">Ordinances</a></li>
+                        <li><a href="<?= BASE_URL ?>/public/portal/documents?category=resolution" class="hover:text-white">Resolutions</a></li>
+                        <li><a href="<?= BASE_URL ?>/public/portal/sessions" class="hover:text-white">Sessions</a></li>
+                        <li><a href="<?= BASE_URL ?>/public/portal/contact" class="hover:text-white">Contact Us</a></li>
+                    </ul>
                 </div>
 
+                <div>
+                    <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Contact</h3>
+                    <address class="space-y-3 text-sm not-italic text-gray-300">
+                        <p class="flex gap-2">
+                            <i class="fa-solid fa-location-dot mt-1 text-gray-400" aria-hidden="true"></i>
+                            <span>Pangasinan Provincial Capitol, Capitol Compound, Lingayen, Pangasinan 2401</span>
+                        </p>
+                        <p class="flex gap-2">
+                            <i class="fa-solid fa-phone mt-1 text-gray-400" aria-hidden="true"></i>
+                            <a href="tel:+63755425000" class="hover:text-white">(075) 542-5000</a>
+                        </p>
+                        <p class="flex gap-2">
+                            <i class="fa-solid fa-envelope mt-1 text-gray-400" aria-hidden="true"></i>
+                            <a href="mailto:info@pangasinan.gov.ph" class="break-all hover:text-white">info@pangasinan.gov.ph</a>
+                        </p>
+                        <p class="flex gap-2">
+                            <i class="fa-regular fa-clock mt-1 text-gray-400" aria-hidden="true"></i>
+                            <span>Monday–Friday, 8:00 AM–12:00 PM and 1:00–5:00 PM</span>
+                        </p>
+                    </address>
+                </div>
             </div>
 
-            <div class="border-t border-gray-800 mt-8 pt-8">
-                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4">
-                    <p class="text-sm text-gray-500">
-                        &copy; <?= date('Y') ?> Provincial Government of Pangasinan. All rights reserved.
-                    </p>
-                    <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-gray-500">
-                        <a href="<?= BASE_URL ?>/public/portal/privacy" class="hover:text-white transition-colors">Privacy Policy</a>
-                        <a href="<?= BASE_URL ?>/public/portal/terms" class="hover:text-white transition-colors">Terms of Use</a>
-                        <a href="<?= BASE_URL ?>/public/portal/accessibility" class="hover:text-white transition-colors">Accessibility</a>
-                        <a href="<?= BASE_URL ?>/public/portal/disclaimer" class="hover:text-white transition-colors">Disclaimer</a>
-                    </div>
-                </div>
+            <div class="mt-8 flex flex-col gap-4 border-t border-gray-800 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-xs text-gray-500">
+                    &copy; <?= date('Y') ?> Sangguniang Panlalawigan of Pangasinan. All rights reserved.
+                </p>
+                <p class="text-xs text-gray-400">
+                    Prototype with sample data. Only approved, publicly authorized records are published.
+                </p>
             </div>
         </div>
     </footer>

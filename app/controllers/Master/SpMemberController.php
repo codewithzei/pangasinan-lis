@@ -135,7 +135,9 @@ class SpMemberController
         }
 
         $memberCreated = false;
+        $activeTermId = null;
         try {
+            $this->pdo->beginTransaction();
             $stmt = $this->pdo->prepare(
                 "INSERT INTO sp_members
                     (first_name, middle_name, last_name, suffix, photo_path, position,
@@ -155,14 +157,44 @@ class SpMemberController
                 $userId,
                 $userId,
             ]);
-            $memberCreated = true;
             $newId    = (int)$this->pdo->lastInsertId();
             $fullName = $this->buildFullName($data);
 
+            if ($data['is_active']) {
+                $activeTermId = $this->pdo->query(
+                    "SELECT id
+                     FROM terms
+                     WHERE is_active = 1 AND is_deleted = 0
+                     ORDER BY start_date DESC, id DESC
+                     LIMIT 1"
+                )->fetchColumn();
+
+                if ($activeTermId !== false) {
+                    $assignStmt = $this->pdo->prepare(
+                        "INSERT IGNORE INTO term_legislators
+                            (term_id, sp_member_id, date_assigned, created_by, updated_by)
+                         VALUES (?, ?, NOW(), ?, ?)"
+                    );
+                    $assignStmt->execute([$activeTermId, $newId, $userId, $userId]);
+                } else {
+                    $activeTermId = null;
+                }
+            }
+
+            $this->pdo->commit();
+            $memberCreated = true;
+
             audit_log('CREATE', 'SpMember', (string)$newId, null, $data, "Created SP member: {$fullName}");
             system_log('INFO', "SP member created: {$fullName} (ID: {$newId})");
-            flash_set('success', "SP member \"{$fullName}\" created successfully.");
+            if ($data['is_active'] && $activeTermId === null) {
+                flash_set('error', "SP member \"{$fullName}\" was created, but is not in the public roster because no active legislative term is set.");
+            } else {
+                flash_set('success', "SP member \"{$fullName}\" created successfully.");
+            }
         } catch (\Exception $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             if (!$memberCreated) {
                 $this->removePhotoFile($photoPath);
             }
