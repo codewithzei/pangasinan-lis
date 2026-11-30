@@ -32,7 +32,9 @@ $plenaryFirstReading  = $plenaryFirstReading  ?? null;
 
 $documentId     = (int) ($document['id'] ?? 0);
 $trackingNumber = $document['tracking_number'] ?? '';
-$committeeShowBackUrl = BASE_URL . '/committee/inbox';
+$committeeShowBackUrl = $committeeShowBackUrl ?? BASE_URL . '/committee/inbox';
+$fromNotedDocuments = $fromNotedDocuments ?? false;
+$committeeShowBackLabel = $fromNotedDocuments ? 'Back to Noted Documents' : 'Back to Committee Inbox';
 
 // ── Assignment state (controller-computed; re-guarded here as a safety net) ──
 $assignmentDecision = $activeAssignment !== false
@@ -52,6 +54,7 @@ if (!isset($canProcess)) {
 }
 $showProceedToCases = $showProceedToCases ?? false;
 $existingCase       = $existingCase       ?? null;
+$showActionColumn   = !$fromNotedDocuments && ($canAccept || $canProcess || $assignmentDecision === 'ACCEPTED');
 
 // ── Phase / decision / event label helpers ────────────────────────────────────
 function committeeShowPhase(string $phase): string
@@ -127,7 +130,7 @@ ob_start();
             <a href="<?= htmlspecialchars($committeeShowBackUrl, ENT_QUOTES, 'UTF-8') ?>"
                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
                       transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-               aria-label="Back to Committee Inbox">
+               aria-label="<?= htmlspecialchars($committeeShowBackLabel, ENT_QUOTES, 'UTF-8') ?>">
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -142,10 +145,10 @@ ob_start();
     </section>
 
     <!-- Main 2-column layout ------------------------------------------------->
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 <?= $showActionColumn ? 'xl:grid-cols-3' : '' ?>">
 
         <!-- Left column (2/3): document info + history ----------------------->
-        <div class="order-2 space-y-6 xl:order-none xl:col-span-2">
+        <div class="order-2 space-y-6 xl:order-none <?= $showActionColumn ? 'xl:col-span-2' : 'xl:col-span-3' ?>">
 
             <!-- Document information -------------------------------------->
             <section class="rounded-2xl border border-gray-200 bg-white p-6">
@@ -255,16 +258,9 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
             <!-- Plenary First Reading details ------------------------------>
             <?php if ($plenaryDetails !== [] || $plenaryAuthors !== [] || $plenaryFirstReading !== null): ?>
                 <section class="rounded-2xl border border-violet-100 bg-white p-6">
-                    <div class="mb-4 flex items-center gap-3">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <h2 class="text-base font-semibold text-gray-900">Plenary First Reading Details</h2>
-                            <p class="text-xs text-gray-500">Plenary information recorded before referral to Committee</p>
-                        </div>
+                    <div class="mb-4">
+                        <h2 class="text-base font-semibold text-gray-900">Plenary First Reading Details</h2>
+                        <p class="text-xs text-gray-500">Plenary information recorded before referral to Committee</p>
                     </div>
 
                     <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -359,9 +355,9 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     <?php else: ?>
                         <div class="space-y-4">
                             <?php foreach ([
-                                ['AUTHOR', 'Authors / Sponsors', 'Author', 'bg-blue-50 text-blue-700'],
-                                ['CO_AUTHOR', 'Co-authors / Co-sponsors', 'Co-Author', 'bg-purple-50 text-purple-700'],
-                            ] as [$role, $groupLabel, $roleLabel, $badgeClass]): ?>
+                                ['AUTHOR', 'Authors / Sponsors'],
+                                ['CO_AUTHOR', 'Co-authors / Co-sponsors'],
+                            ] as [$role, $groupLabel]): ?>
                                 <?php $roleAuthors = array_values(array_filter($plenaryAuthors, static fn(array $a): bool => ($a['author_role'] ?? '') === $role)); ?>
                                 <?php if (!empty($roleAuthors)): ?>
                                     <div>
@@ -371,7 +367,6 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                                 <div class="flex items-start gap-3 rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
                                                     <span class="shrink-0 pt-0.5 text-xs font-semibold text-gray-500"><?= $rank + 1 ?>.</span>
                                                     <p class="break-words text-sm font-semibold text-gray-900"><?= htmlspecialchars($author['full_name'] ?? '—') ?></p>
-                                                    <span class="ml-auto inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold <?= $badgeClass ?>"><?= htmlspecialchars($roleLabel) ?></span>
                                                 </div>
                                             <?php endforeach; ?>
                                         </div>
@@ -529,7 +524,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 <?php endif; ?>
 
                 <!-- Additional attachment upload (only when user owns the document) -->
-                <?php if ($canProcess): ?>
+                <?php if ($canProcess && !$fromNotedDocuments): ?>
                     <div class="mt-6 border-t border-gray-100 pt-5">
                         <p class="mb-3 text-sm font-semibold text-gray-700">Upload Additional Files</p>
                         <form method="POST" action="<?= BASE_URL ?>/committee/inbox/upload"
@@ -661,6 +656,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
 
         </div><!-- /left column -->
 
+        <?php if ($showActionColumn): ?>
         <!-- Right column (1/3): action panel --------------------------------->
         <div class="order-1 xl:order-none xl:col-span-1">
             <div class="space-y-4 xl:sticky xl:top-6">
@@ -1032,9 +1028,9 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 <?php endif; ?>
 
                 <!-- ═══════════════════════════════════════════════════════════
-                     SECTION C — No action available.
+                     SECTION C — Read-only assignment.
                 ════════════════════════════════════════════════════════════ -->
-                <?php if (!$canAccept && !$canProcess): ?>
+                <?php if (!$canAccept && !$canProcess && $assignmentDecision === 'ACCEPTED'): ?>
                     <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6 text-center">
                         <div class="mb-3 flex justify-center">
                             <div class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-200">
@@ -1044,23 +1040,16 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                 </svg>
                             </div>
                         </div>
-                        <?php if ($assignmentDecision === 'ACCEPTED'): ?>
-                            <p class="text-sm font-semibold text-gray-700">Read Only</p>
-                            <p class="mt-1 text-xs text-gray-400">
-                                This document is assigned to another Committee user.
-                            </p>
-                        <?php else: ?>
-                            <p class="text-sm font-semibold text-gray-700">No Action Available</p>
-                            <p class="mt-1 text-xs text-gray-400">
-                                This document has no pending Committee assignment available to you.<br>
-                                It may have been accepted by another user or already processed.
-                            </p>
-                        <?php endif; ?>
+                        <p class="text-sm font-semibold text-gray-700">Read Only</p>
+                        <p class="mt-1 text-xs text-gray-400">
+                            This document is assigned to another Committee user.
+                        </p>
                     </div>
                 <?php endif; ?>
 
             </div><!-- /sticky -->
         </div><!-- /right column -->
+        <?php endif; ?>
 
     </div><!-- /grid -->
 

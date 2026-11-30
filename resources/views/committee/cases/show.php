@@ -93,35 +93,33 @@ ob_start();
 ?>
 
 <div class="detail-page space-y-6">
-    <?php require __DIR__ . '/../../partials/source-information.php'; ?>
-
-
-
     <!-- Back + header --------------------------------------------------------->
-    <div class="flex items-center gap-4">
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex items-center gap-3 px-5 py-6 sm:px-8 sm:py-7">
         <a href="<?= htmlspecialchars($caseBackUrl) ?>"
-           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200
-                  bg-white text-gray-500 hover:bg-gray-50 transition"
+           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                  transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
            title="<?= htmlspecialchars($caseBackLabel) ?>"
            aria-label="<?= htmlspecialchars($caseBackLabel) ?>">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
         </a>
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                Committee / Cases / Details
-            </p>
-            <h1 class="text-xl font-bold text-gray-900">
+        <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">CASE DETAILS</p>
+            <h1 class="mt-1 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 <?= htmlspecialchars($caseDetailsComplete ? $docketNumber : 'Case Details Required') ?>
             </h1>
         </div>
-    </div>
+        </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
+    </section>
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <div class="space-y-6">
 
-        <!-- Left: case info + timeline (2/3) --------------------------------->
-        <div class="space-y-6 xl:col-span-2">
+        <!-- Case processing -------------------------------------------------->
+        <div class="space-y-6">
 
             <?php
             // MFR relationship links — Cases show related MFRs; use committee/inbox for document detail links
@@ -131,15 +129,16 @@ ob_start();
             ?>
 
             <?php if (!$caseDetailsComplete): ?>
-            <section class="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+            <section class="rounded-2xl border border-gray-200 bg-white p-6">
                     <div class="mb-4">
-                        <h2 class="text-base font-semibold text-amber-900">Complete Case Details</h2>
-                        <p class="mt-1 text-sm text-amber-800">
+                        <h2 class="text-base font-semibold text-gray-900">Complete Case Details</h2>
+                        <p class="mt-1 text-sm text-gray-600">
                             Save the docket number, nature of case, complainant details, and respondents before adding proceedings or setting an outcome.
                         </p>
                     </div>
 
-                    <form method="POST" action="<?= BASE_URL ?>/committee/cases/details" class="space-y-4">
+                    <form method="POST" action="<?= BASE_URL ?>/committee/cases/details"
+                          class="space-y-4" id="caseDetailsForm">
                         <input type="hidden" name="case_id" value="<?= $caseId ?>">
 
                         <div>
@@ -153,9 +152,13 @@ ob_start();
                                        value="<?= htmlspecialchars($docketSequence) ?>"
                                        placeholder="e.g. 1234"
                                        autocomplete="off"
+                                       aria-describedby="docketValidationMessage"
+                                       data-validation-url="<?= htmlspecialchars(BASE_URL . '/committee/cases/docket-validation') ?>"
+                                       data-case-id="<?= $caseId ?>"
                                        class="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 font-sans text-sm focus:border-primary focus:ring-1 focus:ring-primary">
                                 <span class="shrink-0 text-gray-600">- <?= htmlspecialchars($docketYear) ?></span>
                             </div>
+                            <p id="docketValidationMessage" class="mt-1 min-h-5 text-xs text-gray-500" aria-live="polite"></p>
                         </div>
 
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -205,17 +208,52 @@ ob_start();
                                       class="mt-1 block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"><?= htmlspecialchars($old['respondents'] ?? ($case['respondents'] ?? '')) ?></textarea>
                         </div>
 
-                        <div class="flex justify-end border-t border-amber-200 pt-4">
+                        <div class="flex justify-end border-t border-gray-200 pt-4">
                             <button type="submit"
-                                    class="inline-flex items-center gap-2 rounded-xl bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-800 transition">
+                                    id="saveCaseDetailsBtn"
+                                    class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover transition disabled:cursor-not-allowed disabled:opacity-40">
                                 Save Case Details
                             </button>
                         </div>
                     </form>
                 </section>
+            <?php else: ?>
+                <section class="rounded-2xl border border-gray-200 bg-white p-6">
+                    <h2 class="mb-4 text-base font-semibold text-gray-900">Case Details</h2>
+                    <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Docket Number</dt>
+                            <dd class="mt-1 font-mono text-sm font-medium text-gray-900"><?= htmlspecialchars($docketNumber) ?></dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Date Assigned</dt>
+                            <dd class="mt-1 text-sm text-gray-900">
+                                <?= !empty($case['date_assigned']) ? htmlspecialchars(date('M j, Y', strtotime($case['date_assigned']))) : '—' ?>
+                            </dd>
+                        </div>
+                        <?php if (!empty($case['complainant_municipality'])): ?>
+                            <div>
+                                <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Complainant Municipality / City</dt>
+                                <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($case['complainant_municipality']) ?></dd>
+                            </div>
+                        <?php endif; ?>
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Nature of Case</dt>
+                            <dd class="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-gray-800"><?= escape_trimmed_text((string) ($case['nature_of_case'] ?? '')) ?></dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Complainant Details</dt>
+                            <dd class="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-gray-800"><?= escape_trimmed_text((string) ($case['complainant_details'] ?? '')) ?></dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Respondents</dt>
+                            <dd class="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-gray-800"><?= escape_trimmed_text((string) ($case['respondents'] ?? '')) ?></dd>
+                        </div>
+                    </dl>
+                </section>
             <?php endif; ?>
 
-
+            <?php if ($caseDetailsComplete): ?>
             <!-- Case Timeline ------------------------------------------------>
             <div class="rounded-2xl border border-gray-200 bg-white p-6" id="timelineSection">
                 <div class="mb-6 flex items-center justify-between">
@@ -231,14 +269,14 @@ ob_start();
                     <button type="button" id="addActionBtn"
                             <?= !$caseDetailsComplete ? 'disabled' : '' ?>
                             onclick="openActionModal()"
-                            class="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2
-                                text-sm font-semibold text-white hover:bg-purple-700 transition
+                            class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2
+                                text-sm font-semibold text-white hover:bg-primary-hover transition
                                 disabled:cursor-not-allowed disabled:opacity-40">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M12 4v16m8-8H4"/>
                         </svg>
-                        <?= $caseDetailsComplete ? 'Add Action' : 'Complete Case Details First' ?>
+                        Add Action
                     </button>
                 </div>
 
@@ -488,9 +526,9 @@ ob_start();
                                         <?php endif; ?>
                                     </div>
                                     <a href="<?= BASE_URL ?>/committee/reports/show?id=<?= (int) $linkedReport['id'] ?>"
-                                       class="inline-flex items-center gap-1.5 rounded-xl border border-green-300
-                                              bg-white px-3 py-1.5 text-xs font-semibold text-green-700
-                                              hover:bg-green-50 transition">
+                                       class="inline-flex items-center gap-1.5 rounded-xl border border-primary
+                                              bg-white px-3 py-1.5 text-xs font-semibold text-primary
+                                              hover:bg-blue-50 transition">
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -506,8 +544,8 @@ ob_start();
                                 <!-- No report yet — show Create button -->
                                 <a href="<?= BASE_URL ?>/committee/cases/report?case_id=<?= $caseId ?>"
                                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl
-                                          bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white
-                                          hover:bg-emerald-700 transition">
+                                          bg-primary px-4 py-2.5 text-sm font-semibold text-white
+                                          hover:bg-primary-hover transition">
                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                               d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0
@@ -629,7 +667,7 @@ ob_start();
                                     <?= $actionCount === 0 || !$caseDetailsComplete ? 'disabled' : '' ?>
                                     class="inline-flex w-full items-center justify-center gap-2
                                            rounded-xl px-4 py-2.5 text-sm font-semibold text-white
-                                           bg-purple-600 hover:bg-purple-700 transition
+                                           bg-primary hover:bg-primary-hover transition
                                            disabled:opacity-40 disabled:cursor-not-allowed">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -643,154 +681,193 @@ ob_start();
                 <?php endif; ?>
 
             </div><!-- /final outcome section -->
+            <?php endif; ?>
 
         </div><!-- /left column -->
 
-        <!-- Right: meta panel (1/3) ----------------------------------------->
-        <div class="xl:col-span-1">
-            <div class="sticky top-6 space-y-4">
+        <!-- Document and case details ---------------------------------------->
+        <div class="space-y-6">
 
-                <!-- Docket info card ----------------------------------------->
-                <div class="rounded-2xl border border-purple-200 bg-purple-50 p-5">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-purple-600 mb-3">
-                        Docket Information
-                    </p>
-                    <dl class="space-y-3">
+                <section class="rounded-2xl border border-gray-200 bg-white p-6">
+                    <h2 class="mb-4 text-base font-semibold text-gray-900">Document Information</h2>
+                    <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div>
-                            <dt class="text-xs text-purple-500">Docket Number</dt>
-                            <dd class="font-mono text-base font-bold text-purple-900">
-                                <?= htmlspecialchars($docketNumber) ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-purple-500">Year</dt>
-                            <dd class="text-sm font-semibold text-purple-800">
-                                <?= htmlspecialchars((string)($case['docket_year'] ?? '')) ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-purple-500">Sequence</dt>
-                            <dd class="font-mono text-sm font-semibold text-purple-800">
-                                <?= number_format((int)($case['docket_sequence'] ?? 0)) ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-purple-500">Date Assigned</dt>
-                            <dd class="text-sm text-purple-800">
-                                <?= htmlspecialchars(
-                                    !empty($case['date_assigned'])
-                                        ? date('F j, Y', strtotime($case['date_assigned']))
-                                        : '—'
-                                ) ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-purple-500">Actions on Timeline</dt>
-                            <dd class="text-2xl font-bold text-purple-900">
-                                <?= count($actions) ?>
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-
-                <!-- Source document card ------------------------------------->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5">
-                    <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        Source Document
-                    </p>
-                    <dl class="space-y-2">
-                        <div>
-                            <dt class="text-xs text-gray-400">Tracking Number</dt>
-                            <dd class="font-mono text-sm font-bold text-primary">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Tracking Number</dt>
+                            <dd class="mt-1 break-words text-sm font-medium text-gray-900">
                                 <a href="<?= BASE_URL ?>/committee/inbox/show?id=<?= $documentId ?>"
                                    class="hover:underline">
-                                    <?= htmlspecialchars($case['tracking_number'] ?? '') ?>
+                                    <?= htmlspecialchars($case['tracking_number'] ?? '—') ?>
                                 </a>
                             </dd>
                         </div>
-                        <?php if (!empty($case['source_type'])): ?>
-                            <div>
-                                <dt class="text-xs text-gray-400">Source Type</dt>
-                                <dd class="text-sm text-gray-700">
-                                    <?= htmlspecialchars($case['source_type']) ?>
-                                </dd>
-                            </div>
-                        <?php endif; ?>
-                        <?php if (!empty($case['external_office_name'])): ?>
-                            <div>
-                                <dt class="text-xs text-gray-400">Provincial Government Offices</dt>
-                                <dd class="text-sm text-gray-700">
-                                    <?= htmlspecialchars($case['external_office_name']) ?>
-                                </dd>
-                            </div>
-                        <?php endif; ?>
-                        <?php if (!empty($case['hospital_name'])): ?>
-                            <div>
-                                <dt class="text-xs text-gray-400">Hospital</dt>
-                                <dd class="text-sm text-gray-700">
-                                    <?= htmlspecialchars($case['hospital_name']) ?>
-                                </dd>
-                            </div>
-                        <?php endif; ?>
-                        <?php if (!empty($case['municipality_name'])): ?>
-                            <div>
-                                <dt class="text-xs text-gray-400">Municipality</dt>
-                                <dd class="text-sm text-gray-700">
-                                    <?= htmlspecialchars($case['municipality_name']) ?>
-                                </dd>
-                            </div>
-                        <?php endif; ?>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Document Type</dt>
+                            <dd class="mt-1">
+                                <?php if (!empty($case['document_type_name'])): ?>
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+                                          style="background-color: <?= htmlspecialchars($case['document_type_badge_color'] ?? '#2563EB') ?>1a; color: <?= htmlspecialchars($case['document_type_badge_color'] ?? '#2563EB') ?>">
+                                        <?= htmlspecialchars($case['document_type_name']) ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-sm italic text-gray-400">—</span>
+                                <?php endif; ?>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Date Received</dt>
+                            <dd class="mt-1 text-sm text-gray-900">
+                                <?= !empty($case['date_received']) ? htmlspecialchars(date('M j, Y', strtotime($case['date_received']))) : '—' ?>
+                                <?php if (!empty($case['time_received'])): ?>
+                                    · <?= htmlspecialchars(date('g:i A', strtotime($case['time_received']))) ?>
+                                <?php endif; ?>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current Phase</dt>
+                            <dd class="mt-1">
+                                <span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
+                                    <?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', (string) ($case['current_phase'] ?? '')))) ?: '—') ?>
+                                </span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current Status</dt>
+                            <dd class="mt-1">
+                                <?php if (!empty($case['status'])):
+                                    $documentStatusColor = $case['status_badge_color'] ?? '#6B7280'; ?>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                          style="background-color: <?= htmlspecialchars($documentStatusColor) ?>1a; color: <?= htmlspecialchars($documentStatusColor) ?>">
+                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($documentStatusColor) ?>"></span>
+                                        <?= htmlspecialchars($case['status']) ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-sm italic text-gray-400">—</span>
+                                <?php endif; ?>
+                            </dd>
+                        </div>
                     </dl>
-                </div>
+                    <?php if (!empty($case['subject_matter'])): ?>
+                        <div class="mt-5 border-t border-gray-100 pt-4">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Subject Matter</dt>
+                            <dd class="mt-1 whitespace-pre-line break-words text-sm text-gray-800"><?= escape_trimmed_text($case['subject_matter']) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (!empty($case['remarks'])): ?>
+                        <div class="mt-4">
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
+                            <dd class="mt-1 whitespace-pre-line text-sm text-gray-700"><?= escape_trimmed_text($case['remarks']) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                </section>
 
-                <?php if (!empty($documentAttachments)): ?>
-                    <div class="rounded-2xl border border-gray-200 bg-white p-5">
-                        <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                            Source Document Attachments
-                        </p>
-                        <div class="space-y-2">
+                <?php require __DIR__ . '/../../partials/source-information.php'; ?>
+
+                <!-- Linked office and locality details ----------------------->
+                <?php if (!empty($case['external_office_name']) || !empty($case['hospital_name']) || !empty($case['municipality_name'])): ?>
+                    <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                        <h2 class="text-base font-semibold text-gray-900">Linked Office / Locality</h2>
+                        <dl class="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <?php if (!empty($case['external_office_name'])): ?>
+                                <div>
+                                    <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Provincial Government Office</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        <?= htmlspecialchars($case['external_office_name']) ?>
+                                        <?php if (!empty($case['external_office_abbr'])): ?>
+                                            <span class="text-gray-400">(<?= htmlspecialchars($case['external_office_abbr']) ?>)</span>
+                                        <?php endif; ?>
+                                    </dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!empty($case['hospital_name'])): ?>
+                                <div>
+                                    <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Hospital</dt>
+                                    <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($case['hospital_name']) ?></dd>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!empty($case['municipality_name'])): ?>
+                                <div>
+                                    <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">Municipality / City</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        <?= htmlspecialchars($case['municipality_name']) ?>
+                                        <?php if (($case['municipality_type'] ?? '') === 'City'): ?>
+                                            <span class="text-gray-400">(City)</span>
+                                        <?php endif; ?>
+                                    </dd>
+                                </div>
+                            <?php endif; ?>
+                        </dl>
+                    </section>
+                <?php endif; ?>
+
+                <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                    <div class="mb-4 flex items-center justify-between gap-3">
+                        <h2 class="text-base font-semibold text-gray-900">Source Document Attachments</h2>
+                        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                            <?= count($documentAttachments) ?> file<?= count($documentAttachments) === 1 ? '' : 's' ?>
+                        </span>
+                    </div>
+                    <?php if (empty($documentAttachments)): ?>
+                        <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center">
+                            <p class="text-sm font-medium text-gray-700">No source document attachments</p>
+                            <p class="mt-1 text-xs text-gray-500">Files uploaded for this document will appear here.</p>
+                        </div>
+                    <?php else: ?>
+                        <ul class="space-y-2">
                             <?php foreach ($documentAttachments as $att): ?>
                                 <?php
                                 $attachmentUrl = BASE_URL . '/public/' . ltrim((string) ($att['stored_path'] ?? ''), '/');
                                 $attachmentName = (string) ($att['file_name'] ?? 'Attachment');
                                 $attachmentType = ucwords(strtolower(str_replace('_', ' ', (string) ($att['attachment_type'] ?? 'OTHER'))));
                                 ?>
-                                <div class="rounded-xl border border-gray-100 bg-gray-50 px-3 py-3">
-                                    <p class="truncate text-sm font-medium text-gray-800">
-                                        <?= htmlspecialchars($attachmentName) ?>
-                                    </p>
-                                    <p class="mt-1 text-xs text-gray-400">
-                                        <?= htmlspecialchars(ucwords(strtolower((string) ($att['phase'] ?? '')))) ?>
-                                        &middot; <?= htmlspecialchars($attachmentType) ?>
-                                        <?php if (!empty($att['uploaded_by_username'])): ?>
-                                            &middot; <?= htmlspecialchars($att['uploaded_by_username']) ?>
-                                        <?php endif; ?>
-                                    </p>
-                                    <div class="mt-2 flex items-center gap-2">
-                                        <a href="<?= htmlspecialchars($attachmentUrl) ?>"
+                                <li class="flex flex-col gap-3 rounded-xl border border-gray-100 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="min-w-0">
+                                        <p class="break-words text-sm font-medium text-gray-800"><?= htmlspecialchars($attachmentName) ?></p>
+                                        <p class="mt-1 break-words text-xs text-gray-500">
+                                            <?= number_format((int) ($att['file_size'] ?? 0) / 1024, 1) ?> KB
+                                            <?php if (!empty($att['phase'])): ?>
+                                                &middot; <?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', (string) $att['phase'])))) ?>
+                                            <?php endif; ?>
+                                            &middot; <?= htmlspecialchars($attachmentType) ?>
+                                            <?php if (!empty($att['uploaded_by_username'])): ?>
+                                                &middot; <?= htmlspecialchars($att['uploaded_by_username']) ?>
+                                            <?php endif; ?>
+                                            <?php if (!empty($att['created_at'])): ?>
+                                                &middot; <?= htmlspecialchars(date('M j, Y g:i A', strtotime($att['created_at']))) ?>
+                                            <?php endif; ?>
+                                        </p>
+                                    </div>
+                                    <?php if (!empty($att['stored_path'])): ?>
+                                        <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+                                            <a href="<?= htmlspecialchars($attachmentUrl) ?>"
                                            data-attachment-preview
                                            data-preview-url="<?= htmlspecialchars($attachmentUrl) ?>"
                                            data-preview-name="<?= htmlspecialchars($attachmentName) ?>"
                                            data-download-url="<?= htmlspecialchars($attachmentUrl) ?>"
-                                           class="rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-hover transition">
+                                           class="inline-flex justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white hover:bg-primary-hover transition sm:py-1.5">
                                             Preview
-                                        </a>
-                                        <a href="<?= htmlspecialchars($attachmentUrl) ?>"
-                                           download
-                                           class="rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
+                                            </a>
+                                            <a href="<?= htmlspecialchars($attachmentUrl) ?>" download
+                                           class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 transition sm:py-1.5">
                                             Download
-                                        </a>
-                                    </div>
-                                </div>
+                                            </a>
+                                        </div>
+                                    <?php endif; ?>
+                                </li>
                             <?php endforeach; ?>
-                        </div>
-                    </div>
-                <?php endif; ?>
+                        </ul>
+                    <?php endif; ?>
+                </section>
 
-            </div>
+                <?php
+                $documentActionTimelineTitle = 'Action History';
+                require __DIR__ . '/../../partials/document-action-timeline.php';
+                unset($documentActionTimelineTitle);
+                require __DIR__ . '/../../partials/assignment-history.php';
+                ?>
+
         </div><!-- /right column -->
 
-    </div><!-- /grid -->
+    </div><!-- /case processing and document details -->
 
 </div><!-- /space-y-6 -->
 
@@ -949,7 +1026,7 @@ ob_start();
                 </button>
                 <button type="submit" id="actionSubmitBtn"
                         class="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2
-                               text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 transition">
+                               text-sm font-semibold text-white bg-primary hover:bg-primary-hover transition">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M5 13l4 4L19 7"/>
@@ -1192,11 +1269,191 @@ document.getElementById('actionForm').addEventListener('submit', function () {
         '<span class="ml-2">Saving\u2026</span>';
 });
 
-// ─── Auto-open modal if there were validation errors on a prior submit ─────
-<?php if (!empty($errors)): ?>
+// ─── Auto-open modal only for Add Action validation errors ─────────────────
+<?php if (!empty($actionErrors)): ?>
 openActionModal();
 <?php endif; ?>
 </script>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     CASE DETAILS CONFIRMATION MODAL
+     ═══════════════════════════════════════════════════════════════════════ -->
+<?php if (!$caseDetailsComplete): ?>
+<div id="caseDetailsConfirmModal"
+     class="fixed inset-0 z-[300] hidden items-center justify-center p-4"
+     role="dialog" aria-modal="true" aria-labelledby="caseDetailsConfirmTitle">
+    <div id="caseDetailsConfirmBackdrop"
+         class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm opacity-0 transition-opacity duration-200"
+         onclick="closeCaseDetailsConfirmModal()"></div>
+    <div id="caseDetailsConfirmPanel"
+         class="relative z-10 w-full max-w-md rounded-2xl border border-gray-100 bg-white shadow-2xl
+                transform scale-95 opacity-0 transition-all duration-200">
+        <div class="p-6">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100">
+                <svg class="h-6 w-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 3
+                             c-2.755 0-5.293.932-7.313 2.5a11.955 11.955 0 00-.305 6.937
+                             C5.382 16.184 8.29 19.5 12 21c3.71-1.5 6.618-4.816 7.618-8.563
+                             a11.955 11.955 0 00-.305-6.953z"/>
+                </svg>
+            </div>
+            <h2 id="caseDetailsConfirmTitle" class="text-base font-semibold text-gray-900">Confirm Case Details</h2>
+            <p class="mt-2 text-sm text-gray-600">
+                Save these case details and enable Summary of Proceedings and Final Outcome?
+            </p>
+            <div class="mt-5 flex items-center justify-end gap-3">
+                <button type="button" onclick="closeCaseDetailsConfirmModal()"
+                        class="inline-flex items-center justify-center rounded-xl border border-gray-200
+                               bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                    Cancel
+                </button>
+                <button type="button" id="confirmCaseDetailsSubmit"
+                        class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2
+                               text-sm font-semibold text-white hover:bg-primary-hover transition">
+                    Confirm and Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    const form = document.getElementById('caseDetailsForm');
+    const modal = document.getElementById('caseDetailsConfirmModal');
+    const backdrop = document.getElementById('caseDetailsConfirmBackdrop');
+    const panel = document.getElementById('caseDetailsConfirmPanel');
+    const confirmButton = document.getElementById('confirmCaseDetailsSubmit');
+    const docketInput = document.getElementById('docket_sequence');
+    const validationMessage = document.getElementById('docketValidationMessage');
+    const saveButton = document.getElementById('saveCaseDetailsBtn');
+    let confirmed = false;
+    let validationTimer = null;
+    let validationRequest = 0;
+
+    function showDocketValidationMessage(message, type) {
+        validationMessage.textContent = message;
+        validationMessage.classList.remove('text-gray-500', 'text-blue-700', 'text-green-700', 'text-red-600');
+        validationMessage.classList.add({
+            checking: 'text-blue-700',
+            available: 'text-green-700',
+            invalid: 'text-red-600',
+            error: 'text-gray-500',
+            empty: 'text-gray-500',
+        }[type]);
+    }
+
+    function validateDocketSequence() {
+        const sequence = docketInput.value.trim();
+        window.clearTimeout(validationTimer);
+        const requestId = ++validationRequest;
+        docketInput.setCustomValidity('');
+
+        if (sequence === '') {
+            showDocketValidationMessage('', 'empty');
+            saveButton.disabled = false;
+            return;
+        }
+
+        if (!/^\d{1,10}$/.test(sequence) || Number(sequence) < 1) {
+            const message = 'Enter a positive docket sequence number with up to 10 digits.';
+            docketInput.setCustomValidity(message);
+            showDocketValidationMessage(message, 'invalid');
+            saveButton.disabled = true;
+            return;
+        }
+
+        saveButton.disabled = true;
+        docketInput.setCustomValidity('Checking docket number availability…');
+        showDocketValidationMessage('Checking docket number availability…', 'checking');
+
+        validationTimer = window.setTimeout(async function () {
+            const params = new URLSearchParams({
+                case_id: docketInput.dataset.caseId,
+                docket_sequence: sequence,
+            });
+
+            try {
+                const response = await fetch(docketInput.dataset.validationUrl + '?' + params.toString(), {
+                    headers: { Accept: 'application/json' },
+                });
+                const result = await response.json();
+
+                if (requestId !== validationRequest) {
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(result.message || 'Docket number validation failed.');
+                }
+
+                docketInput.setCustomValidity(result.available ? '' : result.message);
+                showDocketValidationMessage(
+                    result.message || (result.available ? 'Docket number is available.' : 'Docket number is already in use.'),
+                    result.available ? 'available' : 'invalid'
+                );
+                saveButton.disabled = !result.available;
+            } catch (error) {
+                if (requestId !== validationRequest) {
+                    return;
+                }
+
+                docketInput.setCustomValidity('');
+                showDocketValidationMessage(
+                    error instanceof Error ? error.message : 'Could not validate the docket number. It will be checked when saved.',
+                    'error'
+                );
+                saveButton.disabled = false;
+            }
+        }, 300);
+    }
+
+    function openModal() {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        requestAnimationFrame(function () {
+            backdrop.classList.remove('opacity-0');
+            backdrop.classList.add('opacity-100');
+            panel.classList.remove('scale-95', 'opacity-0');
+            panel.classList.add('scale-100', 'opacity-100');
+        });
+    }
+
+    window.closeCaseDetailsConfirmModal = function () {
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0');
+        panel.classList.remove('scale-100', 'opacity-100');
+        panel.classList.add('scale-95', 'opacity-0');
+        setTimeout(function () {
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }, 200);
+    };
+
+    form.addEventListener('submit', function (event) {
+        if (confirmed) {
+            const submitButton = form.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            submitButton.textContent = 'Saving…';
+            return;
+        }
+
+        event.preventDefault();
+        openModal();
+    });
+
+    docketInput.addEventListener('input', validateDocketSequence);
+    if (docketInput.value.trim() !== '') {
+        validateDocketSequence();
+    }
+
+    confirmButton.addEventListener('click', function () {
+        confirmed = true;
+        form.requestSubmit();
+    });
+}());
+</script>
+<?php endif; ?>
 
 <!-- ═══════════════════════════════════════════════════════════════════════════
      FINAL OUTCOME CONFIRMATION MODAL
@@ -1237,8 +1494,8 @@ openActionModal();
                     Cancel
                 </button>
                 <button type="button" id="outcomeConfirmSubmit"
-                        class="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-2
-                               text-sm font-semibold text-white hover:bg-purple-700 transition">
+                        class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2
+                               text-sm font-semibold text-white hover:bg-primary-hover transition">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                     </svg>

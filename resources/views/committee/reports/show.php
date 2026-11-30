@@ -29,74 +29,64 @@ $fromReports              = $fromReports              ?? true;
 $reportId   = (int) ($report['id'] ?? 0);
 $isJoint    = ($report['report_type'] ?? '') === 'JOINT_COMMITTEE_REPORT';
 $typeLabel  = $isJoint ? 'Joint Committee Report' : 'Committee Report';
+$reportTypeBadgeClass = $isJoint ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700';
 
 $attachmentCount = array_sum(array_map('count', $attachmentsByDocument));
-$returnedItemCount = 0;
-foreach ($reportDocuments as $reportDocument) {
-    $documentAttachments = $attachmentsByDocument[(int) $reportDocument['id']] ?? [];
-    if (!empty($reportDocument['is_returned'])) {
-        $returnedItemCount += 1 + count($documentAttachments);
-    } else {
-        $returnedItemCount += count(array_filter($documentAttachments, static fn(array $attachment): bool => !empty($attachment['transmitted_at'])));
-    }
-}
-$totalItemCount = count($reportDocuments) + $attachmentCount;
-$reportStatusClass = match ($reportStatus) {
-    'Returned to Plenary' => 'bg-violet-100 text-violet-800',
-    'Partially Returned' => 'bg-amber-100 text-amber-800',
-    default => 'bg-emerald-100 text-emerald-800',
+$returnedDocumentCount = count(array_filter(
+    $reportDocuments,
+    static fn(array $document): bool => !empty($document['is_returned'])
+));
+$totalDocumentCount = count($reportDocuments);
+$reportStatusColors = match ($reportStatus) {
+    'Returned to Plenary' => ['badge' => 'bg-violet-50 text-violet-700', 'dot' => 'bg-violet-500'],
+    'Partially Returned' => ['badge' => 'bg-amber-50 text-amber-700', 'dot' => 'bg-amber-500'],
+    default => ['badge' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
 };
 
 ob_start();
 ?>
 
 <div class="detail-page space-y-6">
-    <?php require __DIR__ . '/../../partials/source-information.php'; ?>
-
-    <!-- ── Page header ─────────────────────────────────────────────────────── -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-7 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">
-                    COMMITTEE / COMMITTEE REPORTS / <?= strtoupper($typeLabel) ?>
-                </p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-6 px-5 py-6 sm:px-8 sm:py-7 lg:flex-row lg:items-end lg:justify-between">
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-100">Committee · Reports</p>
+                <h1 class="mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
                     <?= htmlspecialchars($typeLabel) ?>
                     <?php if (!empty($report['report_number'])): ?>
-                        <span class="ml-2 text-blue-100">#<?= htmlspecialchars($report['report_number']) ?></span>
+                        <span class="text-blue-100">#<?= htmlspecialchars($report['report_number']) ?></span>
                     <?php endif; ?>
                 </h1>
-                <p class="mt-1 text-sm text-blue-100">
-                    Created <?= !empty($report['created_at'])
-                        ? htmlspecialchars(date('F j, Y', strtotime($report['created_at'])))
-                        : '—' ?>
-                    by <?= htmlspecialchars($report['created_by_name'] ?? $report['created_by_username'] ?? '—') ?>
+                <p class="mt-2 text-sm leading-6 text-blue-100">
+                    Shared report details, linked documents, and attachments.
                 </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
+            <div class="flex shrink-0 items-center gap-3 border-t border-white/15 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                <div class="min-w-0">
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+                        <span class="h-1.5 w-1.5 shrink-0 rounded-full <?= $reportStatusColors['dot'] ?>"></span>
+                        <?= htmlspecialchars($reportStatus) ?>
+                    </span>
+                    <p class="mt-0.5 text-xs text-blue-100/80">
+                        Created <?= !empty($report['created_at'])
+                            ? htmlspecialchars(date('M j, Y', strtotime($report['created_at'])))
+                            : '—' ?>
+                        · <?= htmlspecialchars($report['created_by_name'] ?? $report['created_by_username'] ?? '—') ?>
+                    </p>
+                </div>
+            </div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
-    <!-- ── Breadcrumb ───────────────────────────────────────────────────────── -->
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="<?= BASE_URL ?>/committee/reports" class="hover:text-primary transition">Committee Reports</a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <span class="font-medium text-gray-700">
-            <?= htmlspecialchars($typeLabel) ?>
-            <?= !empty($report['report_number']) ? '#' . htmlspecialchars($report['report_number']) : '' ?>
-        </span>
-    </nav>
+    <div class="space-y-5">
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-        <!-- ── Left: metadata sidebar ──────────────────────────────────────── -->
-        <div class="xl:col-span-1 space-y-4">
+        <div class="space-y-5">
 
             <!-- Report metadata -->
             <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-400">Report Info</h2>
+                <h2 class="text-base font-semibold text-gray-900">Report Info</h2>
 
                 <div class="space-y-2 text-sm">
                     <div class="flex items-center justify-between gap-2">
@@ -106,15 +96,14 @@ ob_start();
                         </span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-gray-500">Type</span>
-                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold
-                                     <?= $isJoint ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800' ?>">
+                        <span class="text-gray-500">Report Type</span>
+                        <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold <?= $reportTypeBadgeClass ?>">
                             <?= htmlspecialchars($typeLabel) ?>
                         </span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-gray-500">Created</span>
-                        <span class="text-gray-900 text-xs">
+                        <span class="text-gray-900">
                             <?= !empty($report['created_at'])
                                 ? htmlspecialchars(date('M j, Y g:i A', strtotime($report['created_at'])))
                                 : '—' ?>
@@ -122,108 +111,119 @@ ob_start();
                     </div>
                     <div class="flex items-start justify-between gap-2">
                         <span class="text-gray-500 shrink-0">Created By</span>
-                        <span class="text-gray-900 text-xs text-right">
+                        <span class="text-gray-900 text-right">
                             <?= htmlspecialchars($report['created_by_name'] ?? $report['created_by_username'] ?? '—') ?>
                         </span>
                     </div>
                     <div class="flex items-center justify-between gap-2 pt-1 border-t border-gray-100">
                         <span class="text-gray-500">Overall Status</span>
-                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $reportStatusClass ?>">
+                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold <?= $reportStatusColors['badge'] ?>">
+                            <span class="h-1.5 w-1.5 shrink-0 rounded-full <?= $reportStatusColors['dot'] ?>"></span>
                             <?= htmlspecialchars($reportStatus) ?>
                         </span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-gray-500">Items Returned</span>
-                        <span class="text-xs font-medium text-gray-800"><?= $returnedItemCount ?> / <?= $totalItemCount ?></span>
+                        <span class="text-gray-500">Documents Returned</span>
+                        <span class="font-medium text-gray-800"><?= $returnedDocumentCount ?> / <?= $totalDocumentCount ?></span>
                     </div>
                 </div>
             </div>
 
             <!-- Committee referral -->
             <?php if (!empty($reportCommittees)): ?>
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-2">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                    Committee Referral
-                </h2>
-                <ul class="space-y-1">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Referred Committees</h2>
+                        <p class="mt-0.5 text-xs text-gray-500">Committees assigned to this report</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                        <?= count($reportCommittees) ?> assigned
+                    </span>
+                </div>
+                <ul class="divide-y divide-gray-100">
                     <?php foreach ($reportCommittees as $comm): ?>
-                        <li class="flex items-center gap-2 text-sm text-gray-700">
-                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                            <?= htmlspecialchars($comm['name']) ?>
+                        <li class="py-3 first:pt-0 last:pb-0">
+                            <p class="break-words text-sm font-medium text-gray-900">
+                                <?= htmlspecialchars($comm['name'] ?? '—') ?>
+                            </p>
                         </li>
                     <?php endforeach; ?>
                 </ul>
-            </div>
-            <?php endif; ?>
-
-            <!-- Agenda info -->
-            <?php if ($agenda): ?>
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-2">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-400">Agenda</h2>
-                <?php if (!empty($agenda['agenda_number'])): ?>
-                    <p class="text-xs font-semibold text-gray-700">
-                        #<?= htmlspecialchars($agenda['agenda_number']) ?>
-                    </p>
-                <?php endif; ?>
-                <?php if (!empty($agenda['agenda_date'])): ?>
-                    <p class="text-xs text-gray-600">
-                        <?= htmlspecialchars(date('F j, Y', strtotime($agenda['agenda_date']))) ?>
-                        <?= !empty($agenda['agenda_time'])
-                            ? 'at ' . htmlspecialchars(date('g:i A', strtotime($agenda['agenda_time'])))
-                            : '' ?>
-                    </p>
-                <?php endif; ?>
-                <?php if (!empty($agenda['committee_names'])): ?>
-                    <p class="text-xs text-gray-500"><?= htmlspecialchars($agenda['committee_names']) ?></p>
-                <?php endif; ?>
-            </div>
+            </section>
             <?php endif; ?>
 
         </div>
 
-        <!-- ── Right: main content ─────────────────────────────────────────── -->
-        <div class="xl:col-span-2 space-y-5">
+        <div class="space-y-5">
 
             <!-- Documents covered -->
             <?php if (!empty($reportDocuments)): ?>
             <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-sm font-semibold text-gray-900">
+                <h2 class="text-base font-semibold text-gray-900">
                     Document<?= count($reportDocuments) > 1 ? 's' : '' ?> Covered
                     <span class="ml-1 text-xs font-normal text-gray-400">(<?= count($reportDocuments) ?>)</span>
                 </h2>
                 <ul class="space-y-3">
                     <?php foreach ($reportDocuments as $doc): ?>
+                        <?php
+                        $documentTypeColor = (string) ($doc['document_type_badge_color'] ?? '#2563EB');
+                        if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $documentTypeColor)) {
+                            $documentTypeColor = '#2563EB';
+                        }
+                        $documentStatusColor = (string) ($doc['status_badge_color'] ?? '#6B7280');
+                        if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $documentStatusColor)) {
+                            $documentStatusColor = '#6B7280';
+                        }
+                        ?>
                         <?php $documentDetailUrl = BASE_URL . '/committee/reports/document-show?id=' . (int) $doc['id'] . '&report_id=' . $reportId; ?>
+                        <?php $documentAttachmentCount = count($attachmentsByDocument[(int) $doc['id']] ?? []); ?>
                         <li class="flex flex-col gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3">
                             <div class="flex items-start gap-3">
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-mono text-xs font-bold text-blue-700">
+                                    <span class="font-mono text-sm font-bold text-blue-700">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </span>
                                     <?php if (!empty($doc['document_type_name'])): ?>
                                         <span class="inline-flex items-center rounded-full px-2 py-0.5
-                                                     text-xs font-medium text-white"
-                                              style="background-color:<?= htmlspecialchars($doc['document_type_badge_color'] ?? '#6B7280') ?>">
+                                                     text-xs font-medium"
+                                              style="background-color:<?= htmlspecialchars($documentTypeColor) ?>1a; color:<?= htmlspecialchars($documentTypeColor) ?>;">
                                             <?= htmlspecialchars($doc['document_type_name']) ?>
                                         </span>
                                     <?php endif; ?>
                                     <?php if (!empty($doc['status'])): ?>
                                         <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                              style="background-color:<?= htmlspecialchars($doc['status_badge_color'] ?? '#6B7280') ?>1a;
-                                                     color:<?= htmlspecialchars($doc['status_badge_color'] ?? '#6B7280') ?>;">
-                                            <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($doc['status_badge_color'] ?? '#6B7280') ?>;"></span>
+                                              style="background-color:<?= htmlspecialchars($documentStatusColor) ?>1a;
+                                                     color:<?= htmlspecialchars($documentStatusColor) ?>;">
+                                            <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($documentStatusColor) ?>;"></span>
                                             <?= htmlspecialchars($doc['status']) ?>
                                         </span>
                                     <?php endif; ?>
                                 </div>
-                                <p class="mt-1 text-xs text-gray-700 line-clamp-2">
+                                <p class="mt-1 text-sm text-gray-700 line-clamp-2">
                                     <?= htmlspecialchars($doc['subject_matter'] ?? '—') ?>
                                 </p>
+                                <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-200 pt-2.5 text-xs text-gray-500">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <svg class="h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                                        </svg>
+                                        <?= $documentAttachmentCount ?> attached file<?= $documentAttachmentCount !== 1 ? 's' : '' ?>
+                                    </span>
+                                    <?php if (!empty($doc['is_returned']) && !empty($doc['transmitted_at'])): ?>
+                                        <span class="inline-flex items-center gap-1.5 text-violet-700">
+                                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            Returned <?= htmlspecialchars(date('M j, Y g:i A', strtotime($doc['transmitted_at']))) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                                 <div class="flex shrink-0 flex-col items-stretch gap-2">
                                     <a href="<?= htmlspecialchars($documentDetailUrl) ?>"
-                                       class="inline-flex w-40 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 transition"
+                                       class="inline-flex w-40 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                                        title="View document details">
                                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -237,7 +237,7 @@ ob_start();
                                         </span>
                                     <?php else: ?>
                                         <button type="button"
-                                                class="return-document-button inline-flex w-40 items-center justify-center gap-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700"
+                                                class="return-document-button inline-flex w-40 items-center justify-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
                                                 data-document-id="<?= (int) $doc['id'] ?>"
                                                 data-document-tracking="<?= htmlspecialchars($doc['tracking_number'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                             Return to Plenary
@@ -245,9 +245,6 @@ ob_start();
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            <?php if (!empty($doc['is_returned']) && !empty($doc['transmitted_at'])): ?>
-                                <p class="text-xs text-violet-700">Transmitted <?= htmlspecialchars(date('M j, Y g:i A', strtotime($doc['transmitted_at']))) ?></p>
-                            <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                 </ul>
@@ -256,7 +253,7 @@ ob_start();
 
             <!-- Summary of Findings -->
             <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-sm font-semibold text-gray-900">Summary of Findings</h2>
+                <h2 class="text-base font-semibold text-gray-900">Summary of Findings</h2>
                 <?php if (!empty($report['summary_of_findings'])): ?>
                     <div class="prose prose-sm max-w-none text-gray-700 whitespace-pre-wrap text-sm leading-relaxed"><?= escape_trimmed_text($report['summary_of_findings']) ?></div>
                 <?php else: ?>
@@ -265,13 +262,21 @@ ob_start();
             </div>
 
             <!-- Attachments belonging to individual documents -->
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-sm font-semibold text-gray-900">
-                    Document Attachments
-                    <span class="ml-1 text-xs font-normal text-gray-400">(<?= $attachmentCount ?>)</span>
-                </h2>
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Document Attachments</h2>
+                        <p class="mt-0.5 text-xs text-gray-500">Files associated with covered documents</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                        <?= $attachmentCount ?> file<?= $attachmentCount !== 1 ? 's' : '' ?>
+                    </span>
+                </div>
                 <?php if ($attachmentCount === 0): ?>
-                    <p class="text-sm text-gray-400 italic">No document-level attachments.</p>
+                    <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center">
+                        <p class="text-sm font-medium text-gray-600">No attachments</p>
+                        <p class="mt-1 text-xs text-gray-400">Files associated with covered documents will appear here.</p>
+                    </div>
                 <?php else: ?>
                     <ul class="space-y-2">
                         <?php foreach ($reportDocuments as $doc): ?>
@@ -279,44 +284,47 @@ ob_start();
                             <?php
                             $fileReturned = !empty($doc['is_returned']) || !empty($att['transmitted_at']);
                             $fileReturnedAt = $att['transmitted_at'] ?? $doc['transmitted_at'] ?? null;
+                            $attachmentSize = (int) ($att['file_size'] ?? 0);
+                            $attachmentSizeLabel = $attachmentSize >= 1048576
+                                ? number_format($attachmentSize / 1048576, 1) . ' MB'
+                                : number_format($attachmentSize / 1024) . ' KB';
                             ?>
-                            <li class="flex items-center justify-between gap-3 rounded-xl border border-gray-100
-                                        bg-gray-50 px-4 py-3">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <svg class="h-5 w-5 shrink-0 text-gray-400" fill="none"
-                                         stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
-                                    </svg>
-                                    <div class="min-w-0">
-                                        <p class="truncate text-sm font-medium text-gray-800">
-                                            <?= htmlspecialchars($att['file_name']) ?>
-                                        </p>
-                                        <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium
-                                                     <?= $fileReturned ? 'bg-violet-100 text-violet-800' : 'bg-amber-100 text-amber-800' ?>">
-                                            <?= $fileReturned ? 'Returned with document' : 'In Committee Report' ?>
-                                        </span>
-                                        <p class="text-xs text-gray-400">
-                                            <?= number_format((int)($att['file_size'] ?? 0) / 1024, 1) ?> KB
-                                            · <?= htmlspecialchars(date('M j, Y', strtotime($att['created_at']))) ?>
-                                            · <?= htmlspecialchars($att['uploaded_by_username'] ?? '—') ?>
+                            <li class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex min-w-0 flex-1 items-start gap-3">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-medium text-gray-900" title="<?= htmlspecialchars($att['file_name'], ENT_QUOTES, 'UTF-8') ?>">
+                                            <?= htmlspecialchars($att['file_name'], ENT_QUOTES, 'UTF-8') ?>
                                         </p>
                                         <p class="text-xs text-gray-500">
-                                            <?= htmlspecialchars($doc['tracking_number']) ?>
-                                            · <?= htmlspecialchars($att['attachment_type']) ?>
+                                            <?= htmlspecialchars($attachmentSizeLabel) ?>
+                                            <?php if (!empty($att['attachment_type'])): ?> &bull; <?= htmlspecialchars($att['attachment_type']) ?><?php endif; ?>
+                                            <?php if (!empty($att['uploaded_by_username'])): ?> &bull; by <?= htmlspecialchars($att['uploaded_by_username']) ?><?php endif; ?>
+                                            <?php if (!empty($att['created_at'])): ?> &bull; <?= htmlspecialchars(date('M j, Y', strtotime($att['created_at']))) ?><?php endif; ?>
                                         </p>
-                                        <?php if ($fileReturned && !empty($fileReturnedAt)): ?>
-                                            <p class="text-xs font-medium text-violet-700">
-                                                Returned <?= htmlspecialchars(date('M j, Y g:i A', strtotime($fileReturnedAt))) ?>
-                                                <?= !empty($att['transmitted_by']) ? '· ' . htmlspecialchars($att['transmitted_by']) : '' ?>
-                                            </p>
-                                        <?php endif; ?>
+                                        <p class="mt-1 text-xs text-gray-500">
+                                            <?= htmlspecialchars($doc['tracking_number']) ?>
+                                            <span class="mx-1 text-gray-300">&bull;</span>
+                                            <span class="<?= $fileReturned ? 'font-medium text-violet-700' : 'font-medium text-blue-700' ?>">
+                                                <?= $fileReturned ? 'Returned with document' : 'In Committee Report' ?>
+                                            </span>
+                                            <?php if ($fileReturned && !empty($fileReturnedAt)): ?>
+                                                <span class="text-violet-700">
+                                                    &bull; Returned <?= htmlspecialchars(date('M j, Y g:i A', strtotime($fileReturnedAt))) ?>
+                                                    <?= !empty($att['transmitted_by']) ? 'by ' . htmlspecialchars($att['transmitted_by']) : '' ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        </p>
                                     </div>
                                 </div>
-                                <div class="flex shrink-0 items-center gap-2">
+                                <div class="flex shrink-0 justify-end sm:ml-3">
                                     <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars($att['stored_path']) ?>"
                                        target="_blank" rel="noopener"
-                                       class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
+                                       class="inline-flex min-h-9 items-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
                                         Download
                                     </a>
                                 </div>
@@ -325,80 +333,100 @@ ob_start();
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
-            </div>
+            </section>
 
             <!-- Files attached directly to the shared report -->
-            <div class="rounded-2xl border border-emerald-200 bg-white p-5 space-y-3">
-                <h2 class="text-sm font-semibold text-gray-900">
-                    Committee Report Attachments
-                    <span class="ml-1 text-xs font-normal text-gray-400">(<?= (int) $reportAttachmentCount ?>)</span>
-                </h2>
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Committee Report Attachments</h2>
+                        <p class="mt-0.5 text-xs text-gray-500">Files associated with this report</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                        <?= (int) $reportAttachmentCount ?> file<?= (int) $reportAttachmentCount !== 1 ? 's' : '' ?>
+                    </span>
+                </div>
                 <?php if (empty($reportAttachments)): ?>
-                    <p class="text-sm text-gray-400 italic">No Committee Report attachments.</p>
+                    <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center">
+                        <p class="text-sm font-medium text-gray-600">No attachments</p>
+                        <p class="mt-1 text-xs text-gray-400">Files uploaded for this report will appear here.</p>
+                    </div>
                 <?php else: ?>
                     <ul class="space-y-2">
                         <?php foreach ($reportAttachments as $attachment): ?>
-                            <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50/40 px-4 py-3">
-                                <div class="flex min-w-0 items-center gap-3">
-                                    <svg class="h-5 w-5 shrink-0 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
-                                    </svg>
-                                    <div class="min-w-0">
-                                        <p class="truncate text-sm font-medium text-gray-800"><?= htmlspecialchars($attachment['file_name']) ?></p>
-                                        <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                                            <span class="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">Committee Report Attachment</span>
-                                            <span><?= number_format((int) $attachment['file_size'] / 1024, 1) ?> KB</span>
-                                            <span><?= htmlspecialchars(date('M j, Y', strtotime($attachment['created_at']))) ?></span>
-                                            <span><?= htmlspecialchars($attachment['uploaded_by_username'] ?? '—') ?></span>
-                                        </div>
+                            <?php
+                            $attachmentSize = (int) ($attachment['file_size'] ?? 0);
+                            $attachmentSizeLabel = $attachmentSize >= 1048576
+                                ? number_format($attachmentSize / 1048576, 1) . ' MB'
+                                : number_format($attachmentSize / 1024) . ' KB';
+                            ?>
+                            <li class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex min-w-0 flex-1 items-start gap-3">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-medium text-gray-900" title="<?= htmlspecialchars($attachment['file_name'], ENT_QUOTES, 'UTF-8') ?>">
+                                            <?= htmlspecialchars($attachment['file_name'], ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+                                        <p class="text-xs text-gray-500">
+                                            <?= htmlspecialchars($attachmentSizeLabel) ?>
+                                            <?php if (!empty($attachment['uploaded_by_username'])): ?> &bull; by <?= htmlspecialchars($attachment['uploaded_by_username']) ?><?php endif; ?>
+                                            <?php if (!empty($attachment['created_at'])): ?> &bull; <?= htmlspecialchars(date('M j, Y', strtotime($attachment['created_at']))) ?><?php endif; ?>
+                                            &bull; Committee Report Attachment
+                                        </p>
                                     </div>
                                 </div>
-                                <form method="POST" action="<?= BASE_URL ?>/committee/reports/attachments"
-                                      onsubmit="return confirm('Remove this Committee Report attachment?')">
-                                    <input type="hidden" name="report_id" value="<?= $reportId ?>">
-                                    <input type="hidden" name="attachment_action" value="remove">
-                                    <input type="hidden" name="attachment_id" value="<?= (int) $attachment['id'] ?>">
-                                    <button type="submit" class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50">
-                                        Remove
-                                    </button>
-                                </form>
-                                <form method="POST" action="<?= BASE_URL ?>/committee/reports/attachments"
-                                      enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
-                                    <input type="hidden" name="report_id" value="<?= $reportId ?>">
-                                    <input type="hidden" name="attachment_action" value="replace">
-                                    <input type="hidden" name="attachment_id" value="<?= (int) $attachment['id'] ?>">
-                                    <label class="cursor-pointer rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
-                                        Replace file
-                                        <input type="file" name="replacement" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp" required class="sr-only report-attachment-replacement-input">
-                                    </label>
-                                </form>
-                                <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars($attachment['stored_path']) ?>"
-                                   target="_blank" rel="noopener"
-                                   class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                                    Preview
-                                </a>
+                                <div class="flex shrink-0 flex-wrap items-center gap-2 sm:ml-3 sm:justify-end">
+                                    <form method="POST" action="<?= BASE_URL ?>/committee/reports/attachments"
+                                          onsubmit="return confirm('Remove this Committee Report attachment?')">
+                                        <input type="hidden" name="report_id" value="<?= $reportId ?>">
+                                        <input type="hidden" name="attachment_action" value="remove">
+                                        <input type="hidden" name="attachment_id" value="<?= (int) $attachment['id'] ?>">
+                                        <button type="submit" class="inline-flex min-h-9 items-center justify-center rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-50">
+                                            Remove
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="<?= BASE_URL ?>/committee/reports/attachments"
+                                          enctype="multipart/form-data" class="contents">
+                                        <input type="hidden" name="report_id" value="<?= $reportId ?>">
+                                        <input type="hidden" name="attachment_action" value="replace">
+                                        <input type="hidden" name="attachment_id" value="<?= (int) $attachment['id'] ?>">
+                                        <label class="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100">
+                                            Replace file
+                                            <input type="file" name="replacement" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp" required class="sr-only report-attachment-replacement-input">
+                                        </label>
+                                    </form>
+                                    <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars($attachment['stored_path']) ?>"
+                                       target="_blank" rel="noopener"
+                                       class="inline-flex min-h-9 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100">
+                                        Preview
+                                    </a>
+                                </div>
                             </li>
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
 
                 <form method="POST" action="<?= BASE_URL ?>/committee/reports/attachments"
-                      enctype="multipart/form-data" class="border-t border-gray-100 pt-4">
+                      enctype="multipart/form-data" class="mt-6 border-t border-gray-100 pt-5">
                     <input type="hidden" name="report_id" value="<?= $reportId ?>">
                     <input type="hidden" name="attachment_action" value="add">
-                    <label class="block text-xs font-semibold text-gray-700">
+                    <label class="block text-sm font-semibold text-gray-700">
                         Add latest signed or supporting files
                     </label>
                     <div id="reportAttachmentDropZone"
                          data-attachment-dropzone data-drop-managed="true"
-                         class="attachment-dropzone mt-2 flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-xl
-                                border-2 border-dashed border-gray-300 bg-gray-50 px-4 text-center transition hover:bg-gray-100"
+                         class="attachment-dropzone mt-2 flex min-h-36 w-full cursor-pointer flex-col items-center justify-center rounded-xl
+                                border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center transition hover:border-primary hover:bg-blue-50/50"
                          role="button" tabindex="0" aria-label="Choose or drop Committee Report attachments">
                         <svg class="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                                   d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                         </svg>
-                        <p class="mb-1 text-sm text-gray-600">
+                        <p class="mb-1 text-sm text-gray-700">
                             <span class="font-semibold">Click to upload</span> or drag and drop
                         </p>
                         <p class="text-xs text-gray-500">
@@ -412,24 +440,11 @@ ob_start();
                     <ul id="reportAttachmentPreviewList" class="mt-2 space-y-2" aria-live="polite"></ul>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                         <p class="text-xs text-gray-400">Files belong to this Committee Report, not an individual document.</p>
-                        <button type="submit" id="reportAttachmentSaveButton" disabled class="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+                        <button type="submit" id="reportAttachmentSaveButton" disabled class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                             Save
                         </button>
-                    </div>
+                    </section>
                 </form>
-            </div>
-
-            <!-- ── Action bar ──────────────────────────────────────────────── -->
-            <div class="flex flex-wrap items-center gap-3">
-                <a href="<?= BASE_URL ?>/committee/reports"
-                   class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                          px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                    </svg>
-                    Back to Reports
-                </a>
-
             </div>
 
         </div>

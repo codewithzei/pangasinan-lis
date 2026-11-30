@@ -15,6 +15,10 @@ $detailBackUrl = $detailBackUrl ?? BASE_URL . '/receiving/routed-documents';
 $detailBackLabel = $detailBackLabel ?? 'Back to Routed Documents';
 $showMfrRelationship = $showMfrRelationship ?? true;
 $renderAsPartial = $renderAsPartial ?? false;
+$opinionHistory = $opinionHistory ?? [];
+$plenaryDetails = $plenaryDetails ?? [];
+$plenaryAuthors = $plenaryAuthors ?? [];
+$plenaryFirstReading = $plenaryFirstReading ?? null;
 
 // Helper function to format phase names
 function formatPhaseName(string $phase): string
@@ -115,7 +119,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                         <span class="mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
                               style="background-color: <?= htmlspecialchars($document['document_type_badge_color'] ?? '#2563EB') ?>1a;
                                      color: <?= htmlspecialchars($document['document_type_badge_color'] ?? '#2563EB') ?>;">
-                            <?= htmlspecialchars($document['document_type_name'] ?? '—') ?>
+                            <?= htmlspecialchars($document['document_type_name'] ?? 'â€”') ?>
                         </span>
                     </div>
                     <div>
@@ -123,7 +127,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                         <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
                               style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>1a; color: <?= htmlspecialchars($statusBadgeColor) ?>;">
                             <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>;"></span>
-                            <?= htmlspecialchars($document['status'] ?? '—') ?>
+                            <?= htmlspecialchars($document['status'] ?? 'â€”') ?>
                         </span>
                     </div>
                     <div>
@@ -139,6 +143,141 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                         </div>
                     <?php endif; ?>
                 </div>
+            </section>
+
+            <!-- Source Information -->
+            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+                <h2 class="text-lg font-semibold text-gray-900">Source Information</h2>
+                
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Source Type</p>
+                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_type']) ?></p>
+                    </div>
+
+                    <?php if (!empty($document['external_office_name'])): ?>
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Provincial Government Offices</p>
+                        <p class="mt-1 text-sm text-gray-900">
+                            <?= htmlspecialchars($document['external_office_name']) ?>
+                            <?php if (!empty($document['external_office_abbr'])): ?>
+                                (<?= htmlspecialchars($document['external_office_abbr']) ?>)
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($document['hospital_name'])): ?>
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Hospital</p>
+                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['hospital_name']) ?></p>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($document['municipality_name'])): ?>
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Municipality / City</p>
+                        <p class="mt-1 text-sm text-gray-900">
+                            <?= htmlspecialchars($document['municipality_name']) ?>
+                            <?= $document['municipality_type'] === 'City' ? '(City)' : '' ?>
+                        </p>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($document['source_name'])): ?>
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Source Name</p>
+                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_name']) ?></p>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($document['source_contact_number'])): ?>
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Contact Number</p>
+                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_contact_number']) ?></p>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($document['source_address'])): ?>
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Address</p>
+                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_address']) ?></p>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($document['source_liaison_name'])): ?>
+                    <div>
+                        <p class="text-xs font-medium text-gray-500">Liaison / Contact Person</p>
+                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_liaison_name']) ?></p>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </section>
+
+            <!-- Attachments -->
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Attachments</h2>
+                        <p class="mt-0.5 text-xs text-gray-500">Files associated with this document</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                        <?= count($attachments) ?> file<?= count($attachments) !== 1 ? 's' : '' ?>
+                    </span>
+                </div>
+
+                <?php if (empty($attachments)): ?>
+                    <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center">
+                        <p class="text-sm font-medium text-gray-600">No attachments</p>
+                        <p class="mt-1 text-xs text-gray-400">Uploaded files will appear here.</p>
+                    </div>
+                <?php else: ?>
+                    <ul class="space-y-2">
+                        <?php foreach ($attachments as $attachment):
+                            $attachmentName = (string) ($attachment['file_name'] ?? 'Attachment');
+                            $attachmentUrl = BASE_URL . '/public/' . (
+                                preg_replace('#^(?:public/)+#i', '', ltrim((string) ($attachment['stored_path'] ?? ''), '/\\')) ?? ''
+                            );
+                        ?>
+                            <li class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex min-w-0 items-start gap-3">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-medium text-gray-900" title="<?= htmlspecialchars($attachmentName, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($attachmentName, ENT_QUOTES, 'UTF-8') ?></p>
+                                        <p class="mt-1 break-words text-xs leading-relaxed text-gray-500">
+                                            <?= formatFileSize($attachment['file_size']) ?> â€¢
+                                            <?= htmlspecialchars(formatPhaseName($attachment['phase'])) ?>
+                                            <?php if (!empty($attachment['attachment_type'])): ?>
+                                                â€¢ <?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $attachment['attachment_type'])))) ?>
+                                            <?php endif; ?>
+                                            â€¢
+                                            <?= htmlspecialchars(date('M j, Y', strtotime($attachment['created_at']))) ?>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="grid w-full grid-cols-2 gap-2 sm:w-auto sm:shrink-0">
+                                    <a href="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                       data-attachment-preview
+                                       data-preview-url="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                       data-preview-name="<?= htmlspecialchars($attachmentName, ENT_QUOTES, 'UTF-8') ?>"
+                                       data-download-url="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                       class="inline-flex justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover xl:py-1.5">
+                                        Preview
+                                    </a>
+                                    <a href="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                       download
+                                       class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 xl:py-1.5">
+                                        Download
+                                    </a>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
             </section>
 
             <?php if ($showAssignmentDetails): ?>
@@ -211,7 +350,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                             <?php foreach ($committees as $committee): ?>
                                 <li class="py-3 first:pt-0 last:pb-0">
                                     <p class="break-words text-sm font-medium text-gray-900">
-                                        <?= htmlspecialchars($committee['committee_name'] ?? '—') ?>
+                                        <?= htmlspecialchars($committee['committee_name'] ?? 'â€”') ?>
                                     </p>
                                 </li>
                             <?php endforeach; ?>
@@ -240,7 +379,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                         ] as $label => $value): ?>
                             <div>
                                 <dt class="text-xs font-medium uppercase tracking-wide text-gray-500"><?= htmlspecialchars($label) ?></dt>
-                                <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars((string) ($value ?: '—')) ?></dd>
+                                <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars((string) ($value ?: 'â€”')) ?></dd>
                             </div>
                         <?php endforeach; ?>
                         <?php foreach (['AUTHOR' => 'Author(s)', 'CO_AUTHOR' => 'Co-Author(s)'] as $role => $label): ?>
@@ -256,7 +395,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                             <div>
                                 <dt class="text-xs font-medium uppercase tracking-wide text-gray-500"><?= $label ?></dt>
                                 <dd class="mt-1 text-sm text-gray-900">
-                                    <?= $allAuthors ? 'ALL' : htmlspecialchars($authorNames !== [] ? implode(', ', $authorNames) : '—') ?>
+                                    <?= $allAuthors ? 'ALL' : htmlspecialchars($authorNames !== [] ? implode(', ', $authorNames) : 'â€”') ?>
                                 </dd>
                             </div>
                         <?php endforeach; ?>
@@ -287,135 +426,158 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                 </section>
             <?php endif; ?>
 
-            <!-- Source Information -->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
-                <h2 class="text-lg font-semibold text-gray-900">Source Information</h2>
-                
-                <div class="mt-4 space-y-4">
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Source Type</p>
-                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_type']) ?></p>
+            <?php if (!empty($opinionHistory)): ?>
+                <section class="rounded-2xl border border-violet-100 bg-white p-6">
+                    <div class="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-900">Committee Opinions</p>
+                            <h2 class="mt-1 text-lg font-semibold text-gray-900">Opinion History</h2>
+                        </div>
+                        <span class="inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-200">
+                            <?= count($opinionHistory) ?> office<?= count($opinionHistory) !== 1 ? 's' : '' ?>
+                        </span>
                     </div>
 
-                    <?php if (!empty($document['external_office_name'])): ?>
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Provincial Government Offices</p>
-                        <p class="mt-1 text-sm text-gray-900">
-                            <?= htmlspecialchars($document['external_office_name']) ?>
-                            <?php if (!empty($document['external_office_abbr'])): ?>
-                                (<?= htmlspecialchars($document['external_office_abbr']) ?>)
-                            <?php endif; ?>
-                        </p>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($document['hospital_name'])): ?>
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Hospital</p>
-                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['hospital_name']) ?></p>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($document['municipality_name'])): ?>
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Municipality / City</p>
-                        <p class="mt-1 text-sm text-gray-900">
-                            <?= htmlspecialchars($document['municipality_name']) ?>
-                            <?= $document['municipality_type'] === 'City' ? '(City)' : '' ?>
-                        </p>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($document['source_name'])): ?>
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Source Name</p>
-                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_name']) ?></p>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($document['source_contact_number'])): ?>
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Contact Number</p>
-                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_contact_number']) ?></p>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($document['source_address'])): ?>
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Address</p>
-                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_address']) ?></p>
-                    </div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($document['source_liaison_name'])): ?>
-                    <div>
-                        <p class="text-xs font-medium text-gray-500">Liaison / Contact Person</p>
-                        <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($document['source_liaison_name']) ?></p>
-                    </div>
-                    <?php endif; ?>
-                </div>
-            </section>
-
-            <!-- Attachments -->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
-                <h2 class="text-lg font-semibold text-gray-900">Attachments</h2>
-                
-                <?php if (empty($attachments)): ?>
-                    <div class="mt-4 text-center py-8">
-                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                        </svg>
-                        <p class="mt-2 text-sm text-gray-500">No attachments found</p>
-                    </div>
-                <?php else: ?>
-                    <div class="mt-4 space-y-2">
-                        <?php foreach ($attachments as $attachment):
-                            $attachmentName = (string) ($attachment['file_name'] ?? 'Attachment');
-                            $attachmentUrl = BASE_URL . '/public/' . (
-                                preg_replace('#^(?:public/)+#i', '', ltrim((string) ($attachment['stored_path'] ?? ''), '/\\')) ?? ''
-                            );
-                        ?>
-                            <div class="flex min-w-0 flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 xl:flex-row xl:items-center xl:justify-between">
-                                <div class="flex min-w-0 items-start gap-3">
-                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                        </svg>
+                    <div class="mt-4 space-y-4">
+                        <?php foreach ($opinionHistory as $office): ?>
+                            <?php
+                            $officeName = trim((string) ($office['office_name'] ?? 'Opinion Office'));
+                            $officeAbbr = trim((string) ($office['office_abbr'] ?? ''));
+                            $officeHistory = [];
+                            foreach (($office['issue_history'] ?? []) as $historyIssue) {
+                                if (!empty($historyIssue['opinion_type'])
+                                    || !empty($historyIssue['submission_remarks'])
+                                    || !empty($historyIssue['endorsement_remarks'])
+                                    || !empty($historyIssue['files']['opinion'])
+                                    || !empty($historyIssue['files']['compliance'])) {
+                                    $officeHistory[] = $historyIssue;
+                                }
+                            }
+                            ?>
+                            <article class="rounded-xl border border-gray-200 p-4 sm:p-5">
+                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-900"><?= htmlspecialchars($officeName) ?></p>
+                                        <?php if ($officeAbbr !== ''): ?>
+                                            <p class="mt-0.5 text-xs text-gray-500"><?= htmlspecialchars($officeAbbr) ?></p>
+                                        <?php endif; ?>
                                     </div>
-                                    <div class="min-w-0 flex-1">
-                                        <p class="break-words text-sm font-medium text-gray-900"><?= htmlspecialchars($attachmentName) ?></p>
-                                        <p class="mt-1 break-words text-xs leading-relaxed text-gray-500">
-                                            <?= formatFileSize($attachment['file_size']) ?> •
-                                            <?= htmlspecialchars(formatPhaseName($attachment['phase'])) ?>
-                                            <?php if (!empty($attachment['attachment_type'])): ?>
-                                                • <?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $attachment['attachment_type'])))) ?>
-                                            <?php endif; ?>
-                                            •
-                                            <?= htmlspecialchars(date('M j, Y', strtotime($attachment['created_at']))) ?>
-                                        </p>
+                                    <?php if ($officeHistory !== []): ?>
+                                        <span class="inline-flex self-start rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                                            <?= count($officeHistory) ?> submission<?= count($officeHistory) !== 1 ? 's' : '' ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+
+                                <?php if ($officeHistory === []): ?>
+                                    <p class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">No opinion submitted yet.</p>
+                                <?php else: ?>
+                                    <div class="mt-3 space-y-3">
+                                        <?php foreach ($officeHistory as $issue): ?>
+                                            <?php
+                                            $issueNumber = (int) ($issue['endorsement_number'] ?? 1);
+                                            $opinionType = strtoupper((string) ($issue['opinion_type'] ?? ''));
+                                            $statusName = trim((string) ($issue['status_name'] ?? '')) ?: 'Pending';
+                                            $badgeClass = $opinionType === 'FAVORABLE'
+                                                ? 'bg-emerald-100 text-emerald-800 ring-emerald-200'
+                                                : ($opinionType === 'UNFAVORABLE'
+                                                    ? 'bg-red-100 text-red-800 ring-red-200'
+                                                    : 'bg-gray-100 text-gray-700 ring-gray-200');
+                                            $issueFiles = $issue['files'] ?? ['opinion' => [], 'compliance' => []];
+                                            ?>
+                                            <div class="rounded-lg border border-gray-100 bg-gray-50/60 p-3">
+                                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Issue #<?= $issueNumber ?></p>
+                                                    <div class="flex flex-wrap items-center gap-2">
+                                                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $badgeClass ?>">
+                                                            <?= htmlspecialchars($opinionType !== '' ? ucfirst(strtolower($opinionType)) : $statusName) ?>
+                                                        </span>
+                                                        <?php if (!empty($issue['submitted_at'])): ?>
+                                                            <span class="text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y g:i A', strtotime($issue['submitted_at']))) ?></span>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                </div>
+
+                                                <?php if (!empty($issue['submission_remarks']) || !empty($issue['endorsement_remarks'])): ?>
+                                                    <div class="mt-3 grid gap-2 md:grid-cols-2">
+                                                        <?php if (!empty($issue['submission_remarks'])): ?>
+                                                            <div class="rounded-lg border border-blue-100 bg-white p-3">
+                                                                <p class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Opinion Remarks</p>
+                                                                <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($issue['submission_remarks']) ?></p>
+                                                            </div>
+                                                        <?php endif; ?>
+                                                        <?php if (!empty($issue['endorsement_remarks'])): ?>
+                                                            <div class="rounded-lg border border-violet-100 bg-white p-3">
+                                                                <p class="text-[11px] font-semibold uppercase tracking-wide text-violet-700">Issue Remarks</p>
+                                                                <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($issue['endorsement_remarks']) ?></p>
+                                                            </div>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                <?php endif; ?>
+
+                                                <?php foreach ([
+                                                    'Opinion Documents' => $issueFiles['opinion'] ?? [],
+                                                    'Compliance Documents' => $issueFiles['compliance'] ?? [],
+                                                ] as $fileLabel => $files): ?>
+                                                    <?php if (!empty($files)): ?>
+                                                        <div class="mt-3">
+                                                            <p class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400"><?= htmlspecialchars($fileLabel) ?> (<?= count($files) ?>)</p>
+                                                            <div class="grid gap-2">
+                                                                <?php foreach ($files as $file): ?>
+                                                                    <?php
+                                                                    $fileName = (string) ($file['file_name'] ?? 'Attachment');
+                                                                    $fileUrl = BASE_URL . '/public/' . (
+                                                                        preg_replace('#^(?:public/)+#i', '', ltrim((string) ($file['stored_path'] ?? ''), '/\\')) ?? ''
+                                                                    );
+                                                                    $fileSize = (int) ($file['file_size'] ?? 0);
+                                                                    $fileSizeLabel = $fileSize >= 1048576
+                                                                        ? number_format($fileSize / 1048576, 2) . ' MB'
+                                                                        : number_format(max($fileSize, 0) / 1024, 1) . ' KB';
+                                                                    ?>
+                                                                    <div class="grid min-w-0 gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                                                                        <div class="flex min-w-0 items-start gap-3">
+                                                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                                                </svg>
+                                                                            </span>
+                                                                            <div class="min-w-0 flex-1">
+                                                                                <p class="break-words text-sm font-medium leading-5 text-gray-900" title="<?= htmlspecialchars($fileName, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($fileName, ENT_QUOTES, 'UTF-8') ?></p>
+                                                                                <p class="mt-1 text-xs text-gray-500"><?= htmlspecialchars($fileSizeLabel) ?></p>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
+                                                                            <a href="<?= htmlspecialchars($fileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                                               data-attachment-preview
+                                                                               data-preview-url="<?= htmlspecialchars($fileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                                               data-preview-name="<?= htmlspecialchars($fileName, ENT_QUOTES, 'UTF-8') ?>"
+                                                                               data-download-url="<?= htmlspecialchars($fileUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                                               target="_blank" rel="noopener"
+                                                                               class="inline-flex min-w-0 items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover sm:w-auto xl:py-1.5">
+                                                                                Preview
+                                                                            </a>
+                                                                            <a href="<?= htmlspecialchars($fileUrl, ENT_QUOTES, 'UTF-8') ?>" download
+                                                                               class="inline-flex min-w-0 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 sm:w-auto xl:py-1.5">
+                                                                                Download
+                                                                            </a>
+                                                                        </div>
+                                                                    </div>
+                                                                <?php endforeach; ?>
+                                                            </div>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        <?php endforeach; ?>
                                     </div>
-                                </div>
-                                <div class="grid w-full grid-cols-2 gap-2 xl:w-auto xl:shrink-0">
-                                    <a href="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                       data-attachment-preview
-                                       data-preview-url="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                       data-preview-name="<?= htmlspecialchars($attachmentName, ENT_QUOTES, 'UTF-8') ?>"
-                                       data-download-url="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                       class="inline-flex justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover xl:py-1.5">
-                                        Preview
-                                    </a>
-                                    <a href="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                       download
-                                       class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 xl:py-1.5">
-                                        Download
-                                    </a>
-                                </div>
-                            </div>
+                                <?php endif; ?>
+                            </article>
                         <?php endforeach; ?>
                     </div>
-                <?php endif; ?>
-            </section>
+                </section>
+            <?php endif; ?>
 
+            <!-- Routing History -->
             <?php require __DIR__ . '/../../partials/document-action-timeline.php'; ?>
 
             <?php require __DIR__ . '/../../partials/assignment-history.php'; ?>
@@ -492,7 +654,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                             <?php if (!empty($document['updated_at'])): ?>
                                 <?= htmlspecialchars(date('F j, Y g:i A', strtotime($document['updated_at']))) ?>
                             <?php else: ?>
-                                —
+                                â€”
                             <?php endif; ?>
                             <?php if (!empty($document['updated_by_username'])): ?>
                                 <br>by <?= htmlspecialchars($document['updated_by_username']) ?>

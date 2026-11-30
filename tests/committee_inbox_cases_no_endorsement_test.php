@@ -1050,8 +1050,8 @@ check('pending case date field does not default to today',
 check('new case date field requires an explicit date',
     str_contains($casesCreateSrc, "casesCreateOld(\$old, 'date_assigned')")
     && !str_contains($casesCreateSrc, "casesCreateOld(\$old, 'date_assigned', date('Y-m-d'))"));
-check('Case Details Required heading uses the standard page font',
-    str_contains($casesShowSrc, '<h1 class="text-xl font-bold text-gray-900">')
+check('Case Details Required heading uses the blue detail header style',
+    str_contains($casesShowSrc, '<h1 class="mt-1 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">')
     && !str_contains($casesShowSrc, '<h1 class="font-mono text-xl font-bold text-gray-900">'));
 
 // ── Shared infrastructure (unchanged) ──
@@ -1134,16 +1134,43 @@ section('Group 14: Required processing order — view gates in show page');
 
 $casesShowSrc14 = (string) file_get_contents(__DIR__ . '/../resources/views/committee/cases/show.php');
 
-// Incomplete details disable processing controls and render a corrective notice.
+// Incomplete details show only the form; completed details are summarized before processing.
 check('show page disables timeline actions until case details are complete',
     str_contains($casesShowSrc14, "<?= !\$caseDetailsComplete ? 'disabled' : '' ?>")
-    && str_contains($casesShowSrc14, 'Complete Case Details First'));
-check('show page renders locked notice for timeline when details pending',
-    str_contains($casesShowSrc14, 'Save the required case details above to enable proceedings.'));
-check('show page disables final outcome until details and a timeline action exist',
-    str_contains($casesShowSrc14, "<?= \$actionCount === 0 || !\$caseDetailsComplete ? 'disabled' : '' ?>"));
-check('show page renders locked notice for outcome when details pending',
-    str_contains($casesShowSrc14, 'Complete and save the required case details before setting a final outcome.'));
+    && str_contains($casesShowSrc14, 'Add Action'));
+$processingStart14 = strpos($casesShowSrc14, '<!-- Case Timeline');
+$processingEnd14 = strpos($casesShowSrc14, '</div><!-- /final outcome section -->', $processingStart14);
+$processingGate14 = $processingStart14 === false
+    ? false
+    : strrpos(substr($casesShowSrc14, 0, $processingStart14), '<?php if ($caseDetailsComplete): ?>');
+check('show page hides proceedings and final outcome until case details are complete',
+    $processingGate14 !== false
+    && $processingEnd14 !== false
+    && strpos($casesShowSrc14, '<?php endif; ?>', $processingEnd14) !== false);
+check('show page displays saved case inputs in a read-only details card',
+    str_contains($casesShowSrc14, '<h2 class="mb-4 text-base font-semibold text-gray-900">Case Details</h2>')
+    && str_contains($casesShowSrc14, 'Complainant Municipality / City')
+    && str_contains($casesShowSrc14, 'Nature of Case')
+    && str_contains($casesShowSrc14, 'Complainant Details')
+    && str_contains($casesShowSrc14, 'Respondents'));
+check('show page confirms before saving completed case details',
+    str_contains($casesShowSrc14, 'id="caseDetailsConfirmModal"')
+    && str_contains($casesShowSrc14, 'id="confirmCaseDetailsSubmit"')
+    && str_contains($casesShowSrc14, 'form.requestSubmit()')
+    && str_contains($casesShowSrc14, 'closeCaseDetailsConfirmModal()'));
+check('case detail validation errors do not trigger the Add Action modal',
+    str_contains($casesCtrlSrc13, "flash_set('action_errors', \$errors)")
+    && str_contains($casesCtrlSrc13, "flash_get('action_errors', [])")
+    && str_contains($casesShowSrc14, '<?php if (!empty($actionErrors)): ?>')
+    && !str_contains($casesShowSrc14, '<?php if (!empty($errors)): ?>' . PHP_EOL . 'openActionModal();'));
+check('docket sequence is validated in real time against existing cases',
+    str_contains($casesCtrlSrc13, 'public function validateDocketSequence(): void')
+    && str_contains($casesCtrlSrc13, 'WHERE docket_number = ? AND id != ?')
+    && str_contains($routesSrc, "'committee/cases/docket-validation'")
+    && str_contains($routesSrc, "'action'     => 'validateDocketSequence'")
+    && str_contains($casesShowSrc14, "addEventListener('input', validateDocketSequence)")
+    && str_contains($casesShowSrc14, 'docketValidationMessage')
+    && str_contains($casesShowSrc14, 'saveButton.disabled = !result.available'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Group 15 — DB: backend guards block storeAction / outcomeStore when pending

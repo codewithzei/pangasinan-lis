@@ -38,43 +38,34 @@ ob_start();
 <div class="space-y-6">
 
     <!-- Page header -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-7 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">COMMITTEE / REFERRED / RESOLVE CYCLE</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                    Resolve Committee Cycle
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= BASE_URL ?>/committee/referred?tab=for_opinion"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back to For Opinion">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">Committee · Resolve Cycle</p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($document['tracking_number'] ?? 'Resolve Committee Cycle') ?>
                 </h1>
                 <p class="mt-1 text-sm text-blue-100">
-                    Choose how to proceed: schedule an agenda or withdraw the document.
+                    Cycle #<?= (int) ($cycle['cycle_number'] ?? 0) ?> · Choose the final resolution
                 </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="<?= BASE_URL ?>/committee/referred?tab=for_opinion" class="hover:text-primary transition">For Opinion</a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <span class="font-medium text-gray-700">Resolve</span>
-    </nav>
-
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
         <!-- Left: summary -->
-        <div class="xl:col-span-1 space-y-4">
-
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-400">Document</h2>
-                <p class="font-semibold text-primary text-sm"><?= htmlspecialchars($document['tracking_number'] ?? '—') ?></p>
-                <p class="text-xs text-gray-700 line-clamp-3"><?= htmlspecialchars($document['subject_matter'] ?? '—') ?></p>
-                <div class="flex items-center gap-2 text-xs text-gray-500">
-                    <span>Cycle #<?= (int) ($cycle['cycle_number'] ?? 0) ?></span>
-                </div>
-            </div>
+        <div class="order-2 space-y-4 lg:order-2 lg:col-span-4 lg:self-start lg:sticky lg:top-24">
 
             <!-- Opinion summary -->
             <div class="rounded-2xl border border-gray-200 bg-white p-5">
@@ -144,7 +135,7 @@ ob_start();
         </div>
 
         <!-- Right: resolution form -->
-        <div class="xl:col-span-2">
+        <div class="order-1 lg:order-1 lg:col-span-8">
             <form method="POST" action="<?= BASE_URL ?>/committee/referred/resolve"
                   id="resolveForm" novalidate>
                 <input type="hidden" name="document_id" value="<?= $documentId ?>">
@@ -157,6 +148,42 @@ ob_start();
                             Select how the Committee wishes to proceed with this document.
                             This decision is final for the current cycle.
                         </p>
+                    </div>
+
+                    <!-- Document information -->
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">Document Information</p>
+                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Tracking Number</p>
+                                <p class="mt-1 text-sm font-bold text-gray-900"><?= htmlspecialchars($document['tracking_number'] ?? '—') ?></p>
+                            </div>
+                            <?php if (!empty($document['document_type_name'])): ?>
+                                <?php
+                                $documentTypeBadgeColor = trim((string) ($document['document_type_badge_color'] ?? '#4F46E5'));
+                                if ($documentTypeBadgeColor === '') {
+                                    $documentTypeBadgeColor = '#4F46E5';
+                                }
+                                ?>
+                                <div>
+                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Document Type</p>
+                                    <span class="mt-1 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-xs font-semibold"
+                                          style="background-color: <?= htmlspecialchars($documentTypeBadgeColor) ?>1a; color: <?= htmlspecialchars($documentTypeBadgeColor) ?>;">
+                                        <?= htmlspecialchars($document['document_type_name']) ?>
+                                    </span>
+                                </div>
+                            <?php endif; ?>
+                            <?php if (!empty($document['proposed_number'])): ?>
+                                <div>
+                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Proposed Number</p>
+                                    <p class="mt-1 text-sm font-medium text-gray-700"><?= htmlspecialchars($document['proposed_number']) ?></p>
+                                </div>
+                            <?php endif; ?>
+                            <div class="sm:col-span-2">
+                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Subject Matter</p>
+                                <p class="mt-1 whitespace-normal break-words text-sm leading-5 text-gray-700"><?= htmlspecialchars($document['subject_matter'] ?? '—') ?></p>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Resolution choices -->
@@ -172,6 +199,7 @@ ob_start();
                                       has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
                             <div class="flex items-center gap-3">
                                 <input type="radio" name="resolution" value="PROCEED_TO_AGENDA"
+                                       <?= ((string) (old_get()['resolution'] ?? '') === 'PROCEED_TO_AGENDA') ? 'checked' : '' ?>
                                        class="h-4 w-4 text-green-600 focus:ring-green-500 resolution-radio">
                                 <span class="text-sm font-semibold text-gray-800">Proceed to Agenda</span>
                             </div>
@@ -191,6 +219,7 @@ ob_start();
                                       has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
                             <div class="flex items-center gap-3">
                                 <input type="radio" name="resolution" value="WITHDRAW_DOCUMENT"
+                                       <?= ((string) (old_get()['resolution'] ?? '') === 'WITHDRAW_DOCUMENT') ? 'checked' : '' ?>
                                        class="h-4 w-4 text-red-600 focus:ring-red-500 resolution-radio">
                                 <span class="text-sm font-semibold text-gray-800">Withdraw Document</span>
                             </div>
@@ -244,8 +273,8 @@ ob_start();
                             Cancel
                         </a>
                         <button type="submit" id="resolveBtn"
-                                class="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5
-                                       text-sm font-semibold text-white hover:bg-orange-700 transition">
+                                class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5
+                                       text-sm font-semibold text-white transition">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M5 13l4 4L19 7"/>
@@ -282,7 +311,7 @@ ob_start();
                 Cancel
             </button>
             <button type="button" id="confirmOkBtn"
-                    class="rounded-xl px-4 py-2 text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 transition">
+                    class="rounded-xl px-4 py-2 text-sm font-medium text-white transition">
                 Confirm
             </button>
         </div>
@@ -318,14 +347,17 @@ document.addEventListener('DOMContentLoaded', function () {
         if (resolveBtnLabel) {
             resolveBtnLabel.textContent = res === 'WITHDRAW_DOCUMENT'
                 ? 'Withdraw Document'
-                : 'Proceed to Agenda';
+                : (res === 'PROCEED_TO_AGENDA' ? 'Proceed to Agenda' : 'Confirm Resolution');
         }
         if (resolveBtn) {
-            resolveBtn.className = resolveBtn.className.replace(/bg-\w+-600|hover:bg-\w+-700/g, '');
-            if (res === 'WITHDRAW_DOCUMENT') {
-                resolveBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+            resolveBtn.className = 'inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition';
+            resolveBtn.disabled = !res;
+            if (!res) {
+                resolveBtn.classList.add('bg-gray-300', 'cursor-not-allowed');
+            } else if (res === 'WITHDRAW_DOCUMENT') {
+                resolveBtn.classList.add('bg-red-700', 'hover:bg-red-800');
             } else {
-                resolveBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+                resolveBtn.classList.add('bg-green-700', 'hover:bg-green-800');
             }
         }
     }
@@ -359,10 +391,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 resolutionError && resolutionError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 return;
             }
-            const msg = res === 'WITHDRAW_DOCUMENT'
+            const isWithdrawal = res === 'WITHDRAW_DOCUMENT';
+            const msg = isWithdrawal
                 ? 'Withdraw this document from the workflow? This action cannot be undone for the current cycle.'
                 : 'Proceed to Agenda? This will mark the document as Ready for Agenda and allow you to schedule it.';
             if (modalBody) modalBody.textContent = msg;
+            if (okBtn) {
+                okBtn.className = okBtn.className
+                    .replace(/bg-(?:green|red|emerald|rose)-\d{3}/g, '')
+                    .replace(/hover:bg-(?:green|red|emerald|rose)-\d{3}/g, '');
+                okBtn.classList.add(isWithdrawal ? 'bg-red-700' : 'bg-green-700');
+                okBtn.classList.add(isWithdrawal ? 'hover:bg-red-800' : 'hover:bg-green-800');
+                okBtn.textContent = isWithdrawal ? 'Withdraw Document' : 'Proceed to Agenda';
+            }
             openModal();
         });
     }

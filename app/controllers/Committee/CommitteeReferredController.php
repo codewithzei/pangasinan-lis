@@ -258,9 +258,7 @@ class CommitteeReferredController
             $filterParams[]     = "%{$search}%";
         }
 
-        // Document-type filter is applicable to every tab except for_opinion
-        // (for_opinion has no doc-type column in its aggregate summary, but the
-        // filter still applies because we JOIN document_types in every query).
+        // Document-type filtering is supported on all tabs.
         if ($filterDocType > 0) {
             $filterConditions[] = 'd.document_type_id = ?';
             $filterParams[]     = $filterDocType;
@@ -451,6 +449,104 @@ class CommitteeReferredController
         $checklistItems = $checklistStmt->fetchAll(PDO::FETCH_ASSOC);
 
         $documentEvents = $this->docService->getDocumentEvents($documentId);
+        $assignments = $this->loadAssignmentHistory($documentId);
+
+        $opinionStmt = $this->pdo->prepare("
+            SELECT cce.id AS endorsement_id,
+                   cce.cycle_id,
+                   cce.opinion_office_id,
+                   cce.endorsement_number,
+                   cce.requested_at,
+                   cce.submitted_at,
+                   cce.remarks AS endorsement_remarks,
+                   COALESCE(cce.custom_office_name, oo.name) AS office_name,
+                   oo.abbreviation AS office_abbr,
+                   os.name AS opinion_status_name,
+                   cc.cycle_number,
+                   ces.id AS submission_id,
+                   ces.opinion_type,
+                   ces.submitted_at AS submission_submitted_at,
+                   ces.remarks AS submission_remarks,
+                   submitter.username AS submitted_by_name
+            FROM committee_cycle_endorsements cce
+            INNER JOIN committee_cycles cc ON cc.id = cce.cycle_id
+            LEFT JOIN opinion_offices oo ON oo.id = cce.opinion_office_id
+            LEFT JOIN opinion_statuses os ON os.id = cce.opinion_status_id
+            LEFT JOIN committee_endorsement_submissions ces ON ces.endorsement_id = cce.id
+            LEFT JOIN user_accounts submitter ON submitter.id = ces.submitted_by
+            WHERE cc.document_id = ?
+            ORDER BY cc.cycle_number ASC, cce.endorsement_number ASC, cce.id ASC
+        ");
+        $opinionStmt->execute([$documentId]);
+        $opinionEndorsements = $this->loadOpinionIssueFiles($opinionStmt->fetchAll(PDO::FETCH_ASSOC), $documentId);
+        $opinionProgress = $this->summarizeOpinionProgress($opinionEndorsements);
+        $opinionHistory = [];
+        foreach ($opinionProgress['offices'] as $officeId => $officeProgress) {
+            $issueHistory = $officeProgress['issue_history'] ?? [];
+            $submittedRows = array_values(array_filter($opinionEndorsements, static fn(array $row): bool =>
+                (int) ($row['opinion_office_id'] ?? 0) === (int) $officeId
+                && !empty($row['submission_id'])
+            ));
+            foreach ($issueHistory as &$issue) {
+                $issueNumber = (int) ($issue['endorsement_number'] ?? 1);
+                $matchingSubmission = null;
+                foreach ($submittedRows as $submittedRow) {
+                    if ((int) ($submittedRow['endorsement_number'] ?? 1) === $issueNumber) {
+                        $matchingSubmission = $submittedRow;
+                        break;
+                    }
+                }
+                $issue['submitted_by_name'] = trim((string) ($matchingSubmission['submitted_by_name'] ?? ''));
+            }
+            unset($issue);
+
+            $opinionHistory[] = [
+                'office_name' => trim((string) ($officeProgress['office_name'] ?? 'Opinion Office')),
+                'office_abbr' => trim((string) ($officeProgress['office_abbr'] ?? '')),
+                'issue_history' => $issueHistory,
+            ];
+        }
+
+        $plenaryDetailsStmt = $this->pdo->prepare("
+            SELECT proposed_number, legislative_term_name, target_first_reading_date, session_type,
+                   additional_details, authors_all, co_authors_all
+            FROM plenary_document_details
+            WHERE document_id = ?
+            LIMIT 1
+        ");
+        $plenaryDetailsStmt->execute([$documentId]);
+        $plenaryDetails = $plenaryDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $plenaryAuthorsStmt = $this->pdo->prepare("
+            SELECT da.author_role,
+                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
+                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
+            FROM document_authors da
+            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
+            WHERE da.document_id = ?
+            ORDER BY da.author_role ASC, da.sort_order ASC, da.id ASC
+        ");
+        $plenaryAuthorsStmt->execute([$documentId]);
+        $plenaryAuthors = $plenaryAuthorsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $plenaryFirstReadingStmt = $this->pdo->prepare("
+            SELECT action AS decision, reading_date, remarks, performed_at, 'Legislative' AS reading_type
+            FROM plenary_readings
+            WHERE document_id = ? AND reading_number = 1
+            UNION ALL
+            SELECT decision, reading_date, remarks, performed_at, 'Communication' AS reading_type
+            FROM plenary_comm_first_reading
+            WHERE document_id = ?
+            UNION ALL
+            SELECT decision, reading_date, remarks, performed_at, 'Petitions / Cases' AS reading_type
+            FROM plenary_cases_first_reading
+            WHERE document_id = ?
+            ORDER BY reading_date DESC, performed_at DESC
+            LIMIT 1
+        ");
+        $plenaryFirstReadingStmt->execute([$documentId, $documentId, $documentId]);
+        $plenaryFirstReading = $plenaryFirstReadingStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
         $resubmissionReference = $this->docService->getResubmissionReference($documentId);
         $relatedResubmissions = $this->docService->getRelatedResubmissions($documentId);
         $resubmissionDetailRoute = 'committee/inbox';
@@ -487,6 +583,151 @@ class CommitteeReferredController
         // Load active opinion offices
         $opinionOffices = $this->fetchOpinionOffices();
 
+        // Load the complete document context used by the shared Committee Inbox detail view.
+        $documentDetailsStmt = $this->pdo->prepare("
+            SELECT d.*,
+                   dt.name AS document_type_name,
+                   dt.badge_color AS document_type_badge_color,
+                   ds.name AS status,
+                   ds.badge_color AS status_badge_color,
+                   st.name AS source_type,
+                   eo.name AS external_office_name,
+                   eo.abbreviation AS external_office_abbr,
+                   h.name AS hospital_name,
+                   m.name AS municipality_name,
+                   m.type AS municipality_type,
+                   cc.name AS communication_category_name,
+                   creator.username AS created_by_username,
+                   updater.username AS updated_by_username,
+                   owner.username AS current_owner_username
+            FROM documents d
+            LEFT JOIN document_types dt ON dt.id = d.document_type_id
+            LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+            LEFT JOIN source_types st ON st.id = d.source_type_id
+            LEFT JOIN provincial_government_offices eo ON eo.id = d.external_office_id
+            LEFT JOIN hospitals h ON h.id = d.hospital_id
+            LEFT JOIN municities m ON m.id = d.municipality_id
+            LEFT JOIN communication_categories cc ON cc.id = d.communication_category_id
+            LEFT JOIN user_accounts creator ON creator.id = d.created_by
+            LEFT JOIN user_accounts updater ON updater.id = d.updated_by
+            LEFT JOIN user_accounts owner ON owner.id = d.current_owner_user_id
+            WHERE d.id = ?
+            LIMIT 1
+        ");
+        $documentDetailsStmt->execute([$documentId]);
+        $document = array_merge($document, $documentDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: []);
+
+        $attachmentsStmt = $this->pdo->prepare("
+            SELECT id, file_name, stored_path, mime_type, file_size,
+                   phase, attachment_type, created_at
+            FROM document_attachments
+            WHERE document_id = ?
+              AND COALESCE(attachment_type, '') NOT IN ('OPINION_FILE', 'COMPLIANCE_FILE')
+            ORDER BY created_at ASC, id ASC
+        ");
+        $attachmentsStmt->execute([$documentId]);
+        $attachments = $attachmentsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $authorsStmt = $this->pdo->prepare("
+            SELECT da.author_role,
+                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
+                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
+            FROM document_authors da
+            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
+            WHERE da.document_id = ?
+            ORDER BY da.author_role ASC, da.sort_order ASC, da.id ASC
+        ");
+        $authorsStmt->execute([$documentId]);
+        $authors = $authorsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $committeesStmt = $this->pdo->prepare("
+            SELECT dc.committee_id, c.name AS committee_name,
+                   c.description AS committee_description
+            FROM document_committees dc
+            LEFT JOIN committees c ON c.id = dc.committee_id
+            WHERE dc.document_id = ?
+            ORDER BY c.name ASC
+        ");
+        $committeesStmt->execute([$documentId]);
+        $committees = $committeesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $routesStmt = $this->pdo->prepare("
+            SELECT dr.id, dr.from_phase, dr.to_phase, dr.remarks,
+                   dr.created_at AS routed_at,
+                   routed_by.username AS routed_by_username,
+                   routed_to_role.name AS routed_to_role_name,
+                   ro.name AS routing_option_name
+            FROM document_routes dr
+            LEFT JOIN user_accounts routed_by ON routed_by.id = dr.routed_by
+            LEFT JOIN roles routed_to_role ON routed_to_role.id = dr.routed_to_role_id
+            LEFT JOIN routing_options ro ON ro.id = dr.routing_option_id
+            WHERE dr.document_id = ?
+            ORDER BY dr.created_at ASC, dr.id ASC
+        ");
+        $routesStmt->execute([$documentId]);
+        $routes = $routesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $checklistStmt = $this->pdo->prepare("
+            SELECT dci.id, dci.is_completed, dci.completed_at,
+                   c.name AS checklist_name,
+                   c.description AS checklist_description,
+                   completed_by.username AS completed_by_username
+            FROM document_checklist_items dci
+            INNER JOIN checklists c ON c.id = dci.checklist_id
+            LEFT JOIN user_accounts completed_by ON completed_by.id = dci.completed_by
+            WHERE dci.document_id = ?
+            ORDER BY c.name ASC
+        ");
+        $checklistStmt->execute([$documentId]);
+        $checklistItems = $checklistStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $documentEvents = $this->docService->getDocumentEvents($documentId);
+        $resubmissionReference = $this->docService->getResubmissionReference($documentId);
+        $relatedResubmissions = $this->docService->getRelatedResubmissions($documentId);
+        $assignments = $this->loadAssignmentHistory($documentId);
+        $showAssignmentDetails = true;
+        $resubmissionDetailRoute = 'committee/referred/document';
+
+        $plenaryDetailsStmt = $this->pdo->prepare("
+            SELECT proposed_number, legislative_term_name, target_first_reading_date, session_type,
+                   additional_details, authors_all, co_authors_all
+            FROM plenary_document_details
+            WHERE document_id = ?
+            LIMIT 1
+        ");
+        $plenaryDetailsStmt->execute([$documentId]);
+        $plenaryDetails = $plenaryDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $plenaryAuthorsStmt = $this->pdo->prepare("
+            SELECT da.author_role,
+                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
+                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
+            FROM document_authors da
+            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
+            WHERE da.document_id = ?
+            ORDER BY da.author_role ASC, da.sort_order ASC, da.id ASC
+        ");
+        $plenaryAuthorsStmt->execute([$documentId]);
+        $plenaryAuthors = $plenaryAuthorsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $plenaryFirstReadingStmt = $this->pdo->prepare("
+            SELECT action AS decision, reading_date, remarks, performed_at, 'Legislative' AS reading_type
+            FROM plenary_readings
+            WHERE document_id = ? AND reading_number = 1
+            UNION ALL
+            SELECT decision, reading_date, remarks, performed_at, 'Communication' AS reading_type
+            FROM plenary_comm_first_reading
+            WHERE document_id = ?
+            UNION ALL
+            SELECT decision, reading_date, remarks, performed_at, 'Petitions / Cases' AS reading_type
+            FROM plenary_cases_first_reading
+            WHERE document_id = ?
+            ORDER BY reading_date DESC, performed_at DESC
+            LIMIT 1
+        ");
+        $plenaryFirstReadingStmt->execute([$documentId, $documentId, $documentId]);
+        $plenaryFirstReading = $plenaryFirstReadingStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
         $pageTitle = 'Endorse to Opinion Offices';
         require __DIR__ . '/../../../resources/views/committee/referred/endorse.php';
     }
@@ -504,6 +745,10 @@ class CommitteeReferredController
         $cycleId    = (int) ($_POST['cycle_id']    ?? 0);
         $remarks    = trim($_POST['remarks']        ?? '');
         $officeIds  = array_filter(array_map('intval', (array) ($_POST['office_ids'] ?? [])));
+        $customNames = array_values(array_filter(array_map(
+            static fn ($name): string => trim((string) $name),
+            (array) ($_POST['other_office_names'] ?? [])
+        )));
 
         if ($documentId <= 0 || $cycleId <= 0) {
             flash_set('error', 'Invalid request.');
@@ -515,10 +760,21 @@ class CommitteeReferredController
         if (empty($officeIds)) {
             $errors[] = 'Please select at least one opinion office.';
         }
+
+        $othersOfficeStmt = $this->pdo->prepare("
+            SELECT id FROM opinion_offices
+            WHERE LOWER(name) = 'others' AND is_active = 1 AND is_deleted = 0
+            LIMIT 1
+        ");
+        $othersOfficeStmt->execute();
+        $othersOfficeId = (int) ($othersOfficeStmt->fetchColumn() ?: 0);
+        if ($othersOfficeId > 0 && in_array($othersOfficeId, $officeIds, true) && empty($customNames)) {
+            $errors[] = 'Please enter at least one other opinion office name.';
+        }
         if (!empty($errors)) {
             flash_set('errors', $errors);
             flash_set('error', 'Please correct the errors below.');
-            old_set(['remarks' => $remarks]);
+            old_set(['remarks' => $remarks, 'office_ids' => $officeIds, 'other_office_names' => $customNames]);
             redirect('committee/referred/endorse?id=' . $documentId);
         }
 
@@ -554,14 +810,36 @@ class CommitteeReferredController
             $this->pdo->beginTransaction();
 
             // 1. Insert one endorsement row per office (endorsement_number = 1)
-            $insEndorse = $this->pdo->prepare("
+            $insNormal = $this->pdo->prepare("
                 INSERT INTO committee_cycle_endorsements
                     (cycle_id, opinion_office_id, endorsement_number,
                      opinion_status_id, requested_at, remarks)
                 VALUES (?, ?, 1, NULL, NOW(), ?)
             ");
+            $insCustom = $this->pdo->prepare("
+                INSERT INTO committee_cycle_endorsements
+                    (cycle_id, opinion_office_id, custom_office_name, endorsement_number,
+                     opinion_status_id, requested_at, remarks)
+                VALUES (?, ?, ?, 1, NULL, NOW(), ?)
+            ");
             foreach ($validOfficeIds as $officeId) {
-                $insEndorse->execute([$cycleId, $officeId, $remarks !== '' ? $remarks : null]);
+                if ($othersOfficeId > 0 && $officeId === $othersOfficeId) {
+                    foreach ($customNames as $customName) {
+                        $customName = mb_substr(trim($customName), 0, 255);
+                        if ($customName === '') {
+                            continue;
+                        }
+                        $insCustom->execute([
+                            $cycleId,
+                            $officeId,
+                            $customName,
+                            $remarks !== '' ? $remarks : null,
+                        ]);
+                    }
+                    continue;
+                }
+
+                $insNormal->execute([$cycleId, $officeId, $remarks !== '' ? $remarks : null]);
             }
 
             // 2. Update document status to "Opinion Requested"
@@ -588,6 +866,7 @@ class CommitteeReferredController
                 json_encode([
                     'cycle_id'             => $cycleId,
                     'opinion_office_ids'   => $validOfficeIds,
+                    'custom_office_names'  => $customNames,
                     'endorsement_number'   => 1,
                     'remarks'              => $remarks,
                     'endorsed_by'          => $userId,
@@ -657,6 +936,154 @@ class CommitteeReferredController
         $endorsement = $this->requireEndorsement($endorsementId);
         $cycle       = $this->requireCycle($endorsement['cycle_id']);
         $document    = $this->requireDocument($cycle['document_id']);
+
+        // Load complete document context so submission decisions include the shared document details.
+        $documentDetailsStmt = $this->pdo->prepare("
+            SELECT d.*,
+                   dt.name AS document_type_name,
+                   dt.badge_color AS document_type_badge_color,
+                   ds.name AS status,
+                   ds.badge_color AS status_badge_color,
+                   st.name AS source_type,
+                   eo.name AS external_office_name,
+                   eo.abbreviation AS external_office_abbr,
+                   h.name AS hospital_name,
+                   m.name AS municipality_name,
+                   m.type AS municipality_type,
+                   cc.name AS communication_category_name,
+                   creator.username AS created_by_username,
+                   updater.username AS updated_by_username,
+                   owner.username AS current_owner_username
+            FROM documents d
+            LEFT JOIN document_types dt ON dt.id = d.document_type_id
+            LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+            LEFT JOIN source_types st ON st.id = d.source_type_id
+            LEFT JOIN provincial_government_offices eo ON eo.id = d.external_office_id
+            LEFT JOIN hospitals h ON h.id = d.hospital_id
+            LEFT JOIN municities m ON m.id = d.municipality_id
+            LEFT JOIN communication_categories cc ON cc.id = d.communication_category_id
+            LEFT JOIN user_accounts creator ON creator.id = d.created_by
+            LEFT JOIN user_accounts updater ON updater.id = d.updated_by
+            LEFT JOIN user_accounts owner ON owner.id = d.current_owner_user_id
+            WHERE d.id = ? LIMIT 1
+        ");
+        $documentDetailsStmt->execute([$document['id']]);
+        $document = array_merge($document, $documentDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: []);
+
+        $attachmentsStmt = $this->pdo->prepare("
+            SELECT id, file_name, stored_path, mime_type, file_size,
+                   phase, attachment_type, created_at
+            FROM document_attachments
+            WHERE document_id = ?
+              AND COALESCE(attachment_type, '') NOT IN ('OPINION_FILE', 'COMPLIANCE_FILE')
+            ORDER BY created_at ASC, id ASC
+        ");
+        $attachmentsStmt->execute([$document['id']]);
+        $attachments = $attachmentsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $authorsStmt = $this->pdo->prepare("
+            SELECT da.author_role,
+                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
+                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
+            FROM document_authors da
+            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
+            WHERE da.document_id = ?
+            ORDER BY da.author_role ASC, da.sort_order ASC, da.id ASC
+        ");
+        $authorsStmt->execute([$document['id']]);
+        $authors = $authorsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $committeesStmt = $this->pdo->prepare("
+            SELECT dc.committee_id, c.name AS committee_name,
+                   c.description AS committee_description
+            FROM document_committees dc
+            LEFT JOIN committees c ON c.id = dc.committee_id
+            WHERE dc.document_id = ? ORDER BY c.name ASC
+        ");
+        $committeesStmt->execute([$document['id']]);
+        $committees = $committeesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $routesStmt = $this->pdo->prepare("
+            SELECT dr.id, dr.from_phase, dr.to_phase, dr.remarks,
+                   dr.created_at AS routed_at,
+                   routed_by.username AS routed_by_username,
+                   routed_to_role.name AS routed_to_role_name,
+                   ro.name AS routing_option_name
+            FROM document_routes dr
+            LEFT JOIN user_accounts routed_by ON routed_by.id = dr.routed_by
+            LEFT JOIN roles routed_to_role ON routed_to_role.id = dr.routed_to_role_id
+            LEFT JOIN routing_options ro ON ro.id = dr.routing_option_id
+            WHERE dr.document_id = ? ORDER BY dr.created_at ASC, dr.id ASC
+        ");
+        $routesStmt->execute([$document['id']]);
+        $routes = $routesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $checklistStmt = $this->pdo->prepare("
+            SELECT dci.id, dci.is_completed, dci.completed_at,
+                   c.name AS checklist_name,
+                   c.description AS checklist_description,
+                   completed_by.username AS completed_by_username
+            FROM document_checklist_items dci
+            INNER JOIN checklists c ON c.id = dci.checklist_id
+            LEFT JOIN user_accounts completed_by ON completed_by.id = dci.completed_by
+            WHERE dci.document_id = ? ORDER BY c.name ASC
+        ");
+        $checklistStmt->execute([$document['id']]);
+        $checklistItems = $checklistStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $assignments = $this->loadAssignmentHistory((int) $document['id']);
+        $showAssignmentDetails = true;
+        $documentEvents = $this->docService->getDocumentEvents((int) $document['id']);
+        $resubmissionReference = $this->docService->getResubmissionReference((int) $document['id']);
+        $relatedResubmissions = $this->docService->getRelatedResubmissions((int) $document['id']);
+        $resubmissionDetailRoute = 'committee/referred/document';
+        $showMfrRelationship = false;
+        $renderAsPartial = true;
+
+        $plenaryDetailsStmt = $this->pdo->prepare("
+            SELECT proposed_number, legislative_term_name, target_first_reading_date, session_type,
+                   additional_details, authors_all, co_authors_all
+            FROM plenary_document_details WHERE document_id = ? LIMIT 1
+        ");
+        $plenaryDetailsStmt->execute([$document['id']]);
+        $plenaryDetails = $plenaryDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $plenaryAuthorsStmt = $this->pdo->prepare("
+            SELECT da.author_role,
+                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
+                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
+            FROM document_authors da
+            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
+            WHERE da.document_id = ?
+            ORDER BY da.author_role ASC, da.sort_order ASC, da.id ASC
+        ");
+        $plenaryAuthorsStmt->execute([$document['id']]);
+        $plenaryAuthors = $plenaryAuthorsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $plenaryFirstReadingStmt = $this->pdo->prepare("
+            SELECT action AS decision, reading_date, remarks, performed_at, 'Legislative' AS reading_type
+            FROM plenary_readings WHERE document_id = ? AND reading_number = 1
+            UNION ALL
+            SELECT decision, reading_date, remarks, performed_at, 'Communication' AS reading_type
+            FROM plenary_comm_first_reading WHERE document_id = ?
+            UNION ALL
+            SELECT decision, reading_date, remarks, performed_at, 'Petitions / Cases' AS reading_type
+            FROM plenary_cases_first_reading WHERE document_id = ?
+            ORDER BY reading_date DESC, performed_at DESC LIMIT 1
+        ");
+        $plenaryFirstReadingStmt->execute([$document['id'], $document['id'], $document['id']]);
+        $plenaryFirstReading = $plenaryFirstReadingStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        // Load other document attachments even before a submission exists.
+        $otherFilesStmt = $this->pdo->prepare("
+            SELECT id, file_name, stored_path, file_size, attachment_type
+            FROM document_attachments
+            WHERE document_id = ?
+              AND COALESCE(attachment_type, '') NOT IN ('OPINION_FILE', 'COMPLIANCE_FILE')
+            ORDER BY id
+        ");
+        $otherFilesStmt->execute([$document['id']]);
+        $otherAttachments = $otherFilesStmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Load the latest submission so the recorded remarks and files remain visible.
         $submStmt = $this->pdo->prepare("
@@ -743,161 +1170,13 @@ class CommitteeReferredController
         $officeRow->execute([$endorsement['opinion_office_id']]);
         $office = $officeRow->fetch();
 
+        $officeHistoryEndorsements = $this->latestCycleEndorsementsWithOffice((int) $cycle['id']);
+        $officeHistoryEndorsements = $this->loadOpinionIssueFiles($officeHistoryEndorsements, (int) $document['id']);
+        $officeHistoryProgress = $this->summarizeOpinionProgress($officeHistoryEndorsements);
+        $issueHistory = $officeHistoryProgress['offices'][$endorsement['opinion_office_id']]['issue_history'] ?? [];
+
         $pageTitle = 'Submit Opinion';
         require __DIR__ . '/../../../resources/views/committee/referred/opinion.php';
-    }
-
-    /** Show issue history, remarks, and submitted files for one opinion office. */
-    public function opinionDetailsShow(): void
-    {
-        $userId = auth_id();
-        if ($userId === null) {
-            flash_set('error', 'You must be logged in.');
-            redirect('login');
-        }
-
-        $documentId = (int) ($_GET['id'] ?? 0);
-        $officeId = (int) ($_GET['office_id'] ?? 0);
-        if ($documentId <= 0 || $officeId <= 0) {
-            flash_set('error', 'Invalid document or opinion office.');
-            redirect('committee/referred?tab=for_opinion');
-        }
-
-        [$document, $cycle] = $this->requireReferredDocument($documentId);
-        $documentDetailsStmt = $this->pdo->prepare("
-            SELECT d.*,
-                   dt.name AS document_type_name,
-                   dt.badge_color AS document_type_badge_color,
-                   ds.name AS status,
-                   ds.badge_color AS status_badge_color,
-                   st.name AS source_type,
-                   eo.name AS external_office_name,
-                   eo.abbreviation AS external_office_abbr,
-                   h.name AS hospital_name,
-                   m.name AS municipality_name,
-                   m.type AS municipality_type,
-                   cc.name AS communication_category_name,
-                   creator.username AS created_by_username,
-                   updater.username AS updated_by_username,
-                   owner.username AS current_owner_username
-            FROM documents d
-            LEFT JOIN document_types dt ON dt.id = d.document_type_id
-            LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
-            LEFT JOIN source_types st ON st.id = d.source_type_id
-            LEFT JOIN provincial_government_offices eo ON eo.id = d.external_office_id
-            LEFT JOIN hospitals h ON h.id = d.hospital_id
-            LEFT JOIN municities m ON m.id = d.municipality_id
-            LEFT JOIN communication_categories cc ON cc.id = d.communication_category_id
-            LEFT JOIN user_accounts creator ON creator.id = d.created_by
-            LEFT JOIN user_accounts updater ON updater.id = d.updated_by
-            LEFT JOIN user_accounts owner ON owner.id = d.current_owner_user_id
-            WHERE d.id = ?
-            LIMIT 1
-        ");
-        $documentDetailsStmt->execute([$documentId]);
-        $document = array_merge($document, $documentDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: []);
-
-        $plenaryDetailsStmt = $this->pdo->prepare("
-            SELECT proposed_number, legislative_term_name, target_first_reading_date, session_type,
-                   additional_details, authors_all, co_authors_all
-            FROM plenary_document_details
-            WHERE document_id = ?
-            LIMIT 1
-        ");
-        $plenaryDetailsStmt->execute([$documentId]);
-        $plenaryDetails = $plenaryDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-
-        $plenaryAuthorsStmt = $this->pdo->prepare("
-            SELECT da.author_role,
-                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
-                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
-            FROM document_authors da
-            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
-            WHERE da.document_id = ?
-            ORDER BY da.author_role ASC, da.sort_order ASC, da.id ASC
-        ");
-        $plenaryAuthorsStmt->execute([$documentId]);
-        $plenaryAuthors = $plenaryAuthorsStmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $plenaryFirstReadingStmt = $this->pdo->prepare("
-            SELECT action AS decision, reading_date, remarks, performed_at, 'Legislative' AS reading_type
-            FROM plenary_readings
-            WHERE document_id = ? AND reading_number = 1
-            UNION ALL
-            SELECT decision, reading_date, remarks, performed_at, 'Communication' AS reading_type
-            FROM plenary_comm_first_reading
-            WHERE document_id = ?
-            UNION ALL
-            SELECT decision, reading_date, remarks, performed_at, 'Petitions / Cases' AS reading_type
-            FROM plenary_cases_first_reading
-            WHERE document_id = ?
-            ORDER BY reading_date DESC, performed_at DESC
-            LIMIT 1
-        ");
-        $plenaryFirstReadingStmt->execute([$documentId, $documentId, $documentId]);
-        $plenaryFirstReading = $plenaryFirstReadingStmt->fetch(PDO::FETCH_ASSOC) ?: null;
-
-        $documentAttachmentsStmt = $this->pdo->prepare("
-            SELECT id, file_name, stored_path, mime_type, file_size,
-                   phase, attachment_type, created_at
-            FROM document_attachments
-            WHERE document_id = ?
-              AND COALESCE(attachment_type, '') NOT IN ('OPINION_FILE', 'COMPLIANCE_FILE')
-            ORDER BY created_at ASC, id ASC
-        ");
-        $documentAttachmentsStmt->execute([$documentId]);
-        $documentAttachments = $documentAttachmentsStmt->fetchAll(PDO::FETCH_ASSOC);
-        $attachments = $documentAttachments;
-
-        $routesStmt = $this->pdo->prepare("
-            SELECT dr.id, dr.from_phase, dr.to_phase, dr.remarks,
-                   dr.created_at AS routed_at,
-                   routed_by.username AS routed_by_username,
-                   routed_to_role.name AS routed_to_role_name,
-                   ro.name AS routing_option_name
-            FROM document_routes dr
-            LEFT JOIN user_accounts routed_by ON routed_by.id = dr.routed_by
-            LEFT JOIN roles routed_to_role ON routed_to_role.id = dr.routed_to_role_id
-            LEFT JOIN routing_options ro ON ro.id = dr.routing_option_id
-            WHERE dr.document_id = ?
-            ORDER BY dr.created_at ASC, dr.id ASC
-        ");
-        $routesStmt->execute([$documentId]);
-        $routes = $routesStmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $checklistStmt = $this->pdo->prepare("
-            SELECT dci.id, dci.is_completed, dci.completed_at,
-                   c.name AS checklist_name,
-                   c.description AS checklist_description,
-                   completed_by.username AS completed_by_username
-            FROM document_checklist_items dci
-            INNER JOIN checklists c ON c.id = dci.checklist_id
-            LEFT JOIN user_accounts completed_by ON completed_by.id = dci.completed_by
-            WHERE dci.document_id = ?
-            ORDER BY c.name ASC
-        ");
-        $checklistStmt->execute([$documentId]);
-        $checklistItems = $checklistStmt->fetchAll(PDO::FETCH_ASSOC);
-        $documentEvents = $this->docService->getDocumentEvents($documentId);
-
-        $endorsements = $this->latestCycleEndorsementsWithOffice((int) $cycle['id']);
-        $endorsements = $this->loadOpinionIssueFiles($endorsements, $documentId);
-        $progress = $this->summarizeOpinionProgress($endorsements);
-        if (!isset($progress['offices'][$officeId])) {
-            flash_set('error', 'The selected opinion office is not part of this Committee cycle.');
-            redirect('committee/referred?tab=for_opinion');
-        }
-        $progress['offices'] = [$officeId => $progress['offices'][$officeId]];
-        $progress['total'] = 1;
-        $progress['cleared'] = !empty($progress['offices'][$officeId]['cleared']) ? 1 : 0;
-
-        $pageTitle = 'Opinion Office Details';
-        $pageSubtitle = $document['tracking_number'] ?? 'Document Details';
-        $detailBackUrl = BASE_URL . '/committee/referred?tab=for_opinion';
-        $detailBackLabel = 'Back to For Opinion';
-        $showMfrRelationship = false;
-        $renderAsPartial = true;
-        require __DIR__ . '/../../../resources/views/committee/referred/opinion-details.php';
     }
 
     // =========================================================================
@@ -1498,6 +1777,167 @@ class CommitteeReferredController
         // Load SP members
         $spMembers = $this->docService->getSpMembers();
 
+        // Load complete document context for the shared full-document details section.
+        $documentDetailsStmt = $this->pdo->prepare("
+            SELECT d.*,
+                   dt.name AS document_type_name,
+                   dt.badge_color AS document_type_badge_color,
+                   ds.name AS status,
+                   ds.badge_color AS status_badge_color,
+                   st.name AS source_type,
+                   eo.name AS external_office_name,
+                   eo.abbreviation AS external_office_abbr,
+                   h.name AS hospital_name,
+                   m.name AS municipality_name,
+                   m.type AS municipality_type,
+                   cc.name AS communication_category_name,
+                   creator.username AS created_by_username,
+                   updater.username AS updated_by_username,
+                   owner.username AS current_owner_username
+            FROM documents d
+            LEFT JOIN document_types dt ON dt.id = d.document_type_id
+            LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+            LEFT JOIN source_types st ON st.id = d.source_type_id
+            LEFT JOIN provincial_government_offices eo ON eo.id = d.external_office_id
+            LEFT JOIN hospitals h ON h.id = d.hospital_id
+            LEFT JOIN municities m ON m.id = d.municipality_id
+            LEFT JOIN communication_categories cc ON cc.id = d.communication_category_id
+            LEFT JOIN user_accounts creator ON creator.id = d.created_by
+            LEFT JOIN user_accounts updater ON updater.id = d.updated_by
+            LEFT JOIN user_accounts owner ON owner.id = d.current_owner_user_id
+            WHERE d.id = ? LIMIT 1
+        ");
+        $documentDetailsStmt->execute([$documentId]);
+        $document = array_merge($document, $documentDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: []);
+
+        $documentEvents = $this->docService->getDocumentEvents($documentId);
+
+        $attachmentsStmt = $this->pdo->prepare("
+            SELECT id, file_name, stored_path, mime_type, file_size,
+                   phase, attachment_type, created_at
+            FROM document_attachments
+            WHERE document_id = ?
+            ORDER BY created_at ASC, id ASC
+        ");
+        $attachmentsStmt->execute([$documentId]);
+        $attachments = $attachmentsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $authorsStmt = $this->pdo->prepare("
+            SELECT da.sp_member_id,
+                   da.author_role,
+                   CONCAT_WS(' ', NULLIF(sm.first_name, ''), NULLIF(sm.middle_name, ''),
+                                  NULLIF(sm.last_name, ''), NULLIF(sm.suffix, '')) AS full_name
+            FROM document_authors da
+            INNER JOIN sp_members sm ON sm.sp_member_id = da.sp_member_id
+            WHERE da.document_id = ?
+            ORDER BY da.author_role ASC, da.sort_order ASC, da.id ASC
+        ");
+        $authorsStmt->execute([$documentId]);
+        $authors = $authorsStmt->fetchAll(PDO::FETCH_ASSOC);
+        $preselectedChairpersonIds = array_values(array_unique(array_map(
+            'intval', array_column($authors, 'sp_member_id')
+        )));
+
+        $committeesStmt = $this->pdo->prepare("
+            SELECT dc.committee_id, c.name AS committee_name,
+                   c.description AS committee_description
+            FROM document_committees dc
+            LEFT JOIN committees c ON c.id = dc.committee_id
+            WHERE dc.document_id = ? ORDER BY c.name ASC
+        ");
+        $committeesStmt->execute([$documentId]);
+        $committees = $committeesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $routesStmt = $this->pdo->prepare("
+            SELECT dr.id, dr.from_phase, dr.to_phase, dr.remarks,
+                   dr.created_at AS routed_at,
+                   routed_by.username AS routed_by_username,
+                   routed_to_role.name AS routed_to_role_name,
+                   ro.name AS routing_option_name
+            FROM document_routes dr
+            LEFT JOIN user_accounts routed_by ON routed_by.id = dr.routed_by
+            LEFT JOIN roles routed_to_role ON routed_to_role.id = dr.routed_to_role_id
+            LEFT JOIN routing_options ro ON ro.id = dr.routing_option_id
+            WHERE dr.document_id = ? ORDER BY dr.created_at ASC, dr.id ASC
+        ");
+        $routesStmt->execute([$documentId]);
+        $routes = $routesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $checklistStmt = $this->pdo->prepare("
+            SELECT dci.id, dci.is_completed, dci.completed_at,
+                   c.name AS checklist_name,
+                   c.description AS checklist_description,
+                   completed_by.username AS completed_by_username
+            FROM document_checklist_items dci
+            INNER JOIN checklists c ON c.id = dci.checklist_id
+            LEFT JOIN user_accounts completed_by ON completed_by.id = dci.completed_by
+            WHERE dci.document_id = ? ORDER BY c.name ASC
+        ");
+        $checklistStmt->execute([$documentId]);
+        $checklistItems = $checklistStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $assignments = $this->loadAssignmentHistory($documentId);
+
+        $opinionStmt = $this->pdo->prepare("
+            SELECT cce.id AS endorsement_id,
+                   cce.cycle_id,
+                   cce.opinion_office_id,
+                   cce.endorsement_number,
+                   cce.requested_at,
+                   cce.submitted_at,
+                   cce.remarks AS endorsement_remarks,
+                   COALESCE(cce.custom_office_name, oo.name) AS office_name,
+                   oo.abbreviation AS office_abbr,
+                   os.name AS opinion_status_name,
+                   cc.cycle_number,
+                   ces.id AS submission_id,
+                   ces.opinion_type,
+                   ces.submitted_at AS submission_submitted_at,
+                   ces.remarks AS submission_remarks,
+                   submitter.username AS submitted_by_name
+            FROM committee_cycle_endorsements cce
+            INNER JOIN committee_cycles cc ON cc.id = cce.cycle_id
+            LEFT JOIN opinion_offices oo ON oo.id = cce.opinion_office_id
+            LEFT JOIN opinion_statuses os ON os.id = cce.opinion_status_id
+            LEFT JOIN committee_endorsement_submissions ces ON ces.endorsement_id = cce.id
+            LEFT JOIN user_accounts submitter ON submitter.id = ces.submitted_by
+            WHERE cc.document_id = ?
+            ORDER BY cc.cycle_number ASC, cce.endorsement_number ASC, cce.id ASC
+        ");
+        $opinionStmt->execute([$documentId]);
+        $opinionEndorsements = $this->loadOpinionIssueFiles($opinionStmt->fetchAll(PDO::FETCH_ASSOC), $documentId);
+        $opinionProgress = $this->summarizeOpinionProgress($opinionEndorsements);
+        $opinionHistory = [];
+        foreach ($opinionProgress['offices'] as $officeId => $officeProgress) {
+            $issueHistory = $officeProgress['issue_history'] ?? [];
+            $submittedRows = array_values(array_filter($opinionEndorsements, static fn(array $row): bool =>
+                (int) ($row['opinion_office_id'] ?? 0) === (int) $officeId
+                && !empty($row['submission_id'])
+            ));
+            foreach ($issueHistory as &$issue) {
+                $issueNumber = (int) ($issue['endorsement_number'] ?? 1);
+                $matchingSubmission = null;
+                foreach ($submittedRows as $submittedRow) {
+                    if ((int) ($submittedRow['endorsement_number'] ?? 1) === $issueNumber) {
+                        $matchingSubmission = $submittedRow;
+                        break;
+                    }
+                }
+                $issue['submitted_by_name'] = trim((string) ($matchingSubmission['submitted_by_name'] ?? ''));
+            }
+            unset($issue);
+
+            $opinionHistory[] = [
+                'office_name' => trim((string) ($officeProgress['office_name'] ?? 'Opinion Office')),
+                'office_abbr' => trim((string) ($officeProgress['office_abbr'] ?? '')),
+                'issue_history' => $issueHistory,
+            ];
+        }
+
+        $showAssignmentDetails = true;
+        $showMfrRelationship = false;
+        $renderAsPartial = true;
+
         $pageTitle = $isResetReschedule ? 'Reschedule Agenda' : 'Schedule Agenda';
         require __DIR__ . '/../../../resources/views/committee/referred/agenda.php';
     }
@@ -1513,14 +1953,29 @@ class CommitteeReferredController
 
         $documentId     = (int) ($_POST['document_id']    ?? 0);
         $cycleId        = (int) ($_POST['cycle_id']       ?? 0);
-        $agendaNumber   = trim($_POST['agenda_number']    ?? '');
+        $agendaSequence = trim($_POST['agenda_sequence']  ?? '');
+        $agendaNumber   = $agendaSequence !== '' && ctype_digit($agendaSequence)
+            ? sprintf('AG-%s-%04d', str_pad($agendaSequence, 3, '0', STR_PAD_LEFT), (int) date('Y'))
+            : '';
         $agendaType     = trim($_POST['agenda_type']      ?? '');
         $agendaDate     = trim($_POST['agenda_date']      ?? '');
         $agendaTime     = trim($_POST['agenda_time']      ?? '');
         $venue          = trim($_POST['venue']            ?? '');
         $remarks        = trim($_POST['remarks']          ?? '');
-        $committeeIds   = array_filter(array_map('intval', (array) ($_POST['committee_ids']   ?? [])));
-        $chairpersonIds = array_filter(array_map('intval', (array) ($_POST['chairperson_ids'] ?? [])));
+        $committeeIds   = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['committee_ids']   ?? [])))));
+        $chairpersonIds = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['chairperson_ids'] ?? [])))));
+
+        // Preserve document assignments and authors as locked selections.
+        $requiredCommitteeStmt = $this->pdo->prepare("SELECT committee_id FROM document_committees WHERE document_id = ?");
+        $requiredCommitteeStmt->execute([$documentId]);
+        $requiredCommitteeIds = array_map('intval', array_column($requiredCommitteeStmt->fetchAll(PDO::FETCH_ASSOC), 'committee_id'));
+
+        $requiredChairpersonStmt = $this->pdo->prepare("SELECT sp_member_id FROM document_authors WHERE document_id = ?");
+        $requiredChairpersonStmt->execute([$documentId]);
+        $requiredChairpersonIds = array_map('intval', array_column($requiredChairpersonStmt->fetchAll(PDO::FETCH_ASSOC), 'sp_member_id'));
+
+        $committeeIds = array_values(array_unique(array_merge($requiredCommitteeIds, $committeeIds)));
+        $chairpersonIds = array_values(array_unique(array_merge($requiredChairpersonIds, $chairpersonIds)));
 
         if ($documentId <= 0 || $cycleId <= 0) {
             flash_set('error', 'Invalid request.');
@@ -1529,6 +1984,11 @@ class CommitteeReferredController
 
         // ── Server-side validation ────────────────────────────────────────────
         $errors = [];
+        if ($agendaSequence === '') {
+            $errors[] = 'Agenda number is required.';
+        } elseif (!preg_match('/^[0-9]{1,10}$/', $agendaSequence)) {
+            $errors[] = 'Agenda number sequence must contain digits only.';
+        }
         if ($agendaDate === '') {
             $errors[] = 'Agenda date is required.';
         } elseif (!$this->isValidDate($agendaDate)) {
@@ -1548,6 +2008,7 @@ class CommitteeReferredController
             flash_set('errors', $errors);
             flash_set('error', 'Please correct the errors below.');
             old_set([
+                'agenda_sequence' => $agendaSequence,
                 'agenda_number'   => $agendaNumber,
                 'agenda_type'     => $agendaType,
                 'agenda_date'     => $agendaDate,
@@ -1795,17 +2256,16 @@ class CommitteeReferredController
             SELECT
                 d.id                          AS document_id,
                 d.tracking_number,
+                pdd.proposed_number,
                 d.subject_matter,
                 dt.name                       AS document_type_name,
                 dt.badge_color                AS document_type_badge_color,
                 ds.name                       AS status,
                 ds.badge_color                AS status_badge_color,
                 de.created_at                 AS endorsed_at,
-                de.remarks                    AS endorsement_remarks,
                 cc.id                         AS cycle_id,
                 cc.cycle_number,
                 cc.completed_at               AS cycle_completed_at,
-                COALESCE(NULLIF(TRIM(dr.remarks), ''), NULLIF(TRIM(d.remarks), '')) AS sender_remarks,
                 COALESCE(
                     NULLIF(TRIM(CONCAT(COALESCE(rbi.first_name,''),' ',COALESCE(rbi.last_name,''))), ''),
                     rb.username, '—'
@@ -1828,12 +2288,8 @@ class CommitteeReferredController
             LEFT JOIN committee_opinion_resolutions cor ON cor.cycle_id = cc.id
             LEFT JOIN document_types    dt  ON dt.id  = d.document_type_id
             LEFT JOIN document_statuses ds  ON ds.id  = d.current_status_id
-            LEFT JOIN document_routes   dr  ON dr.id  = (
-                SELECT dr2.id FROM document_routes dr2
-                WHERE dr2.document_id = d.id AND dr2.from_phase = 'ADMIN' AND dr2.to_phase = 'COMMITTEE'
-                ORDER BY dr2.created_at DESC, dr2.id DESC LIMIT 1
-            )
-            LEFT JOIN user_accounts rb  ON rb.id  = dr.routed_by
+            LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
+            LEFT JOIN user_accounts rb  ON rb.id  = de.performed_by
             LEFT JOIN user_info     rbi ON rbi.user_account_id = rb.id
             WHERE cce.id IS NULL AND cor.id IS NULL
             {$filterWhere}
@@ -1874,6 +2330,7 @@ class CommitteeReferredController
             SELECT
                 d.id                  AS document_id,
                 d.tracking_number,
+                pdd.proposed_number,
                 d.subject_matter,
                 dt.name               AS document_type_name,
                 dt.badge_color        AS document_type_badge_color,
@@ -1898,9 +2355,10 @@ class CommitteeReferredController
             LEFT JOIN committee_opinion_resolutions cor ON cor.cycle_id = cc.id
             LEFT JOIN document_types    dt ON dt.id = d.document_type_id
             LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+            LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
             WHERE cor.id IS NULL
             {$filterWhere}
-            GROUP BY d.id, d.tracking_number, d.subject_matter,
+            GROUP BY d.id, d.tracking_number, pdd.proposed_number, d.subject_matter,
                      dt.name, dt.badge_color, ds.name, ds.badge_color,
                      cc.id, cc.cycle_number
             ORDER BY d.id DESC
@@ -1947,6 +2405,7 @@ class CommitteeReferredController
             SELECT
                 d.id            AS document_id,
                 d.tracking_number,
+                pdd.proposed_number,
                 d.subject_matter,
                 dt.name         AS document_type_name,
                 dt.badge_color  AS document_type_badge_color,
@@ -1968,6 +2427,7 @@ class CommitteeReferredController
             LEFT JOIN agendas ag ON ag.cycle_id = cc.id
             LEFT JOIN document_types    dt ON dt.id = d.document_type_id
             LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+            LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
             WHERE ag.id IS NULL
             {$filterWhere}
             ORDER BY cor.resolved_at DESC, d.id DESC
@@ -2005,6 +2465,7 @@ class CommitteeReferredController
             SELECT
                 d.id            AS document_id,
                 d.tracking_number,
+                pdd.proposed_number,
                 d.subject_matter,
                 dt.name         AS document_type_name,
                 dt.badge_color  AS document_type_badge_color,
@@ -2029,6 +2490,7 @@ class CommitteeReferredController
                 ON cor.cycle_id = cc.id AND cor.resolution = 'WITHDRAW_DOCUMENT'
             LEFT JOIN document_types    dt  ON dt.id = d.document_type_id
             LEFT JOIN document_statuses ds  ON ds.id = d.current_status_id
+            LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
             LEFT JOIN user_accounts     ua  ON ua.id = cor.resolved_by
             LEFT JOIN user_info         ui  ON ui.user_account_id = ua.id
             WHERE 1=1 {$filterWhere}
@@ -2096,6 +2558,33 @@ class CommitteeReferredController
     // =========================================================================
     // Private — data loaders / guards
     // =========================================================================
+
+    /** Load assignment history for the shared document detail views. */
+    private function loadAssignmentHistory(int $documentId): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT da.*,
+                   r.name AS role_name,
+                   ua.username AS assigned_to_username,
+                   ab.username AS assigned_by_username,
+                   accepted_user.username AS accepted_by_username,
+                   CONCAT(
+                       COALESCE(accepted_info.first_name, ''),
+                       ' ',
+                       COALESCE(accepted_info.last_name, '')
+                   ) AS accepted_by_name
+            FROM document_assignments da
+            LEFT JOIN roles r ON da.assigned_to_role_id = r.id
+            LEFT JOIN user_accounts ua ON da.assigned_to_user_id = ua.id
+            LEFT JOIN user_accounts ab ON da.assigned_by = ab.id
+            LEFT JOIN user_accounts accepted_user ON da.accepted_by = accepted_user.id
+            LEFT JOIN user_info accepted_info ON accepted_user.id = accepted_info.user_account_id
+            WHERE da.document_id = ?
+            ORDER BY da.created_at ASC, da.id ASC
+        ");
+        $stmt->execute([$documentId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     /** Load document or redirect with error. */
     private function requireDocument(int $documentId): array
@@ -2201,7 +2690,7 @@ class CommitteeReferredController
     private function requireEndorsement(int $endorsementId): array
     {
         $stmt = $this->pdo->prepare("
-            SELECT cce.*, oo.name AS office_name, oo.abbreviation AS office_abbr,
+            SELECT cce.*, COALESCE(cce.custom_office_name, oo.name) AS office_name, oo.abbreviation AS office_abbr,
                    os.name AS opinion_status_name
             FROM committee_cycle_endorsements cce
             LEFT JOIN opinion_offices oo ON oo.id = cce.opinion_office_id
@@ -2329,7 +2818,7 @@ class CommitteeReferredController
                 cce.requested_at,
                 cce.submitted_at,
                 cce.remarks         AS endorsement_remarks,
-                oo.name             AS office_name,
+                COALESCE(cce.custom_office_name, oo.name) AS office_name,
                 oo.abbreviation     AS office_abbr,
                 os.name             AS opinion_status_name,
                 ces.id              AS submission_id,

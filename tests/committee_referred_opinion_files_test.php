@@ -1818,7 +1818,6 @@ try {
     // ── The views must expose those same rules ────────────────────────────
     $indexView   = (string) file_get_contents($root . '/resources/views/committee/referred/index.php');
     $opinionView = (string) file_get_contents($root . '/resources/views/committee/referred/opinion.php');
-    $opinionDetailsView = (string) file_get_contents($root . '/resources/views/committee/referred/opinion-details.php');
     $referredDocumentView = (string) file_get_contents($root . '/resources/views/committee/referred/document-show.php');
     $routedDocumentView = (string) file_get_contents($root . '/resources/views/receiving/routed-documents/show.php');
     $attachmentPreviewScript = (string) file_get_contents($root . '/public/assets/js/document-attachment-preview.js');
@@ -1845,27 +1844,16 @@ try {
             && strpos($indexView, 'committee/referred/opinion?endorsement_id=') !== false
     );
     assert_test(
-        'UI: For Opinion provides a separate View page for the office issue history',
-        strpos($indexView, 'committee/referred/opinion-details?id=') !== false
-            && strpos($indexView, 'office_id=<?= $officeId ?>') !== false
-            && strpos($indexView, 'View') !== false
-            && strpos($indexView, '<details') === false
-            && strpos($routes, "'committee/referred/opinion-details'") !== false
-            && strpos($routes, "'action'     => 'opinionDetailsShow'") !== false
+        'UI: submission and viewing use one merged opinion page',
+        strpos($indexView, 'committee/referred/opinion?endorsement_id=') !== false
+            && strpos($indexView, 'committee/referred/opinion-details') === false
+            && strpos($routes, "'committee/referred/opinion-details'") === false
+            && strpos($opinionView, 'require __DIR__ . \'/document-show.php\'') !== false
+            && strpos($opinionView, '$renderAsPartial = true') !== false
     );
     assert_test(
-        'UI: the separate issue history page displays outcomes, remarks, and both file types',
-        strpos($opinionDetailsView, 'Opinion Office Details') !== false
-            && strpos($opinionDetailsView, 'Opinion files') !== false
-            && strpos($opinionDetailsView, 'Compliance files') !== false
-            && strpos($opinionDetailsView, 'submission_remarks') !== false
-            && strpos($opinionDetailsView, 'endorsement_remarks') !== false
-    );
-    assert_test(
-        'UI: Opinion Office Details embeds the full shared document view with Plenary details and attachments',
-        strpos($opinionDetailsView, 'require __DIR__ . \'/document-show.php\'') !== false
-            && strpos($opinionDetailsView, '$renderAsPartial = true') !== false
-            && strpos($referredDocumentView, 'receiving/routed-documents/show.php') !== false
+        'UI: merged opinion page embeds the full shared document view',
+        strpos($referredDocumentView, 'receiving/routed-documents/show.php') !== false
             && strpos($routedDocumentView, 'Date & Time Received') !== false
             && strpos($routedDocumentView, 'Source Information') !== false
             && strpos($routedDocumentView, 'Proposed Number') !== false
@@ -1875,16 +1863,17 @@ try {
             && strpos($routedDocumentView, 'Metadata') !== false
     );
     assert_test(
-        'UI: office issue details are filtered to the selected office',
-        strpos($referredController, "\$_GET['office_id']") !== false
-            && strpos($referredController, "isset(\$progress['offices'][\$officeId])") !== false
-            && strpos($referredController, "\$progress['offices'] = [\$officeId => \$progress['offices'][\$officeId]]") !== false
+        'UI: merged opinion page has document details and the submission form',
+        strpos($opinionView, 'Opinion Office') !== false
+            && strpos($opinionView, 'Opinion Type') !== false
+            && strpos($opinionView, 'Opinion Documents') !== false
+            && strpos($opinionView, 'document-show.php') !== false
     );
     assert_test(
         'UI: issue files use the shared attachment preview modal',
-        strpos($opinionDetailsView, 'data-attachment-preview') !== false
-            && strpos($opinionDetailsView, 'data-preview-url') !== false
-            && strpos($opinionDetailsView, 'data-preview-name') !== false
+        strpos($opinionView, 'data-attachment-preview') !== false
+            && strpos($opinionView, 'data-preview-url') !== false
+            && strpos($opinionView, 'data-preview-name') !== false
             && strpos($attachmentPreviewScript, "extension === 'docx'") !== false
             && strpos($attachmentPreviewScript, "extension === 'pdf'") !== false
     );

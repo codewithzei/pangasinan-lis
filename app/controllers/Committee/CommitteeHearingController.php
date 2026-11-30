@@ -92,6 +92,20 @@ class CommitteeHearingController
 
         $tab     = $_GET['tab']    ?? 'all';
         $search  = trim($_GET['search'] ?? '');
+        $documentTypes = $this->pdo->query("
+            SELECT id, name
+            FROM document_types
+            WHERE is_active = 1 AND is_deleted = 0
+            ORDER BY sort_order ASC, name ASC
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        $documentTypeId = isset($_GET['document_type_id'])
+            && is_scalar($_GET['document_type_id'])
+            && ctype_digit((string) $_GET['document_type_id'])
+            ? (int) $_GET['document_type_id']
+            : 0;
+        if ($documentTypeId > 0 && !in_array($documentTypeId, array_column($documentTypes, 'id'), false)) {
+            $documentTypeId = 0;
+        }
         $page    = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 20;
         $offset  = ($page - 1) * $perPage;
@@ -119,7 +133,7 @@ class CommitteeHearingController
         );
 
         // ── Search clause ─────────────────────────────────────────────────────
-        [$searchWhere, $searchParams] = $this->buildSearchClause($search);
+        [$searchWhere, $searchParams] = $this->buildSearchClause($search, $documentTypeId);
 
         // ── Main query ────────────────────────────────────────────────────────
         [$documents, $total] = $this->queryTab(
@@ -135,6 +149,28 @@ class CommitteeHearingController
             $perPage,
             $offset
         );
+
+        if ($documents !== []) {
+            $documentIds = array_values(array_unique(array_map(
+                static fn (array $document): int => (int) $document['document_id'],
+                $documents
+            )));
+            $placeholders = implode(',', array_fill(0, count($documentIds), '?'));
+            $proposedNumberStmt = $this->pdo->prepare("
+                SELECT document_id, proposed_number
+                FROM plenary_document_details
+                WHERE document_id IN ({$placeholders})
+            ");
+            $proposedNumberStmt->execute($documentIds);
+            $proposedNumbers = [];
+            foreach ($proposedNumberStmt->fetchAll(PDO::FETCH_ASSOC) as $detail) {
+                $proposedNumbers[(int) $detail['document_id']] = $detail['proposed_number'];
+            }
+            foreach ($documents as &$document) {
+                $document['proposed_number'] = $proposedNumbers[(int) $document['document_id']] ?? null;
+            }
+            unset($document);
+        }
 
         $totalPages = max(1, (int) ceil($total / $perPage));
 
@@ -1067,15 +1103,24 @@ class CommitteeHearingController
      *
      * @return array{0: string, 1: array}
      */
-    private function buildSearchClause(string $search): array
+    private function buildSearchClause(string $search, int $documentTypeId): array
     {
-        if ($search === '') {
-            return ['', []];
+        $conditions = [];
+        $params = [];
+
+        if ($search !== '') {
+            $conditions[] = '(d.tracking_number LIKE ? OR d.subject_matter LIKE ?)';
+            $params[] = "%{$search}%";
+            $params[] = "%{$search}%";
         }
-        return [
-            ' AND (d.tracking_number LIKE ? OR d.subject_matter LIKE ?)',
-            ["%{$search}%", "%{$search}%"],
-        ];
+        if ($documentTypeId > 0) {
+            $conditions[] = 'd.document_type_id = ?';
+            $params[] = $documentTypeId;
+        }
+
+        return $conditions === []
+            ? ['', []]
+            : [' AND ' . implode(' AND ', $conditions), $params];
     }
 
     /**

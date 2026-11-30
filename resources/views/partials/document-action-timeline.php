@@ -10,10 +10,11 @@ $documentEventPhaseLabel = static fn(?string $phase): string => match ($phase) {
     'FILED' => 'Filed',
     default => $phase ?: '—',
 };
+$documentActionTimelineTitle = $documentActionTimelineTitle ?? 'Routing History / Action History';
 ?>
 
 <section class="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">
-    <h2 class="mb-4 text-base font-semibold text-gray-900">Action History</h2>
+    <h2 class="mb-4 text-base font-semibold text-gray-900"><?= htmlspecialchars($documentActionTimelineTitle) ?></h2>
     <?php if (empty($documentEvents)): ?>
         <p class="text-sm italic text-gray-400">No action history recorded.</p>
     <?php else: ?>

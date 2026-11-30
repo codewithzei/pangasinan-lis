@@ -77,28 +77,32 @@ class CommitteeReportsController
 
         $reportProgressJoin = "
             LEFT JOIN (
-                SELECT item_rows.committee_report_id,
+                SELECT document_rows.committee_report_id,
                        COUNT(*) AS item_count,
-                       SUM(item_rows.is_returned) AS returned_count,
-                       SUM(item_rows.item_type = 'ATTACHMENT') + (
+                       SUM(document_rows.is_returned) AS returned_count,
+                       (
+                           SELECT COUNT(*)
+                           FROM document_attachments da
+                           INNER JOIN committee_report_documents crd_attachment
+                               ON crd_attachment.document_id = da.document_id
+                           WHERE crd_attachment.committee_report_id = document_rows.committee_report_id
+                       ) + (
                            SELECT COUNT(*)
                            FROM committee_report_attachments cra
-                           WHERE cra.committee_report_id = item_rows.committee_report_id
+                           WHERE cra.committee_report_id = document_rows.committee_report_id
                        ) AS attachment_count,
                        CASE
-                           WHEN SUM(item_rows.is_returned) = COUNT(*) THEN 'Returned to Plenary'
-                           WHEN SUM(item_rows.is_returned) > 0 THEN 'Partially Returned'
+                           WHEN SUM(document_rows.is_returned) = COUNT(*) THEN 'Returned to Plenary'
+                           WHEN SUM(document_rows.is_returned) > 0 THEN 'Partially Returned'
                            ELSE 'Committee Report Created'
                        END AS overall_status,
                        CASE
-                           WHEN SUM(item_rows.is_returned) = COUNT(*) THEN '#7C3AED'
-                           WHEN SUM(item_rows.is_returned) > 0 THEN '#D97706'
+                           WHEN SUM(document_rows.is_returned) = COUNT(*) THEN '#7C3AED'
+                           WHEN SUM(document_rows.is_returned) > 0 THEN '#D97706'
                            ELSE '#059669'
                        END AS overall_status_badge_color
                 FROM (
                     SELECT crd.committee_report_id,
-                           'DOCUMENT' AS item_type,
-                           d.id AS item_id,
                            CASE
                                WHEN ds.name = 'Returned to Plenary'
                                  OR EXISTS (
@@ -111,31 +115,8 @@ class CommitteeReportsController
                     FROM committee_report_documents crd
                     INNER JOIN documents d ON d.id = crd.document_id
                     LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
-
-                    UNION ALL
-
-                    SELECT crd.committee_report_id,
-                           'ATTACHMENT' AS item_type,
-                           da.id AS item_id,
-                                                     CASE
-                                                             WHEN ds.name = 'Returned to Plenary'
-                                                                 OR crt.id IS NOT NULL
-                                                                 OR EXISTS (
-                                                                         SELECT 1 FROM document_events de
-                                                                         WHERE de.document_id = d.id
-                                                                             AND de.event_type = 'RETURNED_TO_PLENARY'
-                                                                 ) THEN 1
-                                                             ELSE 0
-                                                     END AS is_returned
-                    FROM committee_report_documents crd
-                    INNER JOIN document_attachments da ON da.document_id = crd.document_id
-                                        INNER JOIN documents d ON d.id = crd.document_id
-                                        LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
-                    LEFT JOIN committee_report_attachment_transmittals crt
-                        ON crt.committee_report_id = crd.committee_report_id
-                       AND crt.attachment_id = da.id
-                ) item_rows
-                GROUP BY item_rows.committee_report_id
+                ) document_rows
+                GROUP BY document_rows.committee_report_id
             ) rir ON rir.committee_report_id = cr.id
         ";
 
@@ -153,6 +134,26 @@ class CommitteeReportsController
         $countStmt->execute($params);
         $total      = (int) $countStmt->fetchColumn();
         $totalPages = max(1, (int) ceil($total / self::PER_PAGE));
+
+        $typeCountSql = "
+            SELECT cr.report_type, COUNT(DISTINCT cr.id) AS report_count
+            FROM committee_reports cr
+            LEFT JOIN committee_report_documents  crd ON crd.committee_report_id = cr.id
+            LEFT JOIN documents                    d  ON d.id = crd.document_id
+            LEFT JOIN document_statuses           ds  ON ds.id = d.current_status_id
+            {$reportProgressJoin}
+            WHERE 1=1 {$where}
+            GROUP BY cr.report_type
+        ";
+        $typeCountStmt = $this->pdo->prepare($typeCountSql);
+        $typeCountStmt->execute($params);
+        $reportTypeCounts = [
+            'COMMITTEE_REPORT' => 0,
+            'JOINT_COMMITTEE_REPORT' => 0,
+        ];
+        foreach ($typeCountStmt->fetchAll() as $typeCountRow) {
+            $reportTypeCounts[$typeCountRow['report_type']] = (int) $typeCountRow['report_count'];
+        }
 
         // ── List query ────────────────────────────────────────────────────────
         $listSql = "
@@ -342,18 +343,10 @@ class CommitteeReportsController
         $reportAttachmentCount = count($reportAttachments);
 
         $itemCount = count($reportDocuments);
-        $returnedCount = 0;
-        foreach ($reportDocuments as $reportDocument) {
-            $itemAttachments = $attachmentsByDocument[(int) $reportDocument['id']] ?? [];
-            $itemCount += count($itemAttachments);
-            if (!empty($reportDocument['is_returned'])) {
-                $returnedCount += 1 + count($itemAttachments);
-            } else {
-                foreach ($itemAttachments as $attachment) {
-                    $returnedCount += !empty($attachment['transmitted_at']) ? 1 : 0;
-                }
-            }
-        }
+        $returnedCount = count(array_filter(
+            $reportDocuments,
+            static fn(array $document): bool => !empty($document['is_returned'])
+        ));
         $reportStatus = $itemCount > 0 && $returnedCount === $itemCount
             ? 'Returned to Plenary'
             : ($returnedCount > 0 ? 'Partially Returned' : 'Committee Report Created');

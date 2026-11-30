@@ -28,6 +28,7 @@ $nextEndorsementExists = $nextEndorsementExists ?? false;
 $submittedFiles   = $submittedFiles   ?? ['opinion' => [], 'compliance' => []];
 $submission       = $submission       ?? null;
 $otherAttachments = $otherAttachments ?? [];
+$issueHistory = $issueHistory ?? [];
 
 // Files selected on a failed submission — browsers cannot restore file inputs,
 // so we surface the names so the user knows what to re-attach.
@@ -53,167 +54,184 @@ ob_start();
 
 <div class="space-y-6">
 
-    <!-- Page header -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-7 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">COMMITTEE / REFERRED / FOR OPINION</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                    Submit Opinion
+    <!-- Page header, consistent with Committee document detail pages -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= BASE_URL ?>/committee/referred?tab=for_opinion"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back to For Opinion">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">Committee · Submit Opinion</p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($document['tracking_number'] ?? 'Document Details') ?>
                 </h1>
-                <p class="mt-1 text-sm text-blue-100">
-                    Endorsement #<?= $endorsementNumber ?> &middot;
-                    <?= htmlspecialchars($officeName) ?>
-                </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="<?= BASE_URL ?>/committee/referred?tab=for_opinion" class="hover:text-primary transition">For Opinion</a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <span class="font-medium text-gray-700">Submit Opinion</span>
-    </nav>
-
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-        <!-- Left: context panel -->
-        <div class="xl:col-span-1 space-y-4">
-
-            <!-- Document card -->
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-400">Document</h2>
-                <p class="font-semibold text-primary text-sm"><?= htmlspecialchars($document['tracking_number'] ?? '—') ?></p>
-                <p class="text-xs text-gray-700 line-clamp-3"><?= htmlspecialchars($document['subject_matter'] ?? '—') ?></p>
-                <div>
-                    <span class="text-xs text-gray-400">Cycle #</span>
-                    <span class="text-xs font-medium text-gray-700"><?= (int) ($cycle['cycle_number'] ?? 0) ?></span>
-                </div>
-            </div>
-
-            <!-- Office card -->
-            <div class="rounded-2xl border border-violet-100 bg-violet-50 p-5 space-y-2">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-violet-500">Opinion Office</h2>
-                <p class="text-sm font-semibold text-violet-800"><?= htmlspecialchars($officeName) ?></p>
+    <!-- Opinion office information is placed first -->
+    <section class="rounded-2xl border border-violet-100 bg-violet-50 p-5 sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-violet-500">Opinion Office</p>
+                <h2 class="mt-1 break-words text-lg font-bold text-violet-900"><?= htmlspecialchars($officeName) ?></h2>
                 <?php if ($officeAbbr !== ''): ?>
-                    <p class="text-xs text-violet-600">Abbreviation: <?= htmlspecialchars($officeAbbr) ?></p>
+                    <p class="mt-1 text-xs text-violet-700">Abbreviation: <?= htmlspecialchars($officeAbbr) ?></p>
                 <?php endif; ?>
-                <p class="text-xs text-violet-600">Endorsement #<?= $endorsementNumber ?></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <span class="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
+                    Endorsement #<?= $endorsementNumber ?>
+                </span>
                 <?php if ($opinionStatusName !== ''): ?>
-                    <p class="text-xs text-violet-600">
-                        Opinion status:
-                        <span class="font-semibold text-violet-800">
-                            <?= htmlspecialchars($opinionStatusName) ?>
-                        </span>
-                    </p>
-                <?php endif; ?>
-                <?php if ($isFollowUpReview): ?>
-                    <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                        Endorsement #<?= $endorsementNumber ?>
+                    <span class="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
+                        <?= htmlspecialchars($opinionStatusName) ?>
                     </span>
                 <?php endif; ?>
-                <?php if (trim((string) ($endorsement['remarks'] ?? '')) !== ''): ?>
-                    <div class="border-t border-violet-200 pt-2">
-                        <p class="text-[11px] font-semibold uppercase tracking-wide text-violet-500">
-                            Endorsement Remarks
-                        </p>
-                        <p class="mt-1 whitespace-pre-line text-xs text-violet-800">
-                            <?= htmlspecialchars($endorsement['remarks']) ?>
+            </div>
+        </div>
+        <?php if (trim((string) ($endorsement['remarks'] ?? '')) !== ''): ?>
+            <div class="mt-4 border-t border-violet-200 pt-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-violet-500">Endorsement Remarks</p>
+                <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-violet-900"><?= htmlspecialchars($endorsement['remarks']) ?></p>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($alreadySubmitted): ?>
+        <section class="grid grid-cols-1 gap-4">
+            <div class="w-full rounded-2xl border border-amber-200 bg-amber-50 p-5">
+                <div class="flex items-start gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-amber-900">Opinion already submitted</p>
+                        <p class="mt-1 text-xs leading-5 text-amber-800">
+                            <?php if ($opinionStatusName !== ''): ?>
+                                Current status: <strong><?= htmlspecialchars($opinionStatusName) ?></strong>. 
+                            <?php endif; ?>
+                            A submission has already been recorded for this endorsement.
+                            <?php if ($canIssueNextEndorsement): ?>
+                                You may issue endorsement #<?= $nextEndorsementNumber ?> below.
+                            <?php elseif ($nextEndorsementExists): ?>
+                                Endorsement #<?= $nextEndorsementNumber ?> has already been issued and is awaiting an opinion.
+                            <?php elseif (($submission['opinion_type'] ?? '') === 'FAVORABLE'): ?>
+                                This office's opinion is Favorable; no further endorsement is needed.
+                            <?php else: ?>
+                                The next endorsement cannot be issued from this submission.
+                            <?php endif; ?>
                         </p>
                     </div>
-                <?php endif; ?>
+                </div>
             </div>
 
-            <!-- Already submitted? -->
-            <?php if ($alreadySubmitted): ?>
-                <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                    <p class="font-semibold">Opinion already submitted</p>
-                    <p class="mt-1 text-xs">
-                        <?php if ($opinionStatusName !== ''): ?>
-                            Current status: <strong><?= htmlspecialchars($opinionStatusName) ?></strong>.
-                        <?php endif; ?>
-                        A submission has already been recorded for this endorsement.
-                        <?php if ($canIssueNextEndorsement): ?>
-                            You may issue endorsement #<?= $nextEndorsementNumber ?> below.
-                        <?php elseif ($nextEndorsementExists): ?>
-                            Endorsement #<?= $nextEndorsementNumber ?> has already been issued and is awaiting an opinion.
-                        <?php elseif (($submission['opinion_type'] ?? '') === 'FAVORABLE'): ?>
-                            This office's opinion is Favorable; no further endorsement is needed.
-                        <?php else: ?>
-                            The next endorsement cannot be issued from this submission.
-                        <?php endif; ?>
-                    </p>
-                </div>
-
-                <?php if ($canIssueNextEndorsement): ?>
-                    <!-- Next endorsement trigger -->
-                    <div class="rounded-2xl border border-indigo-200 bg-white p-5">
-                        <p class="text-sm font-semibold text-gray-800 mb-3">
-                            Issue Endorsement #<?= $nextEndorsementNumber ?>
+            <?php if ($canIssueNextEndorsement): ?>
+                <div class="w-full rounded-2xl border border-indigo-200 bg-white p-5">
+                    <div class="mb-3">
+                        <p class="text-sm font-semibold text-gray-900">Issue Endorsement #<?= $nextEndorsementNumber ?></p>
+                        <p class="mt-1 text-xs leading-5 text-gray-500">
+                            The opinion was Unfavorable. Continue this office's review with endorsement #<?= $nextEndorsementNumber ?>.
                         </p>
-                        <p class="text-xs text-gray-500 mb-4">
-                            The opinion was Unfavorable. You may continue this office's review with
-                            endorsement #<?= $nextEndorsementNumber ?>.
-                        </p>
-                        <form method="POST" action="<?= BASE_URL ?>/committee/referred/second-endorse"
-                              id="secondEndorseForm">
-                            <input type="hidden" name="endorsement_id" value="<?= $endorsementId ?>">
-                            <div class="mb-3">
-                                <label for="sec_remarks" class="block text-xs font-semibold text-gray-600 mb-1">
-                                    Remarks <span class="font-normal text-gray-400">(optional)</span>
-                                </label>
-                                <textarea name="remarks" id="sec_remarks" rows="2"
-                                          class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
-                                                 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
-                                          placeholder="Optional remarks…"></textarea>
-                            </div>
-                            <button type="submit"
-                                    class="w-full inline-flex items-center justify-center gap-2 rounded-xl
-                                           bg-indigo-600 px-4 py-2 text-sm font-semibold text-white
-                                           hover:bg-indigo-700 transition">
-                                Issue Endorsement #<?= $nextEndorsementNumber ?>
-                            </button>
-                        </form>
                     </div>
-                <?php endif; ?>
+                    <form method="POST" action="<?= BASE_URL ?>/committee/referred/second-endorse" id="secondEndorseForm">
+                        <input type="hidden" name="endorsement_id" value="<?= $endorsementId ?>">
+                        <label for="sec_remarks" class="block text-xs font-semibold text-gray-700 mb-1">
+                            Remarks <span class="font-normal text-gray-400">(optional)</span>
+                        </label>
+                        <textarea name="remarks" id="sec_remarks" rows="2"
+                                  class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
+                                         focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                  placeholder="Optional remarks…"></textarea>
+                        <button type="submit"
+                                class="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl
+                                       bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white
+                                       hover:bg-indigo-700 transition">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5-5 5M6 12h12"/>
+                            </svg>
+                            Issue Endorsement #<?= $nextEndorsementNumber ?>
+                        </button>
+                    </form>
+                </div>
             <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
-        </div>
+    <div class="flex flex-col gap-6">
 
-        <!-- Right: submit opinion form (disabled if already submitted) -->
-        <div class="xl:col-span-2">
+        <!-- Opinion Submission (full width) -->
+        <div class="w-full">
             <?php if ($alreadySubmitted): ?>
                 <?php
                 $subOpinion    = $submittedFiles['opinion']    ?? [];
                 $subCompliance = $submittedFiles['compliance'] ?? [];
+                $outcomeName = strtoupper((string) ($submission['opinion_type'] ?? ''));
+                $recordedTheme = match ($outcomeName) {
+                    'FAVORABLE' => [
+                        'container' => 'border-emerald-100 bg-emerald-50/60',
+                        'icon' => 'bg-emerald-600 text-white',
+                        'title' => 'text-emerald-900',
+                        'caption' => 'text-emerald-700',
+                    ],
+                    'UNFAVORABLE' => [
+                        'container' => 'border-red-100 bg-red-50/60',
+                        'icon' => 'bg-red-600 text-white',
+                        'title' => 'text-red-900',
+                        'caption' => 'text-red-700',
+                    ],
+                    default => [
+                        'container' => 'border-gray-200 bg-gray-50',
+                        'icon' => 'bg-gray-600 text-white',
+                        'title' => 'text-gray-900',
+                        'caption' => 'text-gray-600',
+                    ],
+                };
                 ?>
-                <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6">
-                    <div class="flex items-center gap-3">
-                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gray-200">
-                            <svg class="h-6 w-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <p class="text-sm font-semibold text-gray-700">Opinion already recorded</p>
-                            <p class="text-xs text-gray-400">
-                                Submitted files are listed below and remain available for download.
-                            </p>
+                <div class="rounded-2xl border border-gray-200 bg-white p-6">
+                    <div class="border-b border-gray-100 pb-4">
+                        <h2 class="text-lg font-semibold text-gray-900">Opinion Submission</h2>
+                        <p class="mt-1 text-sm text-gray-500">Recorded opinion outcome, remarks, and submitted files.</p>
+                    </div>
+                    <div class="mt-5 rounded-xl border p-4 <?= $recordedTheme['container'] ?>">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl <?= $recordedTheme['icon'] ?>">
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold <?= $recordedTheme['title'] ?>">Opinion already recorded</p>
+                                    <p class="mt-0.5 text-xs <?= $recordedTheme['caption'] ?>">Submitted files remain available for preview.</p>
+                                </div>
+                            </div>
                             <?php if ($submission): ?>
-                                <p class="mt-1 text-xs text-gray-500">
-                                    Outcome:
-                                    <span class="font-semibold text-gray-700">
-                                        <?= htmlspecialchars(ucfirst(strtolower((string) $submission['opinion_type']))) ?>
+                                <?php
+                                $recordedOutcome = ucfirst(strtolower((string) $submission['opinion_type']));
+                                $recordedOutcomeClass = match ($outcomeName) {
+                                    'FAVORABLE' => 'bg-emerald-100 text-emerald-800 ring-emerald-200',
+                                    'UNFAVORABLE' => 'bg-red-100 text-red-800 ring-red-200',
+                                    default => 'bg-gray-100 text-gray-700 ring-gray-200',
+                                };
+                                ?>
+                                <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                                    <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset <?= $recordedOutcomeClass ?>">
+                                        <?= htmlspecialchars($recordedOutcome) ?>
                                     </span>
                                     <?php if (!empty($submission['submitted_at'])): ?>
-                                        &middot; <?= htmlspecialchars($submission['submitted_at']) ?>
+                                        <span class="text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y g:i A', strtotime($submission['submitted_at']))) ?></span>
                                     <?php endif; ?>
-                                </p>
+                                </div>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -237,23 +255,29 @@ ob_start();
                         <?php if (empty($subOpinion)): ?>
                             <p class="text-xs text-gray-400">No opinion files recorded.</p>
                         <?php else: ?>
-                            <div class="space-y-1.5">
+                            <div class="grid gap-2">
                                 <?php foreach ($subOpinion as $f): ?>
-                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-100
-                                                bg-white px-3 py-2">
-                                        <div class="min-w-0">
-                                            <p class="truncate text-xs font-medium text-gray-800">
-                                                <?= htmlspecialchars($f['file_name']) ?>
-                                            </p>
-                                            <p class="text-[11px] text-gray-400">
-                                                <?= htmlspecialchars(number_format(((int) $f['file_size']) / 1024, 1)) ?> KB
-                                            </p>
+                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200
+                                                bg-gray-50 px-3 py-2.5">
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                            </span>
+                                            <div class="min-w-0">
+                                                <p class="break-words text-sm font-medium text-gray-800" title="<?= htmlspecialchars($f['file_name'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($f['file_name']) ?></p>
+                                                <p class="mt-0.5 text-xs text-gray-500"><?= htmlspecialchars(number_format(((int) $f['file_size']) / 1024, 1)) ?> KB</p>
+                                            </div>
                                         </div>
                                         <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars(ltrim($f['stored_path'], '/')) ?>"
+                                           data-attachment-preview
+                                           data-preview-url="<?= BASE_URL ?>/public/<?= htmlspecialchars(ltrim($f['stored_path'], '/'), ENT_QUOTES, 'UTF-8') ?>"
+                                           data-preview-name="<?= htmlspecialchars($f['file_name'], ENT_QUOTES, 'UTF-8') ?>"
                                            target="_blank"
                                            class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-1.5
                                                   text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                                            Download
+                                            Preview
                                         </a>
                                     </div>
                                 <?php endforeach; ?>
@@ -269,23 +293,29 @@ ob_start();
                         <?php if (empty($subCompliance)): ?>
                             <p class="text-xs text-gray-400">No compliance files recorded.</p>
                         <?php else: ?>
-                            <div class="space-y-1.5">
+                            <div class="grid gap-2">
                                 <?php foreach ($subCompliance as $f): ?>
-                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-100
-                                                bg-white px-3 py-2">
-                                        <div class="min-w-0">
-                                            <p class="truncate text-xs font-medium text-gray-800">
-                                                <?= htmlspecialchars($f['file_name']) ?>
-                                            </p>
-                                            <p class="text-[11px] text-gray-400">
-                                                <?= htmlspecialchars(number_format(((int) $f['file_size']) / 1024, 1)) ?> KB
-                                            </p>
+                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200
+                                                bg-gray-50 px-3 py-2.5">
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                            </span>
+                                            <div class="min-w-0">
+                                                <p class="break-words text-sm font-medium text-gray-800" title="<?= htmlspecialchars($f['file_name'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($f['file_name']) ?></p>
+                                                <p class="mt-0.5 text-xs text-gray-500"><?= htmlspecialchars(number_format(((int) $f['file_size']) / 1024, 1)) ?> KB</p>
+                                            </div>
                                         </div>
                                         <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars(ltrim($f['stored_path'], '/')) ?>"
+                                           data-attachment-preview
+                                           data-preview-url="<?= BASE_URL ?>/public/<?= htmlspecialchars(ltrim($f['stored_path'], '/'), ENT_QUOTES, 'UTF-8') ?>"
+                                           data-preview-name="<?= htmlspecialchars($f['file_name'], ENT_QUOTES, 'UTF-8') ?>"
                                            target="_blank"
                                            class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-1.5
                                                   text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                                            Download
+                                            Preview
                                         </a>
                                     </div>
                                 <?php endforeach; ?>
@@ -301,25 +331,29 @@ ob_start();
                         <?php if (empty($otherAttachments)): ?>
                             <p class="text-xs text-gray-400">No other document attachments recorded.</p>
                         <?php else: ?>
-                            <div class="space-y-1.5">
+                            <div class="grid gap-2">
                                 <?php foreach ($otherAttachments as $f): ?>
-                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-100
-                                                bg-white px-3 py-2">
-                                        <div class="min-w-0">
-                                            <p class="truncate text-xs font-medium text-gray-800">
-                                                <?= htmlspecialchars($f['file_name']) ?>
-                                            </p>
-                                            <p class="text-[11px] text-gray-400">
-                                                <?= htmlspecialchars((string) ($f['attachment_type'] ?? 'Attachment')) ?>
-                                                &middot;
-                                                <?= htmlspecialchars(number_format(((int) $f['file_size']) / 1024, 1)) ?> KB
-                                            </p>
+                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200
+                                                bg-gray-50 px-3 py-2.5">
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                            </span>
+                                            <div class="min-w-0">
+                                                <p class="break-words text-sm font-medium text-gray-800" title="<?= htmlspecialchars($f['file_name'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($f['file_name']) ?></p>
+                                                <p class="mt-0.5 text-xs text-gray-500"><?= htmlspecialchars((string) ($f['attachment_type'] ?? 'Attachment')) ?> &middot; <?= htmlspecialchars(number_format(((int) $f['file_size']) / 1024, 1)) ?> KB</p>
+                                            </div>
                                         </div>
                                         <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars(ltrim($f['stored_path'], '/')) ?>"
+                                           data-attachment-preview
+                                           data-preview-url="<?= BASE_URL ?>/public/<?= htmlspecialchars(ltrim($f['stored_path'], '/'), ENT_QUOTES, 'UTF-8') ?>"
+                                           data-preview-name="<?= htmlspecialchars($f['file_name'], ENT_QUOTES, 'UTF-8') ?>"
                                            target="_blank" rel="noopener noreferrer"
                                            class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-1.5
                                                   text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                                            Download
+                                            Preview
                                         </a>
                                     </div>
                                 <?php endforeach; ?>
@@ -327,11 +361,6 @@ ob_start();
                         <?php endif; ?>
                     </div>
 
-                    <a href="<?= BASE_URL ?>/committee/referred?tab=for_opinion"
-                       class="mt-6 inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                              px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
-                        Back to For Opinion
-                    </a>
                 </div>
             <?php else: ?>
                 <form method="POST" action="<?= BASE_URL ?>/committee/referred/opinion"
@@ -340,7 +369,7 @@ ob_start();
 
                     <div class="rounded-2xl border border-gray-200 bg-white p-6 space-y-6">
                         <div>
-                            <h2 class="text-base font-semibold text-gray-900">Opinion Details</h2>
+                            <h2 class="text-lg font-semibold text-gray-900">Opinion Submission</h2>
                             <p class="mt-1 text-sm text-gray-500">
                                 Provide the opinion type, upload the required file(s), and add optional remarks.
                             </p>
@@ -362,7 +391,7 @@ ob_start();
                             <p class="block text-sm font-semibold text-gray-700 mb-3">
                                 Opinion Type <span class="text-red-500">*</span>
                             </p>
-                            <div class="flex gap-4">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <?php
                                 $oldType = old('opinion_type');
                                 ?>
@@ -503,18 +532,10 @@ ob_start();
                         </div>
 
                         <!-- Actions -->
-                        <div class="flex items-center justify-between gap-3 border-t border-gray-100 pt-5">
-                            <a href="<?= BASE_URL ?>/committee/referred?tab=for_opinion"
-                               class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                                      px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                                </svg>
-                                Cancel
-                            </a>
+                        <div class="flex items-center justify-end gap-3 border-t border-gray-100 pt-5">
                             <button type="submit" id="submitOpinionBtn"
-                                    class="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5
-                                           text-sm font-semibold text-white hover:bg-violet-700 transition">
+                                    class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5
+                                                                               text-sm font-semibold text-white hover:bg-indigo-700 transition">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                           d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
@@ -526,6 +547,146 @@ ob_start();
                 </form>
             <?php endif; ?>
         </div>
+
+    <?php
+    $submittedIssueHistory = array_values(array_filter($issueHistory, static fn(array $issue): bool =>
+        !empty($issue['opinion_type'])
+        || !empty($issue['submission_remarks'])
+        || !empty($issue['files']['opinion'])
+        || !empty($issue['files']['compliance'])
+    ));
+    ?>
+    <?php if ($submittedIssueHistory !== []): ?>
+        <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Previous Opinions</p>
+                    <h2 class="mt-1 text-lg font-semibold text-gray-900">Opinion Issue History</h2>
+                </div>
+                <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                    <?= count($submittedIssueHistory) ?> record<?= count($submittedIssueHistory) !== 1 ? 's' : '' ?>
+                </span>
+            </div>
+            <div class="mt-4 grid gap-3">
+                <?php foreach ($submittedIssueHistory as $historyIssue): ?>
+                    <?php
+                    $historyNumber = (int) ($historyIssue['endorsement_number'] ?? 1);
+                    $historyType = strtoupper((string) ($historyIssue['opinion_type'] ?? ''));
+                    $historyStatus = trim((string) ($historyIssue['status_name'] ?? '')) ?: 'Pending';
+                    $historyBadgeClass = $historyType === 'FAVORABLE'
+                        ? 'bg-emerald-100 text-emerald-800 ring-emerald-200'
+                        : ($historyType === 'UNFAVORABLE'
+                            ? 'bg-red-100 text-red-800 ring-red-200'
+                            : 'bg-gray-100 text-gray-700 ring-gray-200');
+                    $historyFiles = $historyIssue['files'] ?? ['opinion' => [], 'compliance' => []];
+                    ?>
+                    <?php
+                    $historyTheme = $historyType === 'FAVORABLE'
+                        ? ['container' => 'border-emerald-100 bg-emerald-50/60', 'icon' => 'bg-emerald-600 text-white', 'title' => 'text-emerald-900', 'caption' => 'text-emerald-700']
+                        : ($historyType === 'UNFAVORABLE'
+                            ? ['container' => 'border-red-100 bg-red-50/60', 'icon' => 'bg-red-600 text-white', 'title' => 'text-red-900', 'caption' => 'text-red-700']
+                            : ['container' => 'border-gray-200 bg-gray-50', 'icon' => 'bg-gray-600 text-white', 'title' => 'text-gray-900', 'caption' => 'text-gray-600']);
+                    ?>
+                    <article class="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+                        <div class="flex items-center justify-between gap-3 border-b border-gray-100 pb-3">
+                            <h3 class="text-sm font-semibold text-gray-900">Issue #<?= $historyNumber ?></h3>
+                            <span class="text-xs text-gray-400">Opinion Submission</span>
+                        </div>
+
+                        <div class="mt-4 rounded-xl border p-4 <?= $historyTheme['container'] ?>">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl <?= $historyTheme['icon'] ?>">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold <?= $historyTheme['title'] ?>">Opinion already recorded</p>
+                                        <p class="mt-0.5 text-xs <?= $historyTheme['caption'] ?>">Submitted files remain available for preview.</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $historyBadgeClass ?>">
+                                        <?= htmlspecialchars($historyType !== '' ? ucfirst(strtolower($historyType)) : $historyStatus) ?>
+                                    </span>
+                                    <?php if (!empty($historyIssue['submitted_at'])): ?>
+                                        <span class="text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y g:i A', strtotime($historyIssue['submitted_at']))) ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($historyIssue['submission_remarks']) || !empty($historyIssue['endorsement_remarks'])): ?>
+                            <div class="mt-3 grid gap-2 md:grid-cols-2">
+                                <?php if (!empty($historyIssue['submission_remarks'])): ?>
+                                    <div class="rounded-lg border border-blue-100 bg-white p-3">
+                                        <p class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Opinion remarks</p>
+                                        <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($historyIssue['submission_remarks']) ?></p>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($historyIssue['endorsement_remarks'])): ?>
+                                    <div class="rounded-lg border border-violet-100 bg-white p-3">
+                                        <p class="text-[11px] font-semibold uppercase tracking-wide text-violet-700">Issue remarks</p>
+                                        <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($historyIssue['endorsement_remarks']) ?></p>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php foreach ([
+                            'Opinion Documents' => $historyFiles['opinion'] ?? [],
+                            'Compliance Documents' => $historyFiles['compliance'] ?? [],
+                        ] as $historyFileLabel => $historyFileList): ?>
+                            <?php if (!empty($historyFileList)): ?>
+                                <div class="mt-5">
+                                    <h4 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                                        <?= htmlspecialchars($historyFileLabel) ?> (<?= count($historyFileList) ?>)
+                                    </h4>
+                                    <div class="grid gap-2">
+                                        <?php foreach ($historyFileList as $historyFile): ?>
+                                            <?php
+                                            $historyFileName = (string) ($historyFile['file_name'] ?? 'Attachment');
+                                            $historyFileUrl = BASE_URL . '/public/' . ltrim((string) ($historyFile['stored_path'] ?? ''), '/');
+                                            ?>
+                                            <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
+                                                <div class="flex min-w-0 items-center gap-3">
+                                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                    </span>
+                                                    <div class="min-w-0">
+                                                        <p class="break-words text-sm font-medium text-gray-800" title="<?= htmlspecialchars($historyFileName, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($historyFileName) ?></p>
+                                                        <p class="mt-0.5 text-xs text-gray-500"><?= htmlspecialchars(number_format(((int) ($historyFile['file_size'] ?? 0)) / 1024, 1)) ?> KB</p>
+                                                    </div>
+                                                </div>
+                                                <a href="<?= htmlspecialchars($historyFileUrl, ENT_QUOTES, 'UTF-8') ?>" data-attachment-preview data-preview-url="<?= htmlspecialchars($historyFileUrl, ENT_QUOTES, 'UTF-8') ?>" data-preview-name="<?= htmlspecialchars($historyFileName, ENT_QUOTES, 'UTF-8') ?>" target="_blank" class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-primary hover:text-primary">Preview</a>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
+
+        <!-- Complete document details for the submission decision -->
+        <div class="w-full space-y-4">
+            <?php
+            $pageSubtitle = $document['tracking_number'] ?? 'Document Details';
+            $detailBackUrl = BASE_URL . '/committee/referred?tab=for_opinion';
+            $detailBackLabel = 'Back to For Opinion';
+            $showMfrRelationship = false;
+            $renderAsPartial = true;
+            require __DIR__ . '/document-show.php';
+            ?>
+
+
+        </div>
+
 
     </div>
 </div>
@@ -571,15 +732,24 @@ document.addEventListener('DOMContentLoaded', function () {
             selected.forEach(function (file, index) {
                 const li = document.createElement('li');
                 li.className = 'flex items-center justify-between gap-3 rounded-xl border border-gray-200 ' +
-                               'bg-white px-3 py-2.5 shadow-sm';
+                               'bg-gray-50 px-3 py-2.5';
 
                 const left = document.createElement('div');
                 left.className = 'flex min-w-0 items-center gap-2';
 
                 const badge = document.createElement('span');
-                badge.className = 'flex h-9 w-9 flex-none items-center justify-center rounded-lg ' +
-                                  'bg-indigo-50 text-[10px] font-bold uppercase text-indigo-700';
-                badge.textContent = fileExt(file.name).slice(0, 4) || 'file';
+                const ext = fileExt(file.name).toLowerCase();
+                const badgeTheme = ['pdf'].includes(ext)
+                    ? 'bg-red-50 text-red-600'
+                    : ['doc', 'docx'].includes(ext)
+                        ? 'bg-blue-50 text-blue-600'
+                        : ['xls', 'xlsx'].includes(ext)
+                            ? 'bg-emerald-50 text-emerald-600'
+                            : ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)
+                                ? 'bg-violet-50 text-violet-600'
+                                : 'bg-indigo-50 text-indigo-600';
+                badge.className = 'flex h-10 w-10 flex-none items-center justify-center rounded-lg ' + badgeTheme;
+                badge.innerHTML = '<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>';
 
                 const meta = document.createElement('div');
                 meta.className = 'min-w-0';

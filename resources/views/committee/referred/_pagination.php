@@ -18,14 +18,13 @@ $page       = $page       ?? 1;
 $totalPages = $totalPages ?? 1;
 $total      = $total      ?? 0;
 ?>
-<?php if ($totalPages > 1): ?>
-<div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
+<div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row md:px-6">
     <p class="text-xs text-gray-500">
         Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
         <span class="font-medium text-gray-700"><?= $totalPages ?></span>
         (<?= number_format($total) ?> total record<?= $total !== 1 ? 's' : '' ?>)
     </p>
-    <div class="flex items-center gap-1">
+    <div class="flex flex-wrap items-center justify-center gap-1">
         <?php if ($page > 1): ?>
             <a href="<?= BASE_URL ?>/committee/referred?<?= htmlspecialchars(referredQueryWith(['page' => $page - 1])) ?>"
                class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium
@@ -57,4 +56,3 @@ $total      = $total      ?? 0;
         <?php endif; ?>
     </div>
 </div>
-<?php endif; ?>

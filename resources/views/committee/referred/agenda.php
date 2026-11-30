@@ -17,9 +17,10 @@
 $document             = $document             ?? [];
 $cycle                = $cycle                ?? [];
 $resolution           = $resolution           ?? [];
-$allCommittees        = $allCommittees        ?? [];
-$assignedCommitteeIds = $assignedCommitteeIds ?? [];
-$spMembers            = $spMembers            ?? [];
+$allCommittees             = $allCommittees             ?? [];
+$assignedCommitteeIds      = $assignedCommitteeIds      ?? [];
+$preselectedChairpersonIds = $preselectedChairpersonIds ?? [];
+$spMembers                 = $spMembers                 ?? [];
 
 $documentId = (int) ($document['id'] ?? 0);
 $cycleId    = (int) ($cycle['id']    ?? 0);
@@ -30,79 +31,60 @@ $agendaSourceUrl = $isResetReschedule
 
 // Old input helper for repopulation
 $oldCommitteeIds   = old_get()['committee_ids']   ?? $assignedCommitteeIds;
-$oldChairpersonIds = old_get()['chairperson_ids'] ?? [];
+$oldChairpersonIds = old_get()['chairperson_ids'] ?? $preselectedChairpersonIds;
 
 ob_start();
 ?>
 
 <div class="space-y-6">
 
-    <!-- Page header -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-7 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">
-                    <?= $isResetReschedule ? 'COMMITTEE / HEARINGS / RESET' : 'COMMITTEE / REFERRED / SCHEDULE AGENDA' ?>
+    <!-- Page header, consistent with Committee document detail pages -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= htmlspecialchars($agendaSourceUrl) ?>"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">
+                    <?= $isResetReschedule ? 'Committee · Reschedule Agenda' : 'Committee · Schedule Agenda' ?>
                 </p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                    <?= $isResetReschedule ? 'Reschedule Agenda' : 'Schedule Agenda' ?>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($document['tracking_number'] ?? ($isResetReschedule ? 'Reschedule Agenda' : 'Schedule Agenda')) ?>
                 </h1>
-                <p class="mt-1 text-sm text-blue-100">
-                    <?= $isResetReschedule
-                        ? 'Set a new date, time, venue, and participants. The previous agenda remains in the workflow history.'
-                        : 'Set the date, time, venue, and participants for the committee hearing.' ?>
-                </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
+        </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
+    </section>
+
+    <!-- Committee process information is placed first -->
+    <section class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5 sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600">Committee Process</p>
+                <h2 class="mt-1 break-words text-lg font-bold text-emerald-900">Proceed to Agenda</h2>
+                <p class="mt-1 text-xs text-emerald-700">Committee resolution approved for scheduling.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <span class="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    Cycle #<?= (int) ($cycle['cycle_number'] ?? 0) ?>
+                </span>
+                <?php if (!empty($resolution['resolved_at'])): ?>
+                    <span class="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                        Resolved <?= htmlspecialchars(date('M j, Y', strtotime($resolution['resolved_at']))) ?>
+                    </span>
+                <?php endif; ?>
+            </div>
         </div>
     </section>
 
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="<?= htmlspecialchars($agendaSourceUrl) ?>" class="hover:text-primary transition">
-            <?= $isResetReschedule ? 'Reset' : 'Ready for Agenda' ?>
-        </a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <span class="font-medium text-gray-700"><?= $isResetReschedule ? 'Reschedule Agenda' : 'Schedule Agenda' ?></span>
-    </nav>
-
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-        <!-- Left: document summary -->
-        <div class="xl:col-span-1 space-y-4">
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-400">Document</h2>
-                <p class="font-semibold text-primary text-sm"><?= htmlspecialchars($document['tracking_number'] ?? '—') ?></p>
-                <p class="text-xs text-gray-700 line-clamp-4"><?= htmlspecialchars($document['subject_matter'] ?? '—') ?></p>
-                <?php if (!empty($document['document_type_name'])): ?>
-                    <p class="text-xs text-gray-500"><?= htmlspecialchars($document['document_type_name']) ?></p>
-                <?php endif; ?>
-                <div class="flex items-center gap-2 text-xs text-gray-500">
-                    <span>Cycle #<?= (int) ($cycle['cycle_number'] ?? 0) ?></span>
-                </div>
-            </div>
-
-            <div class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
-                <div class="flex items-center gap-2 mb-2">
-                    <svg class="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Resolution</span>
-                </div>
-                <p class="text-xs text-emerald-800 font-medium">Proceed to Agenda</p>
-                <?php if (!empty($resolution['resolved_at'])): ?>
-                    <p class="text-xs text-emerald-600 mt-0.5">
-                        <?= htmlspecialchars(date('M j, Y', strtotime($resolution['resolved_at']))) ?>
-                    </p>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <!-- Right: agenda form -->
-        <div class="xl:col-span-2">
+    <!-- Agenda form (full width, above complete document details) -->
+    <div class="w-full">
             <form method="POST" action="<?= BASE_URL ?>/committee/referred/agenda"
                   id="agendaForm" novalidate>
                 <input type="hidden" name="document_id" value="<?= $documentId ?>">
@@ -120,15 +102,26 @@ ob_start();
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="agendaNumber" class="block text-sm font-semibold text-gray-700 mb-1">
-                                Agenda Number
-                                <span class="font-normal text-gray-400">(optional)</span>
+                                Agenda Number <span class="text-red-500">*</span>
                             </label>
-                            <input type="text" name="agenda_number" id="agendaNumber"
-                                   value="<?= old('agenda_number') ?>"
-                                   class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
-                                          focus:border-emerald-500 focus:outline-none focus:ring-2
-                                          focus:ring-emerald-500/20"
-                                   placeholder="e.g. 001-2026">
+                            <div class="flex items-center gap-2 font-mono text-sm">
+                                <span class="shrink-0 text-gray-600">AG -</span>
+                                <input type="text" name="agenda_sequence" id="agendaNumber"
+                                       value="<?= old('agenda_sequence') ?>"
+                                       maxlength="10" inputmode="numeric" pattern="[0-9]{1,10}"
+                                       required autocomplete="off"
+                                       class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2
+                                              font-sans text-sm focus:border-emerald-500 focus:outline-none
+                                              focus:ring-2 focus:ring-emerald-500/20"
+                                       placeholder="e.g. 001">
+                                <span class="shrink-0 text-gray-600">- <?= (int) date('Y') ?></span>
+                            </div>
+                            <p id="agendaNumberError" class="mt-1 hidden text-xs font-medium text-red-600">
+                                Agenda number sequence is required and must contain digits only.
+                            </p>
+                            <p class="mt-1.5 text-xs text-gray-400">
+                                Enter the sequence number only. <span class="font-mono">AG</span> and the current year are added automatically.
+                            </p>
                         </div>
                         <div>
                             <label for="agendaType" class="block text-sm font-semibold text-gray-700 mb-1">
@@ -190,7 +183,7 @@ ob_start();
                             Committee(s) <span class="text-red-500">*</span>
                         </p>
                         <p class="text-xs text-gray-400 mb-2">
-                            The committee assigned by Plenary is pre-selected. You may add additional committees.
+                            The committee assigned by Plenary is pre-selected and cannot be removed. You may add additional committees.
                         </p>
                         <p id="committeeError" class="mb-2 hidden text-xs font-medium text-red-600">
                             At least one committee must be selected.
@@ -202,13 +195,19 @@ ob_start();
                                         rounded-xl border border-gray-200 p-3">
                                 <?php foreach ($allCommittees as $comm): ?>
                                     <?php
-                                    $isPreselected = in_array((int) $comm['id'], array_map('intval', $oldCommitteeIds), true);
+                                    $committeeId = (int) $comm['id'];
+                                    $isPreselected = in_array($committeeId, array_map('intval', $oldCommitteeIds), true);
+                                    $isLocked = in_array($committeeId, array_map('intval', $assignedCommitteeIds), true);
                                     ?>
-                                    <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5
+                                    <label class="flex <?= $isLocked ? 'cursor-not-allowed' : 'cursor-pointer' ?> items-center gap-2 rounded-lg px-2 py-1.5
                                                   hover:bg-gray-50 transition text-sm text-gray-700 committee-label">
-                                        <input type="checkbox" name="committee_ids[]"
-                                               value="<?= (int) $comm['id'] ?>"
+                                        <?php if ($isLocked): ?>
+                                            <input type="hidden" name="committee_ids[]" value="<?= $committeeId ?>">
+                                        <?php endif; ?>
+                                        <input type="checkbox"
+                                               value="<?= $committeeId ?>"
                                                <?= $isPreselected ? 'checked' : '' ?>
+                                               <?= $isLocked ? 'disabled' : 'name="committee_ids[]"' ?>
                                                class="h-4 w-4 rounded border-gray-300 text-emerald-600
                                                       focus:ring-emerald-500 committee-checkbox">
                                         <?= htmlspecialchars($comm['name']) ?>
@@ -224,7 +223,7 @@ ob_start();
                             Chairperson(s) <span class="text-red-500">*</span>
                         </p>
                         <p class="text-xs text-gray-400 mb-2">
-                            Select one or more SP members to serve as chairperson(s).
+                            Document authors are pre-selected and cannot be removed. You may add additional chairpersons.
                         </p>
                         <p id="chairpersonError" class="mb-2 hidden text-xs font-medium text-red-600">
                             At least one chairperson must be selected.
@@ -254,12 +253,17 @@ ob_start();
                                         $sp['first_name'], $sp['middle_name'], $sp['last_name'], $sp['suffix']
                                     ])));
                                     $isPreselected = in_array($spId, array_map('intval', $oldChairpersonIds), true);
+                                    $isLocked = in_array($spId, array_map('intval', $preselectedChairpersonIds), true);
                                     ?>
-                                    <label class="sp-member-label flex cursor-pointer items-center gap-2 rounded-lg
+                                    <label class="sp-member-label flex <?= $isLocked ? 'cursor-not-allowed' : 'cursor-pointer' ?> items-center gap-2 rounded-lg
                                                   px-2 py-1.5 hover:bg-gray-50 transition text-sm text-gray-700">
-                                        <input type="checkbox" name="chairperson_ids[]"
+                                        <?php if ($isLocked): ?>
+                                            <input type="hidden" name="chairperson_ids[]" value="<?= $spId ?>">
+                                        <?php endif; ?>
+                                        <input type="checkbox"
                                                value="<?= $spId ?>"
                                                <?= $isPreselected ? 'checked' : '' ?>
+                                               <?= $isLocked ? 'disabled' : 'name="chairperson_ids[]"' ?>
                                                class="h-4 w-4 rounded border-gray-300 text-emerald-600
                                                       focus:ring-emerald-500 chairperson-checkbox">
                                         <span class="sp-name truncate"><?= htmlspecialchars($fullName) ?></span>
@@ -283,18 +287,10 @@ ob_start();
                     </div>
 
                     <!-- Actions -->
-                    <div class="flex items-center justify-between gap-3 border-t border-gray-100 pt-5">
-                        <a href="<?= BASE_URL ?>/committee/referred?tab=ready_for_agenda"
-                           class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                                  px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                            </svg>
-                            Cancel
-                        </a>
+                    <div class="flex items-center justify-end gap-3 border-t border-gray-100 pt-5">
                         <button type="submit" id="saveAgendaBtn"
-                                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5
-                                       text-sm font-semibold text-white hover:bg-emerald-700 transition">
+                                class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5
+                                       text-sm font-semibold text-white hover:bg-indigo-700 transition">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -305,8 +301,18 @@ ob_start();
 
                 </div>
             </form>
-        </div>
+    </div>
 
+    <!-- Complete document details, always after the committee process and agenda form -->
+    <div class="w-full space-y-4">
+        <?php
+        $pageSubtitle = $document['tracking_number'] ?? 'Document Details';
+        $detailBackUrl = $agendaSourceUrl;
+        $detailBackLabel = $isResetReschedule ? 'Back to Reset' : 'Back to Ready for Agenda';
+        $showMfrRelationship = false;
+        $renderAsPartial = true;
+        require __DIR__ . '/document-show.php';
+        ?>
     </div>
 </div>
 
@@ -314,6 +320,8 @@ ob_start();
 document.addEventListener('DOMContentLoaded', function () {
     const form           = document.getElementById('agendaForm');
     const saveBtn        = document.getElementById('saveAgendaBtn');
+    const agendaNumberInput = document.getElementById('agendaNumber');
+    const agendaNumberErr   = document.getElementById('agendaNumberError');
     const dateInput      = document.getElementById('agendaDate');
     const timeInput      = document.getElementById('agendaTime');
     const dateErr        = document.getElementById('dateError');
@@ -338,6 +346,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (form && saveBtn) {
         form.addEventListener('submit', function (e) {
             let valid = true;
+
+            if (!agendaNumberInput || !/^\d{1,10}$/.test(agendaNumberInput.value.trim())) {
+                e.preventDefault(); valid = false;
+                if (agendaNumberErr) agendaNumberErr.classList.remove('hidden');
+            }
 
             if (!dateInput || !dateInput.value) {
                 e.preventDefault(); valid = false;
@@ -371,6 +384,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Clear error on interaction
+    if (agendaNumberInput && agendaNumberErr) {
+        agendaNumberInput.addEventListener('input', () => agendaNumberErr.classList.add('hidden'));
+    }
     if (dateInput && dateErr)  dateInput.addEventListener('change', () => dateErr.classList.add('hidden'));
     if (timeInput && timeErr)  timeInput.addEventListener('change', () => timeErr.classList.add('hidden'));
 

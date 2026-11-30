@@ -177,6 +177,16 @@ class OpinionOfficeSeeder extends Seeder
                 'created_by' => 1,
                 'updated_by' => 1,
             ],
+            [
+                'name' => 'Others',
+                'abbreviation' => 'OTHERS',
+                'sort_order' => 18,
+                'is_active' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'created_by' => 1,
+                'updated_by' => 1,
+            ],
         ];
 
         $this->insertOrIgnore('opinion_offices', $offices);

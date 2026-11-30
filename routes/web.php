@@ -1435,6 +1435,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'committee/noted-documents/show' => [
+        'method'     => 'GET',
+        'controller' => 'Committee/CommitteeInboxController',
+        'action'     => 'showNoted',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     'committee/inbox' => [
         'method'     => 'GET',
         'controller' => 'Committee/CommitteeInboxController',
@@ -1513,13 +1520,6 @@ return [
         ],
     ],
 
-    // View all issue history, remarks, and submitted opinion files for a document
-    'committee/referred/opinion-details' => [
-        'method'     => 'GET',
-        'controller' => 'Committee/CommitteeReferredController',
-        'action'     => 'opinionDetailsShow',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
 
     // Resolve a cycle: Proceed to Agenda or Withdraw Document (GET = form, POST = process)
     'committee/referred/resolve' => [
@@ -1712,6 +1712,14 @@ return [
         'method'     => 'GET',
         'controller' => 'Committee/CommitteeCasesController',
         'action'     => 'show',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
+    // Check docket sequence availability while entering pending case details
+    'committee/cases/docket-validation' => [
+        'method'     => 'GET',
+        'controller' => 'Committee/CommitteeCasesController',
+        'action'     => 'validateDocketSequence',
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 

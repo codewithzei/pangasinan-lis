@@ -11,7 +11,8 @@ if (!empty($includeCommunications)) {
     $tabLabels['communications'] = 'Communications';
 }
 $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== false
-    || strpos($documentViewUrl, '/spsec/inbox/show?id=') !== false;
+    || strpos($documentViewUrl, '/spsec/inbox/show?id=') !== false
+    || strpos($documentViewUrl, '/committee/noted-documents/show?id=') !== false;
 $showStatusFilter = $showStatusFilter ?? true;
 ?>
 
@@ -218,8 +219,7 @@ $showStatusFilter = $showStatusFilter ?? true;
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
                         <th class="whitespace-nowrap px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="whitespace-nowrap px-6 py-3 font-bold">Document Type</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
                         <th class="whitespace-nowrap px-6 py-3 font-bold">Attachments</th>
                         <th class="whitespace-nowrap px-6 py-3 font-bold">Date Noted</th>
                         <th class="px-6 py-3 font-bold">Status</th>
@@ -229,7 +229,7 @@ $showStatusFilter = $showStatusFilter ?? true;
                 <tbody class="divide-y divide-gray-100">
                     <?php if (!$documents): ?>
                         <tr>
-                            <td colspan="7" class="px-6 py-16 text-center">
+                            <td colspan="6" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -259,9 +259,7 @@ $showStatusFilter = $showStatusFilter ?? true;
                                     <div class="break-words text-sm font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['subject_matter']) ?>
                                     </div>
-                                </td>
-                                <td class="whitespace-nowrap px-6 py-4">
-                                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
+                                    <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
                                           style="background-color: <?= htmlspecialchars($typeColor) ?>1a; color: <?= htmlspecialchars($typeColor) ?>;">
                                         <?= htmlspecialchars($doc['document_type_name']) ?>
                                     </span>

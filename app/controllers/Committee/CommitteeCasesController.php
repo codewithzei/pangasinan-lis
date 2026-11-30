@@ -122,6 +122,8 @@ class CommitteeCasesController
         $countStmt->execute($params);
         $total      = (int) $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
         $totalPages = max(1, (int) ceil($total / $perPage));
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
 
         // Fetch page
         $listStmt = $this->pdo->prepare("
@@ -438,6 +440,64 @@ class CommitteeCasesController
     // 2b. Complete / update case details  POST committee/cases/details
     // =========================================================================
 
+    public function validateDocketSequence(): void
+    {
+        $userId = $this->requireAuth();
+        $caseId = (int) filter_var($_GET['case_id'] ?? null, FILTER_VALIDATE_INT);
+        $sequence = trim((string) ($_GET['docket_sequence'] ?? ''));
+
+        header('Content-Type: application/json; charset=utf-8');
+
+        if (!$caseId || $caseId <= 0) {
+            http_response_code(400);
+            echo json_encode(['available' => false, 'message' => 'Invalid case ID.']);
+            return;
+        }
+
+        $case = $this->loadCaseWithDocument($caseId);
+        if ($case === null) {
+            http_response_code(404);
+            echo json_encode(['available' => false, 'message' => 'Case not found.']);
+            return;
+        }
+
+        if ((int) ($case['assigned_by'] ?? 0) !== $userId) {
+            http_response_code(403);
+            echo json_encode(['available' => false, 'message' => 'You do not have access to this case.']);
+            return;
+        }
+
+        if (!preg_match('/^\d{1,10}$/D', $sequence) || (int) $sequence < 1) {
+            http_response_code(400);
+            echo json_encode([
+                'available' => false,
+                'message' => 'Enter a positive docket sequence number with up to 10 digits.',
+            ]);
+            return;
+        }
+
+        $docketNumber = $this->buildDocketNumber(
+            $sequence,
+            $this->docketYearFromNumber($case['docket_number'] ?? null)
+        );
+        $duplicateStmt = $this->pdo->prepare("
+            SELECT id
+            FROM committee_cases
+            WHERE docket_number = ? AND id != ?
+            LIMIT 1
+        ");
+        $duplicateStmt->execute([$docketNumber, $caseId]);
+        $available = !$duplicateStmt->fetch(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            'available' => $available,
+            'docket_number' => $docketNumber,
+            'message' => $available
+                ? "Docket number {$docketNumber} is available."
+                : "Docket number \"{$docketNumber}\" is already in use.",
+        ]);
+    }
+
     /**
      * Save the case details for a case that was handed over by the Committee
      * Inbox "Proceed to Cases" action.
@@ -693,6 +753,50 @@ class CommitteeCasesController
         $documentAttachmentsStmt->execute([(int) $case['document_id']]);
         $documentAttachments = $documentAttachmentsStmt->fetchAll(PDO::FETCH_ASSOC);
 
+        $documentEventsStmt = $this->pdo->prepare("
+            SELECT
+                de.*,
+                COALESCE(
+                    NULLIF(TRIM(CONCAT(COALESCE(ui.first_name, ''), ' ', COALESCE(ui.last_name, ''))), ''),
+                    ua.username
+                ) AS performed_by_name,
+                from_status.name AS from_status_name,
+                to_status.name AS to_status_name
+            FROM document_events de
+            LEFT JOIN user_accounts ua ON de.performed_by = ua.id
+            LEFT JOIN user_info ui ON ua.id = ui.user_account_id
+            LEFT JOIN document_statuses from_status ON de.from_status_id = from_status.id
+            LEFT JOIN document_statuses to_status ON de.to_status_id = to_status.id
+            WHERE de.document_id = ?
+            ORDER BY de.created_at ASC, de.id ASC
+        ");
+        $documentEventsStmt->execute([(int) $case['document_id']]);
+        $documentEvents = $documentEventsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $assignmentsStmt = $this->pdo->prepare("
+            SELECT
+                da.*,
+                r.name AS role_name,
+                assigned_to.username AS assigned_to_username,
+                assigned_by.username AS assigned_by_username,
+                accepted_user.username AS accepted_by_username,
+                CONCAT(
+                    COALESCE(accepted_info.first_name, ''),
+                    ' ',
+                    COALESCE(accepted_info.last_name, '')
+                ) AS accepted_by_name
+            FROM document_assignments da
+            LEFT JOIN roles r ON da.assigned_to_role_id = r.id
+            LEFT JOIN user_accounts assigned_to ON da.assigned_to_user_id = assigned_to.id
+            LEFT JOIN user_accounts assigned_by ON da.assigned_by = assigned_by.id
+            LEFT JOIN user_accounts accepted_user ON da.accepted_by = accepted_user.id
+            LEFT JOIN user_info accepted_info ON accepted_user.id = accepted_info.user_account_id
+            WHERE da.document_id = ?
+            ORDER BY da.created_at ASC, da.id ASC
+        ");
+        $assignmentsStmt->execute([(int) $case['document_id']]);
+        $assignments = $assignmentsStmt->fetchAll(PDO::FETCH_ASSOC);
+
         // ── Finalized-by user name ────────────────────────────────────────────
         $finalizedByName = null;
         if (!empty($case['finalized_by'])) {
@@ -744,6 +848,7 @@ class CommitteeCasesController
         $relatedResubmissions = $this->docService->getRelatedResubmissions((int) $case['document_id']);
 
         $errors  = flash_peek('errors', []);
+        $actionErrors = flash_get('action_errors', []);
         $old     = old_get();
 
         $caseBackUrl = BASE_URL . '/committee/cases';
@@ -763,6 +868,12 @@ class CommitteeCasesController
             $hearingSearch = $_GET['hearing_search'] ?? '';
             if (is_string($hearingSearch) && trim($hearingSearch) !== '') {
                 $hearingReturnParams['search'] = trim($hearingSearch);
+            }
+
+            $hearingDocumentTypeId = $_GET['hearing_document_type_id'] ?? null;
+            if (is_scalar($hearingDocumentTypeId) && ctype_digit((string) $hearingDocumentTypeId)
+                && (int) $hearingDocumentTypeId > 0) {
+                $hearingReturnParams['document_type_id'] = (int) $hearingDocumentTypeId;
             }
 
             $hearingPage = max(1, (int) ($_GET['hearing_page'] ?? 1));
@@ -883,6 +994,7 @@ class CommitteeCasesController
 
         if (!empty($errors)) {
             flash_set('errors', $errors);
+            flash_set('action_errors', $errors);
             flash_set('error', 'Please correct the errors below.');
             redirect('committee/cases/show?id=' . $caseId);
         }
@@ -1716,6 +1828,8 @@ class CommitteeCasesController
                 d.subject_matter,
                 d.date_received,
                 d.time_received,
+                d.current_phase,
+                d.remarks,
                 d.source_name,
                 d.source_contact_number,
                 d.source_address,
@@ -1728,8 +1842,10 @@ class CommitteeCasesController
                 ds.badge_color AS status_badge_color,
                 st.name        AS source_type,
                 eo.name        AS external_office_name,
+                eo.abbreviation AS external_office_abbr,
                 h.name         AS hospital_name,
                 m.name         AS municipality_name,
+                m.type         AS municipality_type,
                 ua.username    AS created_by_username,
                 CONCAT(
                     COALESCE(ui.first_name, ''),

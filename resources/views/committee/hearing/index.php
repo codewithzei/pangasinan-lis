@@ -22,6 +22,8 @@ $totalPages = $totalPages ?? 1;
 $page       = $page       ?? 1;
 $perPage    = $perPage    ?? 20;
 $search     = $search     ?? '';
+$documentTypeId = $documentTypeId ?? 0;
+$documentTypes  = $documentTypes ?? [];
 $counts     = $counts     ?? ['all' => 0, 'scheduled' => 0, 'approved' => 0, 'deferred' => 0, 'remanded' => 0, 'withdrawn' => 0, 'noted' => 0, 'reset' => 0];
 $caseReturnParams = [
     'return_to' => 'hearing',
@@ -29,6 +31,9 @@ $caseReturnParams = [
 ];
 if ($search !== '') {
     $caseReturnParams['hearing_search'] = $search;
+}
+if ($documentTypeId > 0) {
+    $caseReturnParams['hearing_document_type_id'] = (int) $documentTypeId;
 }
 if ($page > 1) {
     $caseReturnParams['hearing_page'] = $page;
@@ -65,12 +70,18 @@ $outcomeBadge = [
  * Build a pagination-preserving URL.
  * Omits `tab` when 'all', omits `search` when empty, omits `page` when 1.
  */
-function hearingUrl(string $newTab = '', string $newSearch = '', int $newPage = 1): string
+function hearingUrl(
+    string $newTab = '',
+    string $newSearch = '',
+    int $newPage = 1,
+    int $newDocumentTypeId = 0
+): string
 {
     $params = [];
     if ($newTab    !== '' && $newTab    !== 'all') $params['tab']    = $newTab;
     if ($newSearch !== '')                          $params['search'] = $newSearch;
     if ($newPage   > 1)                             $params['page']   = $newPage;
+    if ($newDocumentTypeId > 0)                     $params['document_type_id'] = $newDocumentTypeId;
     $qs = $params ? ('?' . http_build_query($params)) : '';
     return BASE_URL . '/committee/hearing' . $qs;
 }
@@ -96,10 +107,10 @@ ob_start();
 <div class="space-y-6">
 
     <!-- ── Page header ───────────────────────────────────────────────────── -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-8 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">COMMITTEE / HEARINGS</p>
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-6 px-6 py-7 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-3xl">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">Committee · Hearings</p>
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                     Committee Hearings
                 </h1>
@@ -107,48 +118,84 @@ ob_start();
                     Manage scheduled hearings, approved outcomes, and finalized cases.
                 </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
-            <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
+            <div class="flex items-center gap-3 border-t border-white/15 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                <span class="h-2.5 w-2.5 rounded-full bg-blue-200 ring-4 ring-blue-200/20"></span>
+                <div>
+                    <p class="text-xs font-medium text-white">Hearing records</p>
+                    <p class="mt-0.5 text-xs text-blue-100/80"><?= htmlspecialchars(date('l, F j, Y')) ?></p>
+                </div>
+            </div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
     <!-- Overview stats -->
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Hearing overview">
-        <div class="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                </svg>
-            </div>
+    <section aria-label="Hearing overview">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-                <p class="text-sm text-gray-500">All Hearings & Cases</p>
-                <p class="text-2xl font-bold text-gray-900"><?= number_format((int) ($counts['all'] ?? 0)) ?></p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">At a glance</p>
+                <h2 class="mt-1 text-xl font-semibold text-gray-900">Hearing activity</h2>
             </div>
+            <p class="text-xs text-gray-500">Scheduled hearings and recorded outcomes</p>
         </div>
-        <div class="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                          d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            </div>
-            <div>
-                <p class="text-sm text-gray-500">Scheduled</p>
-                <p class="text-2xl font-bold text-gray-900"><?= number_format((int) ($counts['scheduled'] ?? 0)) ?></p>
-            </div>
-        </div>
-        <div class="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            </div>
-            <div>
-                <p class="text-sm text-gray-500">Outcomes Recorded</p>
-                <p class="text-2xl font-bold text-gray-900"><?= number_format($outcomeCount) ?></p>
-            </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <span class="absolute inset-x-0 top-0 h-1 bg-blue-600"></span>
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500">All Hearings & Cases</p>
+                        <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900">
+                            <?= number_format((int) ($counts['all'] ?? 0)) ?>
+                        </p>
+                    </div>
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-3 text-[11px] text-gray-400">Hearings and finalized committee cases</p>
+            </article>
+
+            <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <span class="absolute inset-x-0 top-0 h-1 bg-amber-500"></span>
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500">Scheduled</p>
+                        <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900">
+                            <?= number_format((int) ($counts['scheduled'] ?? 0)) ?>
+                        </p>
+                    </div>
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                  d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-3 text-[11px] text-gray-400">Hearings awaiting an outcome</p>
+            </article>
+
+            <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:col-span-2 lg:col-span-1">
+                <span class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></span>
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-sm text-gray-500">Outcomes Recorded</p>
+                        <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900">
+                            <?= number_format($outcomeCount) ?>
+                        </p>
+                    </div>
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-3 text-[11px] text-gray-400">Outcomes finalized across hearings and cases</p>
+            </article>
         </div>
     </section>
 
@@ -157,7 +204,7 @@ ob_start();
     <div class="border-b border-gray-200">
         <nav class="-mb-px flex flex-wrap gap-6" aria-label="Hearing tabs">
             <?php foreach ($tabConfig as $key => [$label, $badgeClass]): ?>
-                <a href="<?= hearingUrl($key, $search) ?>"
+                <a href="<?= hearingUrl($key, $search, 1, (int) $documentTypeId) ?>"
                    class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium
                           transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary
                           <?= $tab === $key
@@ -176,7 +223,7 @@ ob_start();
     </section>
 
     <!-- ── Main list card ────────────────────────────────────────────────── -->
-    <section class="rounded-2xl border border-gray-200 bg-white">
+    <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
         <!-- Toolbar: title + record count + search -->
         <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
@@ -190,7 +237,7 @@ ob_start();
             <form method="GET" action="<?= BASE_URL ?>/committee/hearing"
                   class="flex flex-col gap-3 sm:flex-row sm:items-center" role="search">
                 <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
-                <div class="relative">
+                <div class="relative min-w-0 flex-1 sm:flex-none">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -205,17 +252,30 @@ ob_start();
                                   focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20
                                   sm:w-72">
                 </div>
+                <select name="document_type_id" aria-label="Filter by document type"
+                        class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700
+                               focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-52">
+                    <option value="">All document types</option>
+                    <?php foreach ($documentTypes as $documentType): ?>
+                        <option value="<?= (int) $documentType['id'] ?>"
+                            <?= (int) $documentTypeId === (int) $documentType['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($documentType['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
                 <button type="submit"
-                        class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium
-                               text-gray-700 hover:bg-gray-50 transition">
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold
+                               text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none
+                               focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                     Search
                 </button>
-                <?php if ($search !== ''): ?>
+                <?php if ($search !== '' || $documentTypeId > 0): ?>
                     <a href="<?= hearingUrl($tab) ?>"
-                       class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium
-                              text-gray-700 hover:bg-gray-50 transition text-center"
-                       aria-label="Clear search">
-                        Clear
+                       class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-center text-sm font-medium
+                              text-gray-700 transition hover:bg-gray-50 focus:outline-none
+                              focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                       aria-label="Clear filters">
+                        Clear filters
                     </a>
                 <?php endif; ?>
             </form>
@@ -247,9 +307,9 @@ ob_start();
                     </span>
                 </div>
                 <a href="#" id="openSharePageBtn"
-                   class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2
+                   class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2
                           text-sm font-semibold text-white hover:bg-indigo-700 transition
-                          focus:outline-none focus-visible:ring-2 focus-visible:ring-primary
+                          shadow-sm hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary
                           opacity-50 pointer-events-none"
                    aria-disabled="true"
                    role="button">
@@ -264,18 +324,16 @@ ob_start();
 
         <!-- Table -->
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+            <table class="w-full min-w-[1050px] text-left text-sm">
+                <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                        <th class="px-4 py-3 font-medium w-10" aria-label="Select document"></th>
-                        <th class="px-6 py-3 font-medium">Document</th>
-                        <th class="px-6 py-3 font-medium">Outcome / Status</th>
-                        <th class="px-6 py-3 font-medium">Subject</th>
-                        <th class="px-6 py-3 font-medium">Agenda</th>
-                        <th class="px-6 py-3 font-medium">Committees</th>
-                        <th class="px-6 py-3 font-medium">Recorded By</th>
-                        <th class="px-6 py-3 font-medium">Report</th>
-                        <th class="px-6 py-3 font-medium text-right">Actions</th>
+                        <th class="w-10 px-4 py-3 font-bold" aria-label="Select document"></th>
+                        <th class="px-4 py-3 font-bold">Tracking Number / Proposed Number</th>
+                        <th class="px-4 py-3 font-bold">Subject Matter / Document Type</th>
+                        <th class="px-4 py-3 font-bold">Outcome / Status</th>
+                        <th class="px-4 py-3 font-bold">Agenda / Recorded By</th>
+                        <th class="px-4 py-3 font-bold">Report</th>
+                        <th class="px-4 py-3 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -283,7 +341,7 @@ ob_start();
                     <?php if (empty($documents)): ?>
                         <!-- Empty state -->
                         <tr>
-                            <td colspan="9"
+                            <td colspan="7"
                                 class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -293,8 +351,8 @@ ob_start();
                                     </svg>
                                 </div>
                                 <p class="mt-4 text-sm font-medium text-gray-700">
-                                    <?php if ($search !== ''): ?>
-                                        No results match your search.
+                                    <?php if ($search !== '' || $documentTypeId > 0): ?>
+                                        No results match the selected filters.
                                     <?php elseif ($tab === 'scheduled'): ?>
                                         No scheduled hearings.
                                     <?php elseif ($tab === 'approved'): ?>
@@ -314,9 +372,9 @@ ob_start();
                                     <?php endif; ?>
                                 </p>
                                 <p class="mt-1 text-xs text-gray-500">
-                                    <?php if ($search !== ''): ?>
-                                        Try a different search term or
-                                        <a href="<?= hearingUrl($tab) ?>" class="text-primary hover:underline">clear the search</a>.
+                                    <?php if ($search !== '' || $documentTypeId > 0): ?>
+                                        Try different filters or
+                                        <a href="<?= hearingUrl($tab) ?>" class="font-medium text-primary hover:underline">clear all filters</a>.
                                     <?php elseif ($tab === 'scheduled'): ?>
                                         Documents will appear here once an agenda is scheduled and their status is <strong>On Going</strong>.
                                     <?php elseif ($tab === 'all'): ?>
@@ -360,16 +418,16 @@ ob_start();
                                 ? date('g:i A', strtotime($doc['agenda_time'])) : '';
                             $outcomeDate = !empty($doc['outcome_date'])
                                 ? date('M j, Y', strtotime($doc['outcome_date'])) : '';
+                            $proposedNumber = trim((string) ($doc['proposed_number'] ?? ''));
                             ?>
-                            <tr class="hover:bg-gray-50/50 transition
-                                       <?= $isEligible ? 'shareable-doc-row' : '' ?>
-                                       <?= $hasReport  ? 'opacity-75' : '' ?>"
+                            <tr class="transition hover:bg-blue-50/40
+                                       <?= $isEligible ? 'shareable-doc-row' : '' ?>"
                                 data-doc-id="<?= (int) $doc['document_id'] ?>"
                                 data-tracking="<?= htmlspecialchars($doc['tracking_number'] ?? '') ?>"
                                 data-has-report="<?= $hasReport ? '1' : '0' ?>">
 
                                 <!-- ── Checkbox: eligible hearing or case item ───────── -->
-                                <td class="px-4 py-4">
+                                <td class="px-3 py-3">
                                     <?php if ($isEligible): ?>
                                         <input type="checkbox"
                                                class="doc-checkbox h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
@@ -378,56 +436,65 @@ ob_start();
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- ── Document: tracking number + type badge ──────────── -->
-                                <td class="px-6 py-4">
+                                <!-- ── Tracking number and proposed number ─────────────── -->
+                                <td class="px-4 py-3">
                                     <div class="flex flex-col gap-1">
-                                        <span class="font-mono text-sm font-bold text-primary">
+                                        <span class="font-mono text-sm font-bold text-gray-900">
                                             <?= htmlspecialchars($doc['tracking_number'] ?? '—') ?>
                                         </span>
-                                        <?php if (!empty($doc['document_type_name'])): ?>
-                                            <span class="inline-flex w-fit items-center rounded-full px-2 py-0.5
-                                                         text-xs font-medium text-white"
-                                                  style="background-color:<?= htmlspecialchars($doc['document_type_badge_color'] ?? '#6B7280') ?>">
-                                                <?= htmlspecialchars($doc['document_type_name']) ?>
+                                        <?php if ($proposedNumber !== ''): ?>
+                                            <span class="text-xs text-gray-500">
+                                                Proposed:
+                                                <span class="font-mono font-medium text-gray-700"><?= htmlspecialchars($proposedNumber) ?></span>
                                             </span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
 
+                                <!-- ── Subject matter and document type ───────────────── -->
+                                <td class="px-4 py-3">
+                                    <p class="max-w-xs whitespace-normal break-words text-sm font-medium text-gray-900">
+                                        <?= htmlspecialchars($doc['subject_matter'] ?? '—') ?>
+                                    </p>
+                                    <?php if (!empty($doc['document_type_name'])): ?>
+                                        <span class="mt-1 inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-4"
+                                              style="background-color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>1a;
+                                                     color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>;">
+                                            <?= htmlspecialchars($doc['document_type_name']) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+
                                 <!-- ── Outcome / document status ──────────────────────── -->
-                                <td class="px-6 py-4">
-                                    <div class="flex flex-col gap-1.5">
+                                <td class="px-4 py-3">
+                                    <div class="flex max-w-full flex-col items-start gap-1.5">
                                         <?php if ($isScheduled): ?>
-                                            <span class="inline-flex w-fit items-center gap-1 rounded-full
-                                                         bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                                            <span class="inline-flex max-w-full items-center gap-1 rounded-full
+                                                         bg-amber-100 px-2.5 py-1 text-xs font-semibold leading-4 text-amber-700">
                                                 <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" aria-hidden="true"></span>
                                                 Scheduled
                                             </span>
                                         <?php elseif ($outcomeDisplay): ?>
-                                            <span class="inline-flex w-fit items-center rounded-full px-2.5 py-0.5
-                                                         text-xs font-semibold <?= $outcomeCls ?>">
+                                            <span class="inline-flex max-w-full items-center rounded-full px-2.5 py-1
+                                                         text-xs font-semibold leading-4 <?= $outcomeCls ?>">
                                                 <?= htmlspecialchars($outcomeDisplay) ?>
                                             </span>
                                         <?php endif; ?>
                                         <?php if (!empty($doc['status'])): ?>
-                                            <span class="inline-flex w-fit items-center rounded-full px-2 py-0.5
-                                                         text-xs font-medium text-white"
-                                                  style="background-color:<?= htmlspecialchars($doc['status_badge_color'] ?? '#6B7280') ?>">
+                                            <?php $statusBadgeColor = $doc['status_badge_color'] ?? '#6B7280'; ?>
+                                            <span class="inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1
+                                                         text-xs font-semibold leading-4"
+                                                  style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>1a; color: <?= htmlspecialchars($statusBadgeColor) ?>;">
+                                                <span class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                                      style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>;"></span>
                                                 <?= htmlspecialchars($doc['status']) ?>
                                             </span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
 
-                                <!-- ── Subject matter ─────────────────────────────────── -->
-                                <td class="px-6 py-4">
-                                    <p class="max-w-xs text-sm text-gray-800 line-clamp-2">
-                                        <?= htmlspecialchars($doc['subject_matter'] ?? '—') ?>
-                                    </p>
-                                </td>
-
-                                <!-- ── Agenda date / time / venue ─────────────────────── -->
-                                <td class="px-6 py-4">
+                                <!-- ── Agenda details and recorded-by information ────── -->
+                                <td class="px-4 py-3">
                                     <div class="flex flex-col gap-0.5 text-xs text-gray-600 whitespace-nowrap">
                                         <span class="flex items-center gap-1">
                                             <svg class="h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" stroke="currentColor"
@@ -453,39 +520,23 @@ ob_start();
                                             </span>
                                         <?php endif; ?>
                                     </div>
-                                </td>
-
-                                <!-- ── Committee names ────────────────────────────────── -->
-                                <td class="px-6 py-4">
-                                    <?php if (!empty($doc['committee_names'])): ?>
-                                        <span class="text-xs text-gray-600 line-clamp-2 max-w-[12rem]">
-                                            <?= htmlspecialchars($doc['committee_names']) ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400">—</span>
-                                    <?php endif; ?>
-                                </td>
-
-                                <!-- ── Recorded by / outcome date ─────────────────────── -->
-                                <td class="px-6 py-4">
                                     <?php if (!empty($doc['outcome_by']) || $outcomeDate !== ''): ?>
-                                        <div class="flex flex-col gap-0.5 text-xs text-gray-500 whitespace-nowrap">
+                                        <div class="mt-2 border-t border-gray-100 pt-2 text-xs">
                                             <?php if (!empty($doc['outcome_by'])): ?>
-                                                <span class="font-medium text-gray-700">
-                                                    <?= htmlspecialchars($doc['outcome_by']) ?>
-                                                </span>
+                                                <p class="font-medium text-gray-700">
+                                                    <span class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Recorded by</span>
+                                                    <span class="ml-1"><?= htmlspecialchars($doc['outcome_by']) ?></span>
+                                                </p>
                                             <?php endif; ?>
                                             <?php if ($outcomeDate !== ''): ?>
-                                                <span><?= htmlspecialchars($outcomeDate) ?></span>
+                                                <p class="mt-0.5 text-gray-500"><?= htmlspecialchars($outcomeDate) ?></p>
                                             <?php endif; ?>
                                         </div>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400">—</span>
                                     <?php endif; ?>
                                 </td>
 
                                 <!-- ── Committee report ───────────────────────────────── -->
-                                <td class="px-6 py-4">
+                                <td class="px-4 py-3">
                                     <?php if ($hasReport && !empty($doc['report_number'])): ?>
                                         <div class="flex flex-col gap-1">
                                                           <a href="<?= BASE_URL ?>/committee/reports/show?id=<?= (int) $doc['report_id'] ?>"
@@ -517,15 +568,13 @@ ob_start();
                                 </td>
 
                                 <!-- ── Actions ────────────────────────────────────────── -->
-                                <td class="px-6 py-4 text-right">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="px-4 py-3 text-right">
+                                    <div class="ml-auto flex w-full max-w-56 flex-col items-end gap-1">
 
                                         <?php if ($isCaseOutcome): ?>
                                             <?php if ($isCaseOwner): ?>
                                                 <a href="<?= BASE_URL ?>/committee/cases/show?id=<?= (int) $doc['case_id'] ?>&<?= htmlspecialchars(http_build_query($caseReturnParams)) ?>"
-                                                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200
-                                                          bg-white text-gray-500 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600
-                                                          focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                   class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                    title="View Case"
                                                    aria-label="View case">
                                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -534,53 +583,61 @@ ob_start();
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                               d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                                     </svg>
+                                                    <span>View case</span>
                                                 </a>
                                             <?php endif; ?>
                                             <?php if ($isCaseOwner && $isApproved && empty($doc['report_id'])): ?>
                                                 <a href="<?= BASE_URL ?>/committee/cases/report?case_id=<?= (int) $doc['case_id'] ?>"
-                                                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200
-                                                          bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100
-                                                          focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                                                   class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                    title="Create Committee Report"
                                                    aria-label="Create Committee Report">
-                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                               d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                                     </svg>
+                                                    <span>Create report</span>
                                                 </a>
                                             <?php endif; ?>
 
                                         <?php elseif ($isScheduled): ?>
                                             <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= (int) $doc['document_id'] ?>"
-                                               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-primary
-                                                      bg-primary text-white transition hover:bg-indigo-700
-                                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                               class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                title="Record Hearing Outcome"
                                                aria-label="Record Hearing Outcome">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                           d="M8 5h8a2 2 0 012 2v13H6V7a2 2 0 012-2zm2-2h4v4h-4zM9 12h6m-6 4h6"/>
                                                 </svg>
+                                                <span>Record outcome</span>
                                             </a>
 
                                         <?php elseif ($isApproved && empty($doc['report_id'])): ?>
                                             <?php if ($isMfr): ?>
                                                 <a href="<?= BASE_URL ?>/committee/hearing/share-to-report?<?= http_build_query(['document_ids' => [(int) $doc['document_id']]]) ?>"
-                                                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200
-                                                          bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100
-                                                          focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                                                   title="Share to Committee Report"
-                                                   aria-label="Share to Committee Report">
-                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                   class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                   title="Create Committee Report"
+                                                   aria-label="Create Committee Report">
+                                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                              d="M12 4v16m8-8H4"/>
+                                                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2-2z"/>
                                                     </svg>
+                                                    <span>Create report</span>
+                                                </a>
+                                                <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= (int) $doc['document_id'] ?>"
+                                                   class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium leading-4 text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                   title="View Hearing Details"
+                                                   aria-label="View Hearing Details">
+                                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                              d="M2.458 12C3.732 7.943 7.523 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.065 7-9.542 7s-8.268-2.943-9.542-7z"/>
+                                                    </svg>
+                                                    <span>View</span>
                                                 </a>
                                             <?php else: ?>
                                             <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= (int) $doc['document_id'] ?>"
-                                               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200
-                                                      bg-white text-gray-500 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600
-                                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                               class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium leading-4 text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                title="View Hearing Details"
                                                aria-label="View Hearing Details">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -589,28 +646,25 @@ ob_start();
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                           d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                                 </svg>
+                                                <span>View</span>
                                             </a>
                                             <?php if (!empty($doc['hearing_id'])): ?>
                                                 <a href="<?= BASE_URL ?>/committee/hearing/report?document_id=<?= (int) $doc['document_id'] ?>&hearing_id=<?= (int) $doc['hearing_id'] ?>"
-                                                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200
-                                                          bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100
-                                                          focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                                                   class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                    title="Create Committee Report"
                                                    aria-label="Create Committee Report">
-                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                               d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                                     </svg>
+                                                    <span>Create report</span>
                                                 </a>
                                             <?php endif; ?>
                                             <?php endif; ?>
 
                                         <?php elseif ($isApproved && !empty($doc['report_id'])): ?>
-                                            <?php if (!$isMfr): ?>
                                             <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= (int) $doc['document_id'] ?>"
-                                               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200
-                                                      bg-white text-gray-500 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600
-                                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                               class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                title="View Hearing Details"
                                                aria-label="View Hearing Details">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -619,36 +673,32 @@ ob_start();
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                           d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                                 </svg>
+                                                <span>View</span>
                                             </a>
-                                            <?php endif; ?>
                                             <a href="<?= BASE_URL ?>/committee/hearing/report/show?id=<?= (int) $doc['report_id'] ?>"
-                                               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200
-                                                      bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100
-                                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                                               class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                title="View Committee Report"
                                                aria-label="View Committee Report">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                                 </svg>
+                                                <span>View report</span>
                                             </a>
 
                                         <?php elseif ($isReset): ?>
                                             <a href="<?= BASE_URL ?>/committee/referred/agenda?id=<?= (int) $doc['document_id'] ?>"
-                                               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200
-                                                      bg-blue-50 text-blue-700 transition hover:bg-blue-100
-                                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                               class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                title="Reschedule Agenda"
                                                aria-label="Reschedule Agenda">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                           d="M4 4v6h6M20 20v-6h-6M5.64 18.36A9 9 0 0118.36 5.64"/>
                                                 </svg>
+                                                <span>Reschedule</span>
                                             </a>
                                             <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= (int) $doc['document_id'] ?>"
-                                               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200
-                                                      bg-white text-gray-500 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600
-                                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                               class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                title="View Hearing Details"
                                                aria-label="View Hearing Details">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -657,13 +707,12 @@ ob_start();
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                           d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                                 </svg>
+                                                <span>View</span>
                                             </a>
 
                                         <?php else: ?>
                                             <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= (int) $doc['document_id'] ?>"
-                                               class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200
-                                                      bg-white text-gray-500 transition hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600
-                                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                               class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                title="View Hearing Details"
                                                aria-label="View Hearing Details">
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -672,6 +721,7 @@ ob_start();
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                           d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                                 </svg>
+                                                <span>View</span>
                                             </a>
                                         <?php endif; ?>
 
@@ -689,37 +739,39 @@ ob_start();
         <?php if ($totalPages > 1): ?>
             <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
                 <p class="text-xs text-gray-500">
-                    Showing page
-                    <span class="font-medium text-gray-700"><?= $page ?></span>
+                    Showing
+                    <span class="font-medium text-gray-700"><?= number_format(($page - 1) * $perPage + 1) ?>-<?= number_format(min($page * $perPage, $total)) ?></span>
                     of
-                    <span class="font-medium text-gray-700"><?= $totalPages ?></span>
-                    (<?= number_format($total) ?> total records)
+                    <span class="font-medium text-gray-700"><?= number_format($total) ?></span>
+                    records
                 </p>
                 <nav class="flex items-center gap-1" aria-label="Pagination">
                     <?php if ($page > 1): ?>
-                        <a href="<?= hearingUrl($tab, $search, $page - 1) ?>"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium
-                                  text-gray-700 hover:bg-gray-50 transition"
-                           aria-label="Previous page">
-                            Prev
-                        </a>
+                            <a href="<?= hearingUrl($tab, $search, $page - 1, (int) $documentTypeId) ?>"
+                               class="rounded-xl border border-gray-200 px-3 py-2 text-sm font-medium
+                                      text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary
+                                      focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                               aria-label="Previous page">
+                                Previous
+                            </a>
                     <?php endif; ?>
 
                     <?php for ($p = max(1, $page - 2); $p <= min($totalPages, $page + 2); $p++): ?>
-                        <a href="<?= hearingUrl($tab, $search, $p) ?>"
-                           class="rounded-lg border px-3 py-1.5 text-sm font-medium transition
+                        <a href="<?= hearingUrl($tab, $search, $p, (int) $documentTypeId) ?>"
+                           class="rounded-xl border px-3 py-2 text-sm font-semibold transition
                                   <?= $p === $page
-                                      ? 'border-primary bg-primary text-white'
-                                      : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>"
+                                      ? 'border-primary bg-primary text-white shadow-sm'
+                                      : 'border-gray-200 text-gray-700 hover:border-primary hover:bg-blue-50 hover:text-primary' ?>"
                            <?= $p === $page ? 'aria-current="page"' : '' ?>>
                             <?= $p ?>
                         </a>
                     <?php endfor; ?>
 
                     <?php if ($page < $totalPages): ?>
-                        <a href="<?= hearingUrl($tab, $search, $page + 1) ?>"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium
-                                  text-gray-700 hover:bg-gray-50 transition"
+                        <a href="<?= hearingUrl($tab, $search, $page + 1, (int) $documentTypeId) ?>"
+                           class="rounded-xl border border-gray-200 px-3 py-2 text-sm font-medium
+                                  text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary
+                                  focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                            aria-label="Next page">
                             Next
                         </a>

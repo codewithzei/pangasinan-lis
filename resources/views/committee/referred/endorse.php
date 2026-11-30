@@ -23,69 +23,32 @@ ob_start();
 
 <div class="space-y-6">
 
-    <!-- Page header -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-7 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">COMMITTEE / REFERRED DOCUMENTS / ENDORSE</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                    Endorse to Opinion Offices
+    <!-- Page header, matching the Committee document detail header -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= BASE_URL ?>/committee/referred"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back to Referred Documents">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">Committee · Endorse to Opinion Offices</p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($document['tracking_number'] ?? 'Document Details') ?>
                 </h1>
-                <p class="mt-1 text-sm text-blue-100">
-                    Select one or more opinion offices to receive this referred document.
-                </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="<?= BASE_URL ?>/committee/referred" class="hover:text-primary transition">Referred Documents</a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <span class="font-medium text-gray-700">Endorse</span>
-    </nav>
+    <div class="space-y-6">
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-        <!-- Left: document summary -->
-        <div class="xl:col-span-1">
-            <div class="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
-                <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Document</h2>
-                <div>
-                    <p class="text-xs text-gray-400">Tracking Number</p>
-                    <p class="mt-0.5 font-semibold text-primary"><?= htmlspecialchars($document['tracking_number'] ?? '—') ?></p>
-                </div>
-                <div>
-                    <p class="text-xs text-gray-400">Subject Matter</p>
-                    <p class="mt-0.5 text-sm text-gray-800 line-clamp-4"><?= htmlspecialchars($document['subject_matter'] ?? '—') ?></p>
-                </div>
-                <div>
-                    <p class="text-xs text-gray-400">Document Type</p>
-                    <p class="mt-0.5 text-sm text-gray-700"><?= htmlspecialchars($document['document_type_name'] ?? '—') ?></p>
-                </div>
-                <div>
-                    <p class="text-xs text-gray-400">Current Status</p>
-                    <?php if (!empty($document['status'])): ?>
-                        <span class="mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
-                              style="background-color:<?= htmlspecialchars($document['status_badge_color'] ?? '#6B7280') ?>;">
-                            <?= htmlspecialchars($document['status']) ?>
-                        </span>
-                    <?php else: ?>
-                        <p class="text-sm text-gray-400">—</p>
-                    <?php endif; ?>
-                </div>
-                <div>
-                    <p class="text-xs text-gray-400">Cycle</p>
-                    <p class="mt-0.5 text-sm text-gray-700">Cycle #<?= (int) ($cycle['cycle_number'] ?? 0) ?></p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right: endorsement form -->
-        <div class="xl:col-span-2">
+        <!-- Endorsement form is placed first, before document details -->
+        <div>
             <form method="POST" action="<?= BASE_URL ?>/committee/referred/endorse"
                   id="endorseForm" novalidate>
                 <input type="hidden" name="document_id" value="<?= $documentId ?>">
@@ -120,6 +83,7 @@ ob_start();
                                     $label    = $abbr !== '' ? htmlspecialchars($abbr) : $fullName;
                                     $oldIds   = (array) (old_get()['office_ids'] ?? []);
                                     $checked  = in_array((string) $office['id'], $oldIds, true) ? 'checked' : '';
+                                    $isOthers = strcasecmp(trim((string) ($office['name'] ?? '')), 'Others') === 0;
                                     ?>
                                     <label title="<?= $fullName ?>"
                                            class="office-label flex cursor-pointer items-center gap-2 rounded-xl border
@@ -130,6 +94,7 @@ ob_start();
                                         <input type="checkbox" name="office_ids[]"
                                                value="<?= (int) $office['id'] ?>"
                                                <?= $checked ?>
+                                               <?= $isOthers ? 'data-others-checkbox="true"' : '' ?>
                                                class="h-4 w-4 rounded border-gray-300 text-indigo-600
                                                       focus:ring-indigo-500 office-checkbox">
                                         <span class="truncate"><?= $label ?></span>
@@ -137,6 +102,43 @@ ob_start();
                                 <?php endforeach; ?>
                             </div>
                         </fieldset>
+
+                        <!-- Custom opinion offices -->
+                        <div id="otherOfficesPanel" class="hidden rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
+                            <div class="mb-3 flex items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-gray-800">Other Opinion Offices</h3>
+                                    <p class="mt-0.5 text-xs text-gray-500">Add one or more custom office names.</p>
+                                </div>
+                                <button type="button" id="addOtherOfficeBtn"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
+                                    <span aria-hidden="true">+</span> Add another
+                                </button>
+                            </div>
+                            <div id="otherOfficesList" class="space-y-2">
+                                <?php
+                                $oldOtherNames = array_values(array_filter(array_map(
+                                    static fn ($name): string => trim((string) $name),
+                                    (array) (old_get()['other_office_names'] ?? [])
+                                )));
+                                if ($oldOtherNames === []) {
+                                    $oldOtherNames = [''];
+                                }
+                                ?>
+                                <?php foreach ($oldOtherNames as $oldOtherName): ?>
+                                    <div class="other-office-row flex gap-2">
+                                        <input type="text" name="other_office_names[]"
+                                               maxlength="255"
+                                               value="<?= htmlspecialchars($oldOtherName, ENT_QUOTES, 'UTF-8') ?>"
+                                               class="block min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                               placeholder="e.g. Provincial Budget Office">
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <p id="otherOfficesError" class="mt-2 hidden text-xs font-medium text-red-600">
+                                Please enter at least one other opinion office name.
+                            </p>
+                        </div>
 
                         <!-- Select all / clear controls -->
                         <div class="flex gap-3 text-xs">
@@ -168,15 +170,7 @@ ob_start();
                     </div>
 
                     <!-- Action row -->
-                    <div class="flex items-center justify-between gap-3 border-t border-gray-100 pt-5">
-                        <a href="<?= BASE_URL ?>/committee/referred"
-                           class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                                  px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                            </svg>
-                            Cancel
-                        </a>
+                    <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
                         <?php if (!empty($opinionOffices)): ?>
                             <button type="submit" id="endorseBtn"
                                     class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5
@@ -203,7 +197,23 @@ ob_start();
             </form>
         </div>
 
-    </div><!-- /grid -->
+        <!-- Full document details, matching the Committee Inbox detail layout -->
+        <?php $documentTypeName = $document['document_type_name'] ?? '—'; ?>
+        <section aria-label="<?= htmlspecialchars($documentTypeName) ?> document details">
+            <?php
+            $document['status'] = $document['status'] ?? '—';
+            $document['source_type'] = $document['source_type'] ?? '—';
+            $pageSubtitle = $document['tracking_number'] ?? 'Document Details';
+            $detailBackUrl = BASE_URL . '/committee/referred';
+            $detailBackLabel = 'Back to Referred Documents';
+            $showMfrRelationship = false;
+            $renderAsPartial = true;
+            $showAssignmentDetails = true;
+            require __DIR__ . '/document-show.php';
+            ?>
+        </section>
+
+    </div>
 
 </div>
 
@@ -214,6 +224,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const clearAll    = document.getElementById('clearAllBtn');
     const countBadge  = document.getElementById('selectedCount');
     const errBox      = document.getElementById('officeChecklistError');
+    const othersPanel = document.getElementById('otherOfficesPanel');
+    const othersList  = document.getElementById('otherOfficesList');
+    const addOthers   = document.getElementById('addOtherOfficeBtn');
+    const othersError = document.getElementById('otherOfficesError');
     const form        = document.getElementById('endorseForm');
     const endorseBtn  = document.getElementById('endorseBtn');
 
@@ -221,6 +235,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const n = document.querySelectorAll('.office-checkbox:checked').length;
         if (countBadge) countBadge.textContent = n + ' selected';
         if (errBox && n > 0) errBox.classList.add('hidden');
+
+        const othersChecked = document.querySelector('.office-checkbox[data-others-checkbox="true"]:checked');
+        if (othersPanel) {
+            othersPanel.classList.toggle('hidden', !othersChecked);
+        }
+        if (othersChecked && othersError) othersError.classList.add('hidden');
     }
 
     checkboxes.forEach(cb => cb.addEventListener('change', updateCount));
@@ -239,6 +259,23 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    if (addOthers && othersList) {
+        addOthers.addEventListener('click', function () {
+            const row = document.createElement('div');
+            row.className = 'other-office-row flex gap-2';
+            row.innerHTML = '<input type="text" name="other_office_names[]" maxlength="255" class="block min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" placeholder="e.g. Provincial Budget Office"><button type="button" class="remove-other-office shrink-0 rounded-lg border border-gray-200 px-2.5 text-sm text-gray-500 hover:bg-white hover:text-red-600" aria-label="Remove opinion office">×</button>';
+            othersList.appendChild(row);
+            row.querySelector('input').focus();
+        });
+
+        othersList.addEventListener('click', function (event) {
+            const removeButton = event.target.closest('.remove-other-office');
+            if (removeButton) {
+                removeButton.closest('.other-office-row').remove();
+            }
+        });
+    }
+
     if (form && endorseBtn) {
         form.addEventListener('submit', function (e) {
             const checked = document.querySelectorAll('.office-checkbox:checked').length;
@@ -248,6 +285,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 errBox && errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 return;
             }
+
+            const othersChecked = document.querySelector('.office-checkbox[data-others-checkbox="true"]:checked');
+            if (othersChecked) {
+                const names = Array.from(document.querySelectorAll('input[name="other_office_names[]"]'))
+                    .map(input => input.value.trim())
+                    .filter(Boolean);
+                if (names.length === 0) {
+                    e.preventDefault();
+                    if (othersError) othersError.classList.remove('hidden');
+                    othersError && othersError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    return;
+                }
+            }
+
             endorseBtn.disabled = true;
             endorseBtn.innerHTML =
                 '<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">' +

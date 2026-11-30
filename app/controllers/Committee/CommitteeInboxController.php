@@ -397,8 +397,51 @@ class CommitteeInboxController
 
     public function show(): void
     {
+        $this->renderShow(false);
+    }
+
+    public function showNoted(): void
+    {
+        $this->renderShow(true);
+    }
+
+    private function renderShow(bool $fromNotedDocuments): void
+    {
         $userId     = auth_id();
         $documentId = (int) ($_GET['id'] ?? 0);
+        $detailReturnUrl = $fromNotedDocuments ? 'committee/noted-documents' : 'committee/inbox';
+
+        if ($fromNotedDocuments) {
+            $tab = trim((string) ($_GET['tab'] ?? 'ordinances'));
+            $validTabs = [
+                'ordinances',
+                'resolutions',
+                'municipal_ordinances',
+                'municipal_resolutions',
+                'cases',
+                'communications',
+                'others',
+            ];
+            if (!in_array($tab, $validTabs, true)) {
+                $tab = 'ordinances';
+            }
+
+            $returnQuery = [
+                'tab' => $tab,
+                'page' => max(1, (int) ($_GET['page'] ?? 1)),
+            ];
+            $search = trim((string) ($_GET['search'] ?? ''));
+            $status = trim((string) ($_GET['status'] ?? ''));
+            if ($search !== '') {
+                $returnQuery['search'] = $search;
+            }
+            if (ctype_digit($status) && $status !== '') {
+                $returnQuery['status'] = $status;
+            }
+            $committeeShowBackUrl = BASE_URL . '/committee/noted-documents?' . http_build_query($returnQuery);
+        } else {
+            $committeeShowBackUrl = BASE_URL . '/committee/inbox';
+        }
 
         if ($userId === null) {
             flash_set('error', 'You must be logged in.');
@@ -406,7 +449,7 @@ class CommitteeInboxController
         }
         if ($documentId <= 0) {
             flash_set('error', 'Invalid document ID.');
-            redirect('committee/inbox');
+            redirect($detailReturnUrl);
         }
 
         $committeeRoleId = $this->requireCommitteeRoleId();
@@ -448,7 +491,27 @@ class CommitteeInboxController
 
         if (!$document) {
             flash_set('error', 'Document not found.');
-            redirect('committee/inbox');
+            redirect($detailReturnUrl);
+        }
+
+        if ($fromNotedDocuments) {
+            $notedStmt = $this->pdo->prepare("
+                SELECT 1
+                FROM document_routes dr
+                INNER JOIN routing_options ro
+                    ON ro.id = dr.routing_option_id
+                   AND ro.name = 'Noted'
+                   AND ro.is_deleted = 0
+                WHERE dr.document_id = ?
+                  AND dr.from_phase = 'COMMITTEE'
+                  AND dr.to_phase = 'COMMITTEE'
+                LIMIT 1
+            ");
+            $notedStmt->execute([$documentId]);
+            if (!$notedStmt->fetchColumn()) {
+                flash_set('error', 'This document is not available in Committee Noted Documents.');
+                redirect('committee/noted-documents');
+            }
         }
 
         // ── Find the current Committee assignment for this document ────────────
@@ -477,7 +540,7 @@ class CommitteeInboxController
 
         // ── Access control for ACCEPTED documents ──────────────────────────────
         // If the document is ACCEPTED by a different user, deny access entirely.
-        if ($activeAssignment === false) {
+        if (!$fromNotedDocuments && $activeAssignment === false) {
             $otherOwnerStmt = $this->pdo->prepare("
                 SELECT id FROM document_assignments
                 WHERE document_id         = ?
@@ -492,7 +555,7 @@ class CommitteeInboxController
             $otherOwnerStmt->execute([$documentId, $committeeRoleId, $userId]);
             if ($otherOwnerStmt->fetch()) {
                 flash_set('error', 'This document is assigned to another Committee user.');
-                redirect('committee/inbox');
+                redirect($detailReturnUrl);
             }
         }
 

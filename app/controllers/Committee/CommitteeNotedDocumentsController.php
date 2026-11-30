@@ -160,7 +160,7 @@ class CommitteeNotedDocumentsController
         $pageTitle        = 'Noted Documents';
         $pageSubtitle     = 'Copies of documents marked as Noted by Committee, organized by document type.';
         $notedBaseUrl     = BASE_URL . '/committee/noted-documents';
-        $documentViewUrl  = BASE_URL . '/committee/inbox/show?id=';
+        $documentViewUrl  = BASE_URL . '/committee/noted-documents/show?id=';
         $includeCommunications = true;
 
         ob_start();
