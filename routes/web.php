@@ -16,9 +16,29 @@ return [
         'controller' => 'Public/PublicPortalController',
         'action' => 'members',
     ],
+    'public/portal/members/profile' => [
+        'controller' => 'Public/PublicPortalController',
+        'action' => 'memberProfile',
+    ],
     'public/portal/documents' => [
         'controller' => 'Public/PublicPortalController',
         'action' => 'documents',
+    ],
+    'public/portal/search' => [
+        'controller' => 'Public/PublicPortalController',
+        'action' => 'search',
+    ],
+    'public/portal/sessions' => [
+        'controller' => 'Public/PublicPortalController',
+        'action' => 'sessions',
+    ],
+    'public/portal/session-download' => [
+        'controller' => 'Public/PublicPortalController',
+        'action' => 'downloadSessionMaterial',
+    ],
+    'public/portal/sample-download' => [
+        'controller' => 'Public/PublicPortalController',
+        'action' => 'sampleDownload',
     ],
     'public/portal/documents/view' => [
         'controller' => 'Public/PublicPortalController',

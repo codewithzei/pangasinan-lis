@@ -103,7 +103,7 @@ $pageTitle = $pageTitle ?? APP_SHORT_NAME;
 
     <script src="<?= BASE_URL ?>/public/assets/js/app.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/app.js') ?>"></script>
     <script src="<?= BASE_URL ?>/public/assets/js/approval-file-upload.js"></script>
-    <script src="<?= BASE_URL ?>/public/assets/js/document-attachment-preview.js"
+    <script src="<?= BASE_URL ?>/public/assets/js/document-attachment-preview.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/document-attachment-preview.js') ?>"
             data-base-url="<?= htmlspecialchars(BASE_URL) ?>"></script>
 
 </body>

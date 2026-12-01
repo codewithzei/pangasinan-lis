@@ -1,231 +1,250 @@
-<!-- Page Header -->
-<section class="portal-hero text-white py-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center gap-3 text-primary-100 mb-3">
-            <a href="<?= BASE_URL ?>/public/portal" class="hover:text-white transition-colors">
-                <i class="fa-solid fa-home"></i> Portal
-            </a>
-            <i class="fa-solid fa-chevron-right text-sm"></i>
-            <span>SP Members</span>
-        </div>
-        <h1 class="text-3xl sm:text-4xl font-bold mb-3">Sangguniang Panlalawigan Members</h1>
-        <p class="text-primary-100 text-lg max-w-3xl">
-            Meet the elected officials serving the Province of Pangasinan. View their profiles, 
-            positions, and district representations.
+<?php
+$membersUrl = BASE_URL . '/public/portal/members';
+$memberFilterParams = [];
+if (($search ?? '') !== '') {
+    $memberFilterParams['search'] = $search;
+}
+if (($position ?? '') !== '') {
+    $memberFilterParams['position'] = $position;
+}
+
+$getMemberName = static function (array $member): string {
+    if (isset($member['display_name'])) {
+        return (string) $member['display_name'];
+    }
+
+    return trim(
+        $member['first_name'] . ' ' .
+        (!empty($member['middle_name']) ? mb_substr($member['middle_name'], 0, 1) . '. ' : '') .
+        $member['last_name'] .
+        (!empty($member['suffix']) ? ' ' . $member['suffix'] : '')
+    );
+};
+$getProfileUrl = static function (array $member) use ($membersUrl): string {
+    $profileSlug = pathinfo((string) $member['image_path'], PATHINFO_FILENAME);
+
+    return $membersUrl . '/profile?official=' . rawurlencode($profileSlug);
+};
+?>
+
+<section class="portal-hero text-white">
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-12">
+        <nav class="mb-4 flex items-center gap-2 text-sm text-blue-200" aria-label="Breadcrumb">
+            <a href="<?= BASE_URL ?>/public/portal" class="transition-colors hover:text-white">Home</a>
+            <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
+            <span class="font-medium text-white" aria-current="page">SP Members</span>
+        </nav>
+        <p class="mb-2 text-sm font-bold uppercase tracking-[0.16em] text-blue-200">Provincial Board</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Sangguniang Panlalawigan Members</h1>
+        <p class="mt-3 max-w-3xl text-base leading-relaxed text-blue-100 sm:text-lg">
+            Meet the members of the provincial legislature of Pangasinan.
         </p>
     </div>
 </section>
 
-<!-- Search and Filters -->
-<section class="bg-white border-b border-gray-200 sticky top-16 z-40 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <form method="GET" action="<?= BASE_URL ?>/public/portal/members" class="space-y-4">
-            
-            <!-- Search Bar -->
-            <div class="flex gap-3">
-                <div class="flex-1 relative">
-                    <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                    <input 
-                        type="text" 
-                        name="search" 
-                        value="<?= htmlspecialchars($search ?? '') ?>"
-                        placeholder="Search by name or position..." 
-                        class="w-full pl-11 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
-                    />
-                </div>
-                <button 
-                    type="submit" 
-                    class="px-6 py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-hover transition-colors shadow-sm">
-                    <i class="fa-solid fa-search mr-2"></i>Search
-                </button>
-            </div>
-            
-            <!-- Filters -->
-            <div class="flex flex-wrap gap-3">
-                
-                <select 
-                    name="district" 
-                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-sm">
-                    <option value="">All Districts</option>
-                    <?php foreach ($districts as $district): ?>
-                        <option 
-                            value="<?= $district['id'] ?>" 
-                            <?= ($districtId ?? '') == $district['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($district['name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                
-                <select 
-                    name="position" 
-                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-sm">
-                    <option value="">All Positions</option>
-                    <?php foreach ($positions as $pos): ?>
-                        <option 
-                            value="<?= htmlspecialchars($pos) ?>" 
-                            <?= ($position ?? '') === $pos ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($pos) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                
-                <?php if (!empty($search) || !empty($districtId) || !empty($position)): ?>
-                    <a 
-                        href="<?= BASE_URL ?>/public/portal/members" 
-                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">
-                        <i class="fa-solid fa-times mr-2"></i>Clear Filters
-                    </a>
-                <?php endif; ?>
-                
-            </div>
-            
-        </form>
-    </div>
-</section>
-
-<!-- Members Count -->
-<section class="bg-gray-50 py-4 border-b border-gray-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between">
-            <p class="text-sm text-gray-600">
-                <i class="fa-solid fa-users mr-2"></i>
-                Showing <span class="font-semibold text-gray-900"><?= count($members) ?></span> 
-                <?= count($members) === 1 ? 'member' : 'members' ?>
-                <?php if (!empty($search)): ?>
-                    <span class="text-gray-500">for "<?= htmlspecialchars($search) ?>"</span>
-                <?php endif; ?>
-            </p>
-            <?php if (!empty($members) && count($members) > 1): ?>
-                <p class="text-xs text-gray-500 hidden sm:block">
-                    <i class="fa-solid fa-sort-amount-down mr-1"></i>Sorted by order and name
-                </p>
-            <?php endif; ?>
-        </div>
-    </div>
-</section>
-
-<!-- Members Grid -->
-<section class="py-12 bg-gray-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <?php if (empty($members)): ?>
-            <!-- Empty State -->
-            <div class="text-center py-16">
-                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary-100 text-primary-400 mb-6">
-                    <i class="fa-solid fa-user-slash text-3xl"></i>
-                </div>
-                <h3 class="text-xl font-semibold text-gray-900 mb-2">No Members Found</h3>
-                <p class="text-gray-600 mb-6 max-w-md mx-auto">
-                    <?php if (!empty($search) || !empty($districtId) || !empty($position)): ?>
-                        We couldn't find any members matching your search criteria. 
-                        Try adjusting your filters or search terms.
-                    <?php else: ?>
-                        There are currently no active SP members to display. 
-                        Please check back later or contact the office for more information.
-                    <?php endif; ?>
-                </p>
-                <?php if (!empty($search) || !empty($districtId) || !empty($position)): ?>
-                    <a 
-                        href="<?= BASE_URL ?>/public/portal/members" 
-                        class="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-hover transition-colors shadow-md">
-                        <i class="fa-solid fa-arrow-rotate-left"></i>
-                        View All Members
-                    </a>
-                <?php else: ?>
-                    <a 
-                        href="<?= BASE_URL ?>/public/portal/contact" 
-                        class="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-hover transition-colors shadow-md">
-                        <i class="fa-solid fa-envelope"></i>
-                        Contact Us
-                    </a>
-                <?php endif; ?>
-            </div>
-        <?php else: ?>
-            <!-- Members Cards Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                
-                <?php foreach ($members as $member): ?>
-                    <?php
-                    $photoPath = str_replace('\\', '/', trim((string) ($member['photo_path'] ?? '')));
-                    $photoPath = preg_replace('#^(?:public/)+#i', '', ltrim($photoPath, '/'));
-                    $photoUrl = BASE_URL . '/public/' . $photoPath;
-                    ?>
-                    <div class="bg-white rounded-xl shadow-md hover:shadow-xl transition-all card-hover border border-gray-200 overflow-hidden">
-                        
-                        <!-- Member Photo -->
-                        <div class="aspect-square bg-gradient-to-br from-blue-100 to-blue-50 flex items-center justify-center overflow-hidden">
-                            <?php if (!empty($member['photo_path'])): ?>
-                                <img 
+<main class="bg-slate-50">
+    <div class="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+        <?php if (!empty($viceGovernor)): ?>
+            <?php $viceGovernorName = $getMemberName($viceGovernor); ?>
+            <section aria-labelledby="vice-governor-heading" class="mb-10">
+                <h2 id="vice-governor-heading" class="mb-4 text-xl font-bold text-blue-900 sm:text-2xl">
+                    Vice Governor &amp; Presiding Officer
+                </h2>
+                <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="grid md:grid-cols-[220px_minmax(0,1fr)]">
+                        <div class="relative flex min-h-52 items-center justify-center bg-blue-50">
+                            <?php if (!empty($viceGovernor['photo_path'])): ?>
+                                <?php
+                                $photoPath = str_replace('\\', '/', trim((string) $viceGovernor['photo_path']));
+                                $photoPath = preg_replace('#^(?:public/)+#i', '', ltrim($photoPath, '/'));
+                                $photoUrl = BASE_URL . '/public/' . $photoPath;
+                                ?>
+                                <img
                                     src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                    alt="<?= htmlspecialchars($member['first_name'] . ' ' . $member['last_name']) ?>" 
-                                    class="w-full h-full object-cover"
-                                    onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'fa-solid fa-user text-6xl text-blue-300\'></i>';"
+                                    alt="<?= htmlspecialchars($viceGovernorName, ENT_QUOTES, 'UTF-8') ?>"
+                                    class="absolute inset-0 h-full w-full object-cover object-top"
                                 />
                             <?php else: ?>
-                                <i class="fa-solid fa-user text-6xl text-blue-300"></i>
+                                <i class="fa-solid fa-user text-7xl text-blue-200" aria-hidden="true"></i>
                             <?php endif; ?>
+                            <span class="absolute bottom-3 left-3 rounded bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-600">
+                                Official photo
+                            </span>
                         </div>
-                        
-                        <!-- Member Info -->
-                        <div class="p-5">
-                            <h3 class="text-lg font-bold text-gray-900 mb-1 leading-tight">
-                                <?php
-                                $fullName = trim(
-                                    $member['first_name'] . ' ' . 
-                                    (!empty($member['middle_name']) ? mb_substr($member['middle_name'], 0, 1) . '. ' : '') . 
-                                    $member['last_name'] . 
-                                    (!empty($member['suffix']) ? ' ' . $member['suffix'] : '')
-                                );
-                                echo htmlspecialchars($fullName);
-                                ?>
+                        <div class="flex flex-col justify-center p-6 sm:p-8">
+                            <p class="text-sm font-bold uppercase tracking-[0.12em] text-blue-700">
+                                <?= htmlspecialchars($viceGovernor['position'], ENT_QUOTES, 'UTF-8') ?>
+                            </p>
+                            <h3 class="mt-2 text-2xl font-bold leading-tight text-blue-950 sm:text-3xl">
+                                Hon. <?= htmlspecialchars($viceGovernorName, ENT_QUOTES, 'UTF-8') ?>
                             </h3>
-                            
-                            <div class="flex items-start gap-2 mb-3">
-                                <i class="fa-solid fa-briefcase text-primary-600 text-sm mt-0.5"></i>
-                                <p class="text-sm font-medium text-gray-700 leading-snug">
-                                    <?= htmlspecialchars($member['position']) ?>
+                            <?php if (!empty($viceGovernor['district_name'])): ?>
+                                <p class="mt-2 text-sm font-medium text-slate-600">
+                                    <?= htmlspecialchars($viceGovernor['district_name'], ENT_QUOTES, 'UTF-8') ?>
                                 </p>
-                            </div>
-                            
-                            <?php if (!empty($member['district_name'])): ?>
-                                <div class="flex items-center gap-2 pt-3 border-t border-gray-100">
-                                    <i class="fa-solid fa-map-marker-alt text-gray-400 text-sm"></i>
-                                    <p class="text-sm text-gray-600">
-                                        <?= htmlspecialchars($member['district_name']) ?>
-                                    </p>
-                                </div>
                             <?php endif; ?>
+                            <p class="mt-4 max-w-2xl leading-relaxed text-slate-600">
+                                Presides over sessions of the Sangguniang Panlalawigan.
+                            </p>
+                            <a
+                                href="<?= BASE_URL ?>/public/portal/members/profile?id=<?= (int) $viceGovernor['sp_member_id'] ?>"
+                                class="mt-5 inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-950">
+                                View Profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                            </a>
                         </div>
-                        
                     </div>
-                <?php endforeach; ?>
-                
-            </div>
+                </article>
+            </section>
         <?php endif; ?>
-        
-    </div>
-</section>
 
-<!-- Information Notice -->
-<section class="py-12 bg-white border-t border-gray-200">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="bg-primary-50 border border-primary-200 rounded-xl p-6">
-            <div class="flex gap-4">
-                <div class="flex-shrink-0">
-                    <i class="fa-solid fa-circle-info text-2xl text-primary-600"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-semibold text-gray-900 mb-2">About the Members Directory</h3>
-                    <p class="text-gray-700 leading-relaxed mb-3">
-                        This directory shows the current active members of the Sangguniang Panlalawigan of Pangasinan. 
-                        Each member represents their respective district or serves in an ex-officio capacity.
-                    </p>
-                    <p class="text-sm text-gray-600">
-                        For official inquiries or to contact a specific member's office, please call the Provincial Capitol 
-                        at <span class="font-semibold">(075) 542-5000</span> or visit during office hours.
-                    </p>
-                </div>
+        <section id="regular-members" class="scroll-mt-32" aria-labelledby="regular-members-heading">
+            <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <h2 id="regular-members-heading" class="text-xl font-bold text-blue-900 sm:text-2xl">
+                    Regular Members
+                </h2>
+                <form method="GET" action="<?= htmlspecialchars($membersUrl, ENT_QUOTES, 'UTF-8') ?>" class="w-full sm:max-w-sm">
+                    <?php if (!empty($districtId) && $districtId !== 'ex-officio'): ?>
+                        <input type="hidden" name="district" value="<?= (int) $districtId ?>" />
+                    <?php endif; ?>
+                    <?php if (($position ?? '') !== ''): ?>
+                        <input type="hidden" name="position" value="<?= htmlspecialchars($position, ENT_QUOTES, 'UTF-8') ?>" />
+                    <?php endif; ?>
+                    <label class="sr-only" for="member-search">Search members by name</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+                        <input
+                            id="member-search"
+                            type="search"
+                            name="search"
+                            value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                            placeholder="Search by name..."
+                            class="w-full rounded-full border border-slate-300 bg-white py-3 pl-11 pr-4 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-700 focus:ring-2 focus:ring-blue-100"
+                        />
+                    </div>
+                    <button type="submit" class="sr-only">Search</button>
+                </form>
             </div>
-        </div>
+
+            <nav class="mb-7 flex flex-nowrap gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible" aria-label="Filter members by district">
+                <?php
+                $allDistrictUrl = $membersUrl;
+                if (!empty($memberFilterParams)) {
+                    $allDistrictUrl .= '?' . http_build_query($memberFilterParams);
+                }
+                ?>
+                <a
+                    href="<?= htmlspecialchars($allDistrictUrl . '#regular-members', ENT_QUOTES, 'UTF-8') ?>"
+                    class="inline-flex shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors <?= empty($districtId) ? 'bg-blue-900 text-white' : 'bg-white text-blue-950 ring-1 ring-slate-200 hover:bg-blue-50' ?>"
+                    <?= empty($districtId) ? 'aria-current="page"' : '' ?>>
+                    All Districts
+                </a>
+                <?php foreach ($districts as $district): ?>
+                    <?php
+                    $districtParams = $memberFilterParams;
+                    $districtParams['district'] = $district['id'];
+                    $districtUrl = $membersUrl . '?' . http_build_query($districtParams) . '#regular-members';
+                    $isSelectedDistrict = (string) ($districtId ?? '') === (string) $district['id'];
+                    ?>
+                    <a
+                        href="<?= htmlspecialchars($districtUrl, ENT_QUOTES, 'UTF-8') ?>"
+                        class="inline-flex shrink-0 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors <?= $isSelectedDistrict ? 'bg-blue-900 text-white' : 'bg-white text-blue-950 ring-1 ring-slate-200 hover:bg-blue-50' ?>"
+                        <?= $isSelectedDistrict ? 'aria-current="page"' : '' ?>>
+                        <?= htmlspecialchars($district['name'], ENT_QUOTES, 'UTF-8') ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+
+            <?php if (empty($regularMembers)): ?>
+                <div class="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
+                    <i class="fa-solid fa-user-slash text-3xl text-blue-200" aria-hidden="true"></i>
+                    <h3 class="mt-4 text-lg font-semibold text-blue-950">No members found</h3>
+                    <p class="mt-2 text-sm text-slate-600">Try another name or select a different district.</p>
+                    <?php if (!empty($search) || !empty($districtId)): ?>
+                        <a href="<?= htmlspecialchars($membersUrl, ENT_QUOTES, 'UTF-8') ?>" class="mt-4 inline-flex font-semibold text-blue-800 hover:text-blue-950">
+                            Clear filters
+                        </a>
+                    <?php endif; ?>
+                </div>
+            <?php else: ?>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <?php foreach ($regularMembers as $member): ?>
+                        <?php
+                        $fullName = $getMemberName($member);
+                        $photoUrl = BASE_URL . '/public/' . $member['image_path'];
+                        ?>
+                        <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                            <div class="flex h-96 shrink-0 items-center justify-center bg-slate-100">
+                                <img
+                                    src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt="Portrait of Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>"
+                                    class="h-full w-full object-contain"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </div>
+                            <div class="flex flex-1 flex-col justify-end p-4">
+                                <h3 class="text-base font-bold leading-snug text-blue-900">
+                                    Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>
+                                </h3>
+                                <p class="mt-2 text-sm text-slate-700">
+                                    <?= htmlspecialchars($member['position'], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <p class="mt-1 text-sm font-medium text-slate-600">
+                                    <?= htmlspecialchars($member['district_name'], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <a
+                                    href="<?= htmlspecialchars($getProfileUrl($member), ENT_QUOTES, 'UTF-8') ?>"
+                                    class="mt-4 inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-950">
+                                    View Profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <?php if (!empty($exOfficioMembers)): ?>
+            <section id="ex-officio-members" class="mt-10 scroll-mt-32" aria-labelledby="ex-officio-heading">
+                <h2 id="ex-officio-heading" class="mb-5 text-xl font-bold text-blue-900 sm:text-2xl">
+                    Ex-Officio Members
+                </h2>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <?php foreach ($exOfficioMembers as $member): ?>
+                        <?php
+                        $fullName = $getMemberName($member);
+                        $photoUrl = BASE_URL . '/public/' . $member['image_path'];
+                        ?>
+                        <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                            <div class="flex h-96 shrink-0 items-center justify-center bg-slate-100">
+                                <img
+                                    src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt="Portrait of Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>"
+                                    class="h-full w-full object-contain"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </div>
+                            <div class="flex flex-1 flex-col justify-end p-4">
+                                <h3 class="text-base font-bold leading-snug text-blue-900">
+                                    Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>
+                                </h3>
+                                <p class="mt-2 text-sm text-slate-700">
+                                    <?= htmlspecialchars($member['position'], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <p class="mt-1 text-sm font-medium text-slate-600">
+                                    <?= htmlspecialchars($member['representation'], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <a
+                                    href="<?= htmlspecialchars($getProfileUrl($member), ENT_QUOTES, 'UTF-8') ?>"
+                                    class="mt-4 inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-950">
+                                    View Profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
     </div>
-</section>
+</main>

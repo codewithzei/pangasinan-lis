@@ -8,7 +8,7 @@
             <i class="fa-solid fa-chevron-right text-sm"></i>
             <span>Legislative Records</span>
         </div>
-        <h1 class="text-3xl sm:text-4xl font-bold mb-3">Legislative Records</h1>
+        <h1 class="text-3xl sm:text-4xl font-bold mb-3"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h1>
         <p class="text-blue-100 text-lg max-w-3xl">
             Browse and search approved ordinances, resolutions, and other legislative documents 
             enacted by the Sangguniang Panlalawigan.
@@ -17,9 +17,12 @@
 </section>
 
 <!-- Search and Filters -->
-<section class="bg-white border-b border-gray-200 sticky top-16 z-40 shadow-sm">
+<section class="sticky top-28 z-40 border-b border-gray-200 bg-white shadow-sm lg:top-36">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <form method="GET" action="<?= BASE_URL ?>/public/portal/documents" class="space-y-4">
+            <?php if (!empty($category)): ?>
+                <input type="hidden" name="category" value="<?= htmlspecialchars($category, ENT_QUOTES, 'UTF-8') ?>" />
+            <?php endif; ?>
             
             <!-- Search Bar -->
             <div class="flex gap-3">
@@ -69,7 +72,7 @@
                     <?php endforeach; ?>
                 </select>
                 
-                <?php if (!empty($search) || !empty($typeId) || !empty($year)): ?>
+                <?php if (!empty($search) || !empty($typeId) || !empty($year) || !empty($category)): ?>
                     <a 
                         href="<?= BASE_URL ?>/public/portal/documents" 
                         class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">
@@ -129,7 +132,7 @@
                 </div>
                 <h3 class="text-xl font-semibold text-gray-900 mb-2">No Records Found</h3>
                 <p class="text-gray-600 mb-6 max-w-md mx-auto">
-                    <?php if (!empty($search) || !empty($typeId) || !empty($year)): ?>
+                    <?php if (!empty($search) || !empty($typeId) || !empty($year) || !empty($category)): ?>
                         We couldn't find any legislative records matching your search criteria. 
                         Try adjusting your filters or search terms.
                     <?php else: ?>
