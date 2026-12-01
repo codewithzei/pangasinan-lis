@@ -9,12 +9,21 @@ if (($position ?? '') !== '') {
 }
 
 $getMemberName = static function (array $member): string {
+    if (isset($member['display_name'])) {
+        return (string) $member['display_name'];
+    }
+
     return trim(
         $member['first_name'] . ' ' .
         (!empty($member['middle_name']) ? mb_substr($member['middle_name'], 0, 1) . '. ' : '') .
         $member['last_name'] .
         (!empty($member['suffix']) ? ' ' . $member['suffix'] : '')
     );
+};
+$getProfileUrl = static function (array $member) use ($membersUrl): string {
+    $profileSlug = pathinfo((string) $member['image_path'], PATHINFO_FILENAME);
+
+    return $membersUrl . '/profile?official=' . rawurlencode($profileSlug);
 };
 ?>
 
@@ -157,47 +166,36 @@ $getMemberName = static function (array $member): string {
                     <?php endif; ?>
                 </div>
             <?php else: ?>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                     <?php foreach ($regularMembers as $member): ?>
                         <?php
                         $fullName = $getMemberName($member);
-                        $photoPath = str_replace('\\', '/', trim((string) ($member['photo_path'] ?? '')));
-                        $photoPath = preg_replace('#^(?:public/)+#i', '', ltrim($photoPath, '/'));
-                        $photoUrl = BASE_URL . '/public/' . $photoPath;
+                        $photoUrl = BASE_URL . '/public/' . $member['image_path'];
                         ?>
-                        <article class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-                            <div class="relative flex h-44 shrink-0 items-center justify-center bg-blue-50">
-                                <?php if (!empty($member['photo_path'])): ?>
-                                    <img
-                                        src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                        alt="<?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>"
-                                        class="absolute inset-0 h-full w-full object-cover object-top"
-                                    />
-                                <?php else: ?>
-                                    <i class="fa-solid fa-user text-6xl text-blue-200" aria-hidden="true"></i>
-                                <?php endif; ?>
-                                <span class="absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-[10px] font-medium text-slate-600">
-                                    Official photo
-                                </span>
+                        <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                            <div class="flex h-96 shrink-0 items-center justify-center bg-slate-100">
+                                <img
+                                    src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt="Portrait of Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>"
+                                    class="h-full w-full object-contain"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
                             </div>
-                            <div class="flex flex-1 flex-col p-3">
-                                <h3 class="text-sm font-bold leading-snug text-blue-950">
+                            <div class="flex flex-1 flex-col justify-end p-4">
+                                <h3 class="text-base font-bold leading-snug text-blue-900">
                                     Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>
                                 </h3>
-                                <p class="mt-1 text-xs text-slate-600">
+                                <p class="mt-2 text-sm text-slate-700">
                                     <?= htmlspecialchars($member['position'], ENT_QUOTES, 'UTF-8') ?>
                                 </p>
-                                <p class="mt-1 text-xs font-medium text-blue-800">
+                                <p class="mt-1 text-sm font-medium text-slate-600">
                                     <?= htmlspecialchars($member['district_name'], ENT_QUOTES, 'UTF-8') ?>
                                 </p>
-                                <div class="mt-3 border-t border-slate-100 pt-2">
-                                    <p class="text-[11px] font-semibold text-slate-700">Committees</p>
-                                    <p class="mt-1 text-[11px] leading-snug text-slate-500">Public assignments not available.</p>
-                                </div>
                                 <a
-                                    href="<?= BASE_URL ?>/public/portal/members/profile?id=<?= (int) $member['sp_member_id'] ?>"
-                                    class="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-blue-800 transition-colors hover:text-blue-950">
-                                    View Profile <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                                    href="<?= htmlspecialchars($getProfileUrl($member), ENT_QUOTES, 'UTF-8') ?>"
+                                    class="mt-4 inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-950">
+                                    View Profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                                 </a>
                             </div>
                         </article>
@@ -211,32 +209,36 @@ $getMemberName = static function (array $member): string {
                 <h2 id="ex-officio-heading" class="mb-5 text-xl font-bold text-blue-900 sm:text-2xl">
                     Ex-Officio Members
                 </h2>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                     <?php foreach ($exOfficioMembers as $member): ?>
                         <?php
                         $fullName = $getMemberName($member);
-                        $photoPath = str_replace('\\', '/', trim((string) ($member['photo_path'] ?? '')));
-                        $photoPath = preg_replace('#^(?:public/)+#i', '', ltrim($photoPath, '/'));
-                        $photoUrl = BASE_URL . '/public/' . $photoPath;
+                        $photoUrl = BASE_URL . '/public/' . $member['image_path'];
                         ?>
-                        <article class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-                            <div class="relative flex h-44 shrink-0 items-center justify-center bg-blue-50">
-                                <?php if (!empty($member['photo_path'])): ?>
-                                    <img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>" class="absolute inset-0 h-full w-full object-cover object-top" />
-                                <?php else: ?>
-                                    <i class="fa-solid fa-user text-6xl text-blue-200" aria-hidden="true"></i>
-                                <?php endif; ?>
-                                <span class="absolute bottom-2 left-2 rounded bg-white/90 px-2 py-1 text-[10px] font-medium text-slate-600">Official photo</span>
+                        <article class="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                            <div class="flex h-96 shrink-0 items-center justify-center bg-slate-100">
+                                <img
+                                    src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                    alt="Portrait of Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>"
+                                    class="h-full w-full object-contain"
+                                    loading="lazy"
+                                    decoding="async"
+                                />
                             </div>
-                            <div class="flex flex-1 flex-col p-3">
-                                <h3 class="text-sm font-bold leading-snug text-blue-950">Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?></h3>
-                                <p class="mt-1 text-xs text-slate-600"><?= htmlspecialchars($member['position'], ENT_QUOTES, 'UTF-8') ?></p>
-                                <div class="mt-3 border-t border-slate-100 pt-2">
-                                    <p class="text-[11px] font-semibold text-slate-700">Committees</p>
-                                    <p class="mt-1 text-[11px] leading-snug text-slate-500">Public assignments not available.</p>
-                                </div>
-                                <a href="<?= BASE_URL ?>/public/portal/members/profile?id=<?= (int) $member['sp_member_id'] ?>" class="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-blue-800 transition-colors hover:text-blue-950">
-                                    View Profile <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                            <div class="flex flex-1 flex-col justify-end p-4">
+                                <h3 class="text-base font-bold leading-snug text-blue-900">
+                                    Hon. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>
+                                </h3>
+                                <p class="mt-2 text-sm text-slate-700">
+                                    <?= htmlspecialchars($member['position'], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <p class="mt-1 text-sm font-medium text-slate-600">
+                                    <?= htmlspecialchars($member['representation'], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <a
+                                    href="<?= htmlspecialchars($getProfileUrl($member), ENT_QUOTES, 'UTF-8') ?>"
+                                    class="mt-4 inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-950">
+                                    View Profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                                 </a>
                             </div>
                         </article>

@@ -20,12 +20,12 @@ $tabs = [
             <span class="mx-2" aria-hidden="true">/</span>
             <span aria-current="page" class="text-white"><?= htmlspecialchars($memberFullName, ENT_QUOTES, 'UTF-8') ?></span>
         </nav>
-        <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
             <?php if (!empty($member['photo_path'])): ?>
-                <img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" class="h-24 w-24 rounded-full border-4 border-white/30 object-cover object-top" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';">
-                <div class="hidden h-24 w-24 items-center justify-center rounded-full bg-blue-900 text-2xl font-bold text-white"><?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?></div>
+                <img src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Portrait of Hon. <?= htmlspecialchars($memberFullName, ENT_QUOTES, 'UTF-8') ?>" class="h-96 w-full max-w-xs shrink-0 rounded-2xl border-4 border-white/30 bg-slate-100 object-contain shadow-lg" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';">
+                <div class="hidden h-96 w-full max-w-xs shrink-0 items-center justify-center rounded-2xl bg-blue-900 text-5xl font-bold text-white shadow-lg"><?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?></div>
             <?php else: ?>
-                <div class="flex h-24 w-24 items-center justify-center rounded-full bg-blue-900 text-2xl font-bold text-white"><?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="flex h-96 w-full max-w-xs shrink-0 items-center justify-center rounded-2xl bg-blue-900 text-5xl font-bold text-white shadow-lg"><?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?></div>
             <?php endif; ?>
             <div>
                 <p class="text-sm font-semibold uppercase tracking-wide text-blue-100">Sangguniang Panlalawigan Member</p>

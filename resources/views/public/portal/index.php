@@ -28,7 +28,7 @@
 </section>
 
 <!-- Existing content continues... -->
-<section class="relative z-10 -mt-8 bg-transparent pb-8 sm:-mt-10 sm:pb-10" aria-label="Quick access">
+<section class="relative z-10 mt-8 bg-transparent pb-8 sm:pb-10" aria-label="Quick access">
     <div class="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
         <h2 class="font-serif text-xl font-bold text-blue-950 sm:text-2xl">Quick access</h2>
     </div>

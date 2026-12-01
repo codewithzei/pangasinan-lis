@@ -226,47 +226,91 @@
         if (!viewer) return;
 
         var fileUrl = viewer.getAttribute('data-pdf-url');
-        var canvas = viewer.querySelector('[data-standalone-pdf-canvas]');
         var status = viewer.querySelector('[data-standalone-pdf-status]');
+        var pagesContainer = viewer.querySelector('[data-standalone-pdf-pages]');
         var controlRoot = viewer.closest('[aria-label="Document preview"]') || viewer;
         var pageLabel = controlRoot.querySelector('[data-standalone-pdf-page]');
         var zoomLabel = controlRoot.querySelector('[data-standalone-pdf-zoom]');
+        var previousButton = controlRoot.querySelector('[data-standalone-pdf-previous]');
+        var nextButton = controlRoot.querySelector('[data-standalone-pdf-next]');
+        var zoomOutButton = controlRoot.querySelector('[data-standalone-pdf-zoom-out]');
+        var zoomInButton = controlRoot.querySelector('[data-standalone-pdf-zoom-in]');
+        if (!pageLabel || !zoomLabel || !previousButton || !nextButton || !zoomOutButton || !zoomInButton) {
+            return;
+        }
+
         var pdf;
+        var pages = [];
+        var pageObserver = null;
         var pageNumber = 1;
         var scale = 1;
-        var renderTask;
 
-        function renderPage() {
-            if (!pdf || !canvas) return;
-            if (renderTask) {
-                renderTask.cancel();
-                renderTask = null;
-            }
+        function updateControls() {
+            pageLabel.textContent = pdf ? pageNumber + ' / ' + pdf.numPages : '— / —';
+            zoomLabel.textContent = Math.round(scale * 100) + '%';
+            previousButton.disabled = !pdf || pageNumber <= 1;
+            nextButton.disabled = !pdf || pageNumber >= pdf.numPages;
+            zoomOutButton.disabled = !pdf || scale <= 0.5;
+            zoomInButton.disabled = !pdf || scale >= 2;
+        }
 
-            pdf.getPage(pageNumber).then(function (page) {
-                var viewport = page.getViewport({ scale: scale });
-                var pixelRatio = window.devicePixelRatio || 1;
-                var context = canvas.getContext('2d');
-                canvas.width = Math.floor(viewport.width * pixelRatio);
-                canvas.height = Math.floor(viewport.height * pixelRatio);
-                canvas.style.width = viewport.width + 'px';
-                canvas.style.height = viewport.height + 'px';
-                context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-                pageLabel.textContent = pageNumber + ' / ' + pdf.numPages;
-                zoomLabel.textContent = Math.round(scale * 100) + '%';
-                controlRoot.querySelector('[data-standalone-pdf-previous]').disabled = pageNumber <= 1;
-                controlRoot.querySelector('[data-standalone-pdf-next]').disabled = pageNumber >= pdf.numPages;
-                controlRoot.querySelector('[data-standalone-pdf-zoom-out]').disabled = scale <= 0.5;
-                controlRoot.querySelector('[data-standalone-pdf-zoom-in]').disabled = scale >= 2;
-                var task = page.render({ canvasContext: context, viewport: viewport });
-                renderTask = task;
-                return task.promise.then(function () {
-                    if (renderTask === task) {
-                        renderTask = null;
-                        status.textContent = 'PDF preview';
-                    }
-                });
+        function setCurrentPage(nextPageNumber) {
+            pageNumber = Math.max(1, Math.min(nextPageNumber, pdf.numPages));
+            updateControls();
+        }
+
+        function updateCurrentPage() {
+            if (!pages.length) return;
+            if (!pageObserver) renderVisiblePages();
+            var viewerCenter = viewer.getBoundingClientRect().top + viewer.clientHeight / 2;
+            var closestPage = pageNumber;
+            var closestDistance = Infinity;
+
+            pages.forEach(function (pageEntry) {
+                var bounds = pageEntry.element.getBoundingClientRect();
+                var distance = Math.abs(bounds.top + bounds.height / 2 - viewerCenter);
+                if (distance < closestDistance) {
+                    closestDistance = distance;
+                    closestPage = pageEntry.number;
+                }
+            });
+
+            setCurrentPage(closestPage);
+        }
+
+        function updatePageDimensions(pageEntry) {
+            var viewport = pageEntry.page.getViewport({ scale: scale });
+            var pixelRatio = window.devicePixelRatio || 1;
+            pageEntry.element.style.width = viewport.width + 'px';
+            pageEntry.element.style.height = viewport.height + 'px';
+            pageEntry.canvas.width = Math.floor(viewport.width * pixelRatio);
+            pageEntry.canvas.height = Math.floor(viewport.height * pixelRatio);
+            pageEntry.canvas.style.width = viewport.width + 'px';
+            pageEntry.canvas.style.height = viewport.height + 'px';
+            return { viewport: viewport, pixelRatio: pixelRatio };
+        }
+
+        function renderPage(pageEntry) {
+            if (!pageEntry.page || pageEntry.renderedScale === scale || pageEntry.renderTask) return;
+            var dimensions = updatePageDimensions(pageEntry);
+            var context = pageEntry.canvas.getContext('2d');
+            context.setTransform(dimensions.pixelRatio, 0, 0, dimensions.pixelRatio, 0, 0);
+            var renderScale = scale;
+            var task = pageEntry.page.render({
+                canvasContext: context,
+                viewport: dimensions.viewport
+            });
+            pageEntry.renderTask = task;
+            task.promise.then(function () {
+                if (pageEntry.renderTask === task) {
+                    pageEntry.renderTask = null;
+                    pageEntry.renderedScale = renderScale;
+                    status.textContent = 'PDF preview';
+                }
             }).catch(function (error) {
+                if (pageEntry.renderTask === task) {
+                    pageEntry.renderTask = null;
+                }
                 if (error && error.name !== 'RenderingCancelledException') {
                     status.textContent = error.message || 'Unable to display this PDF.';
                     status.className = 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
@@ -274,26 +318,102 @@
             });
         }
 
-        controlRoot.querySelector('[data-standalone-pdf-previous]').addEventListener('click', function () {
-            if (pdf && pageNumber > 1) {
-                pageNumber -= 1;
-                renderPage();
+        function renderVisiblePages() {
+            var bounds = viewer.getBoundingClientRect();
+            pages.forEach(function (pageEntry) {
+                var pageBounds = pageEntry.element.getBoundingClientRect();
+                if (pageBounds.bottom >= bounds.top - 250 && pageBounds.top <= bounds.bottom + 250) {
+                    renderPage(pageEntry);
+                }
+            });
+        }
+
+        function navigateToPage(nextPageNumber) {
+            if (!pdf || !pages.length) return;
+            var pageEntry = pages[Math.max(1, Math.min(nextPageNumber, pdf.numPages)) - 1];
+            setCurrentPage(pageEntry.number);
+            var top = pageEntry.element.getBoundingClientRect().top
+                - viewer.getBoundingClientRect().top
+                + viewer.scrollTop;
+            viewer.scrollTo({ top: top, behavior: 'smooth' });
+            renderPage(pageEntry);
+        }
+
+        function changeZoom(nextScale) {
+            if (!pdf) return;
+            scale = Math.max(0.5, Math.min(2, Math.round(nextScale * 10) / 10));
+            pages.forEach(function (pageEntry) {
+                if (pageEntry.renderTask) {
+                    pageEntry.renderTask.cancel();
+                    pageEntry.renderTask = null;
+                }
+                pageEntry.renderedScale = 0;
+                updatePageDimensions(pageEntry);
+            });
+            updateControls();
+            renderVisiblePages();
+        }
+
+        function createPageView(pageObjects) {
+            pages = pageObjects.map(function (page, index) {
+                var pageElement = document.createElement('div');
+                pageElement.className = 'flex justify-center bg-white shadow-lg';
+                pageElement.setAttribute('aria-label', 'PDF page ' + (index + 1));
+                pageElement.setAttribute('data-pdf-page', index + 1);
+                var canvas = document.createElement('canvas');
+                canvas.className = 'block max-w-none';
+                pageElement.appendChild(canvas);
+                pagesContainer.appendChild(pageElement);
+
+                var pageEntry = {
+                    number: index + 1,
+                    page: page,
+                    element: pageElement,
+                    canvas: canvas,
+                    renderTask: null,
+                    renderedScale: 0
+                };
+                updatePageDimensions(pageEntry);
+                return pageEntry;
+            });
+
+            if ('IntersectionObserver' in window) {
+                pageObserver = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            var observedPageNumber = Number(entry.target.getAttribute('data-pdf-page'));
+                            var pageEntry = pages[observedPageNumber - 1];
+                            if (pageEntry) renderPage(pageEntry);
+                        }
+                    });
+                }, { root: viewer, rootMargin: '250px 0px' });
+                pages.forEach(function (pageEntry) {
+                    pageObserver.observe(pageEntry.element);
+                });
             }
+
+            updateControls();
+            viewer.addEventListener('scroll', updateCurrentPage, { passive: true });
+            renderVisiblePages();
+            updateCurrentPage();
+            status.textContent = 'PDF preview';
+        }
+
+        previousButton.addEventListener('click', function () {
+            if (pdf && pageNumber > 1) navigateToPage(pageNumber - 1);
         });
-        controlRoot.querySelector('[data-standalone-pdf-next]').addEventListener('click', function () {
-            if (pdf && pageNumber < pdf.numPages) {
-                pageNumber += 1;
-                renderPage();
-            }
+        nextButton.addEventListener('click', function () {
+            if (pdf && pageNumber < pdf.numPages) navigateToPage(pageNumber + 1);
         });
-        controlRoot.querySelector('[data-standalone-pdf-zoom-out]').addEventListener('click', function () {
-            scale = Math.max(0.5, Math.round((scale - 0.1) * 10) / 10);
-            renderPage();
+        zoomOutButton.addEventListener('click', function () {
+            changeZoom(scale - 0.1);
         });
-        controlRoot.querySelector('[data-standalone-pdf-zoom-in]').addEventListener('click', function () {
-            scale = Math.min(2, Math.round((scale + 0.1) * 10) / 10);
-            renderPage();
+        zoomInButton.addEventListener('click', function () {
+            changeZoom(scale + 0.1);
         });
+        updateControls();
+        if (!fileUrl) return;
+        if (!status || !pagesContainer) return;
 
         status.textContent = 'Loading PDF…';
         var baseUrl = previewBaseUrl || window.documentAttachmentPreviewBase || '';
@@ -302,11 +422,199 @@
             return pdfjs.getDocument({ url: fileUrl, withCredentials: true }).promise;
         }).then(function (documentProxy) {
             pdf = documentProxy;
-            renderPage();
+            if (pdf.numPages < 1) {
+                throw new Error('This PDF does not contain any pages.');
+            }
+            var pageRequests = [];
+            for (var index = 1; index <= pdf.numPages; index += 1) {
+                pageRequests.push(pdf.getPage(index));
+            }
+            return Promise.all(pageRequests);
+        }).then(function (pageObjects) {
+            createPageView(pageObjects);
         }).catch(function (error) {
             status.textContent = error.message || 'Unable to load this PDF.';
             status.className = 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
         });
+    }
+
+    function initializeStandaloneDocxViewer() {
+        var viewer = document.querySelector('[data-standalone-docx-viewer]');
+        if (!viewer) return;
+
+        var fileUrl = viewer.getAttribute('data-document-url');
+        var status = viewer.querySelector('[data-standalone-docx-status]');
+        var preview = viewer.querySelector('[data-standalone-docx-content]');
+        if (!fileUrl || !status || !preview) return;
+
+        var controlRoot = viewer.closest('[aria-label="Document preview"]') || viewer;
+        var scrollViewer = viewer.closest('[data-document-preview-viewer]') || viewer;
+        var pageLabel = controlRoot.querySelector('[data-standalone-docx-page]');
+        var zoomLabel = controlRoot.querySelector('[data-standalone-docx-zoom]');
+        var previousButton = controlRoot.querySelector('[data-standalone-docx-previous]');
+        var nextButton = controlRoot.querySelector('[data-standalone-docx-next]');
+        var zoomOutButton = controlRoot.querySelector('[data-standalone-docx-zoom-out]');
+        var zoomInButton = controlRoot.querySelector('[data-standalone-docx-zoom-in]');
+        if (!pageLabel || !zoomLabel || !previousButton || !nextButton || !zoomOutButton || !zoomInButton) {
+            status.className = 'mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
+            status.textContent = 'Document page controls could not be initialized.';
+            return;
+        }
+
+        var pages = [];
+        var pageNumber = 1;
+        var scale = 1;
+
+        function updateControls() {
+            pageLabel.textContent = pages.length ? pageNumber + ' / ' + pages.length : '— / —';
+            zoomLabel.textContent = Math.round(scale * 100) + '%';
+            previousButton.disabled = !pages.length || pageNumber <= 1;
+            nextButton.disabled = !pages.length || pageNumber >= pages.length;
+            zoomOutButton.disabled = !pages.length || scale <= 0.5;
+            zoomInButton.disabled = !pages.length || scale >= 2;
+        }
+
+        function setCurrentPage(nextPageNumber) {
+            pageNumber = Math.max(1, Math.min(nextPageNumber, pages.length));
+            updateControls();
+        }
+
+        function updateCurrentPage() {
+            if (!pages.length) return;
+            var viewerCenter = scrollViewer.getBoundingClientRect().top + scrollViewer.clientHeight / 2;
+            var closestPageNumber = pageNumber;
+            var closestDistance = Infinity;
+
+            pages.forEach(function (page, index) {
+                var bounds = page.getBoundingClientRect();
+                var distance = Math.abs(bounds.top + bounds.height / 2 - viewerCenter);
+                if (distance < closestDistance) {
+                    closestDistance = distance;
+                    closestPageNumber = index + 1;
+                }
+            });
+
+            setCurrentPage(closestPageNumber);
+        }
+
+        function navigateToPage(nextPageNumber) {
+            if (!pages.length) return;
+            var page = pages[Math.max(1, Math.min(nextPageNumber, pages.length)) - 1];
+            setCurrentPage(pages.indexOf(page) + 1);
+            var top = page.getBoundingClientRect().top
+                - scrollViewer.getBoundingClientRect().top
+                + scrollViewer.scrollTop;
+            scrollViewer.scrollTo({ top: top, behavior: 'smooth' });
+        }
+
+        function changeZoom(nextScale) {
+            if (!pages.length) return;
+            scale = Math.max(0.5, Math.min(2, Math.round(nextScale * 10) / 10));
+            var wrapper = preview.querySelector('.docx-wrapper');
+            if (wrapper) wrapper.style.zoom = String(scale);
+            updateControls();
+            window.requestAnimationFrame(updateCurrentPage);
+        }
+
+        function initializePageControls() {
+            pages = Array.prototype.slice.call(preview.querySelectorAll('.docx-wrapper > section.docx'));
+            if (!pages.length) {
+                throw new Error('No pages were rendered for this DOCX file.');
+            }
+
+            previousButton.addEventListener('click', function () {
+                navigateToPage(pageNumber - 1);
+            });
+            nextButton.addEventListener('click', function () {
+                navigateToPage(pageNumber + 1);
+            });
+            zoomOutButton.addEventListener('click', function () {
+                changeZoom(scale - 0.1);
+            });
+            zoomInButton.addEventListener('click', function () {
+                changeZoom(scale + 0.1);
+            });
+            scrollViewer.addEventListener('scroll', updateCurrentPage, { passive: true });
+            updateControls();
+            updateCurrentPage();
+        }
+
+        loadDocxPreviewLibraries().then(function () {
+            return fetch(fileUrl, { credentials: 'same-origin' });
+        }).then(function (response) {
+            if (!response.ok) {
+                throw new Error('Attachment preview failed (HTTP ' + response.status + ').');
+            }
+            return response.arrayBuffer();
+        }).then(function (buffer) {
+            if (!window.docx || typeof window.docx.renderAsync !== 'function') {
+                throw new Error('The document preview library did not load.');
+            }
+            return window.docx.renderAsync(buffer, preview, null, {
+                ignoreLastRenderedPageBreak: false
+            });
+        }).then(function () {
+            initializePageControls();
+            status.remove();
+        }).catch(function (error) {
+            preview.replaceChildren();
+            status.className = 'mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
+            status.textContent = error.message || 'Unable to preview this document.';
+        });
+    }
+
+    function initializeStandaloneImageViewer() {
+        var image = document.querySelector('[data-standalone-document-image]');
+        var status = document.querySelector('[data-standalone-image-status]');
+        if (!image || !status) return;
+
+        image.addEventListener('load', function () {
+            status.remove();
+        }, { once: true });
+        image.addEventListener('error', function () {
+            status.className = 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
+            status.textContent = 'Unable to load this image.';
+        }, { once: true });
+        if (image.complete && image.naturalWidth > 0) {
+            status.remove();
+        }
+    }
+
+    function initializeStandaloneDocumentFullscreen() {
+        var button = document.querySelector('[data-standalone-document-fullscreen]');
+        if (!button) return;
+
+        var previewCard = button.closest('[data-document-preview-card]');
+        if (!previewCard) return;
+
+        function updateFullscreenButton() {
+            var isFullscreen = document.fullscreenElement === previewCard;
+            var icon = button.querySelector('i');
+            button.setAttribute('aria-label', isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen');
+            button.title = isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen';
+            if (icon) {
+                icon.classList.toggle('fa-expand', !isFullscreen);
+                icon.classList.toggle('fa-compress', isFullscreen);
+            }
+        }
+
+        button.addEventListener('click', function () {
+            if (document.fullscreenElement === previewCard && document.exitFullscreen) {
+                document.exitFullscreen().catch(function () {
+                    button.title = 'Unable to exit fullscreen.';
+                });
+                return;
+            }
+            if (!previewCard.requestFullscreen) {
+                button.title = 'Fullscreen is not supported by this browser.';
+                return;
+            }
+            previewCard.requestFullscreen().catch(function () {
+                button.title = 'Unable to enter fullscreen.';
+            });
+        });
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        updateFullscreenButton();
     }
 
     function showDownloadFallback(message) {
@@ -397,7 +705,7 @@
     function loadDocxPreviewLibraries() {
         if (docxPreviewPromise) return docxPreviewPromise;
 
-        var baseUrl = window.documentAttachmentPreviewBase || '';
+        var baseUrl = previewBaseUrl || window.documentAttachmentPreviewBase || '';
         docxPreviewPromise = loadScript(
             baseUrl + '/public/assets/js/jszip.min.js',
             function () {
@@ -494,6 +802,9 @@
     });
 
     initializeStandalonePdfViewer();
+    initializeStandaloneDocxViewer();
+    initializeStandaloneImageViewer();
+    initializeStandaloneDocumentFullscreen();
 
     document.addEventListener('click', function (event) {
         var target = event.target instanceof Element ? event.target : event.target.parentElement;

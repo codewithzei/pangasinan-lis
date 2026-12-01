@@ -35,9 +35,6 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
         }
 
         .portal-hero {
-            background-image:
-                linear-gradient(120deg, rgba(10, 35, 75, 0.88) 0%, rgba(14, 58, 105, 0.72) 58%, rgba(18, 67, 115, 0.55) 100%),
-                url('<?= BASE_URL ?>/public/assets/images/branding/Provincial_Capitol_of_Pangasinan.jpg');
             background-color: #163b68;
             background-position: center, center 56%;
             background-repeat: no-repeat;
@@ -81,12 +78,16 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
         }
         
         .official-seal {
-            background-image:
-                linear-gradient(90deg, rgba(10, 43, 82, 0.82) 0%, rgba(14, 58, 105, 0.62) 56%, rgba(18, 67, 115, 0.32) 100%),
-                url('<?= BASE_URL ?>/public/assets/images/branding/Provincial_Capitol_of_Pangasinan.jpg');
             background-color: #163b68;
             display: flex;
             align-items: center;
+        }
+
+        .portal-hero,
+        .official-seal {
+            background-image:
+                linear-gradient(120deg, rgba(10, 35, 75, 0.60) 0%, rgba(14, 58, 105, 0.45) 58%, rgba(18, 67, 115, 0.30) 100%),
+                url('<?= BASE_URL ?>/public/assets/images/branding/Provincial_Capitol_of_Pangasinan.jpg');
         }
 
         a:focus-visible,
@@ -135,6 +136,7 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
             height: 3.5rem;
             object-fit: contain;
         }
+
     </style>
 </head>
 
@@ -273,9 +275,6 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
             <div class="mt-8 flex flex-col gap-4 border-t border-gray-800 pt-6 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-xs text-gray-500">
                     &copy; <?= date('Y') ?> Sangguniang Panlalawigan of Pangasinan. All rights reserved.
-                </p>
-                <p class="text-xs text-gray-400">
-                    Prototype with sample data. Only approved, publicly authorized records are published.
                 </p>
             </div>
         </div>

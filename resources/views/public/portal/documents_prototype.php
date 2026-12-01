@@ -4,6 +4,9 @@ $filters = [
     'search' => $search,
     'type_name' => $typeName,
     'year' => $year,
+    'committee' => $committee,
+    'author' => $author,
+    'term' => $term,
     'number' => $number,
     'subject' => $subject,
 ];
@@ -103,9 +106,9 @@ $lastResult = min($page * $perPage, $totalRecords);
                         <span class="mb-1 block">Legislative Term</span>
                         <select name="term" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-700 focus:ring-2 focus:ring-blue-700">
                             <option value="">All terms</option>
-                            <option value="12th SP (2025–2028)" <?= ($term ?? '') === '12th SP (2025–2028)' ? 'selected' : '' ?>>12th SP (2025–2028)</option>
-                            <option value="11th SP (2022–2025)" <?= ($term ?? '') === '11th SP (2022–2025)' ? 'selected' : '' ?>>11th SP (2022–2025)</option>
-                            <option value="10th SP (2019–2022)" <?= ($term ?? '') === '10th SP (2019–2022)' ? 'selected' : '' ?>>10th SP (2019–2022)</option>
+                            <?php foreach ($terms as $termOption): ?>
+                                <option value="<?= (int) $termOption['id'] ?>" <?= (string) $term === (string) $termOption['id'] ? 'selected' : '' ?>><?= htmlspecialchars($termOption['name'], ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </label>
                     <label class="text-xs font-medium text-slate-600">
@@ -121,7 +124,7 @@ $lastResult = min($page * $perPage, $totalRecords);
                         <span class="mb-1 block">Committee</span>
                         <select name="committee" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-700 focus:ring-2 focus:ring-blue-700">
                             <option value="">All committees</option>
-                            <?php foreach (["Appropriations", "Agriculture", "Education", "Environment and Natural Resources", "Health", "Infrastructure", "Laws and Rules", "Peace and Order", "Tourism", "Ways and Means", "Women and Family Relations"] as $committeeOption): ?>
+                            <?php foreach ($committees as $committeeOption): ?>
                                 <option value="<?= htmlspecialchars($committeeOption, ENT_QUOTES, 'UTF-8') ?>" <?= ($committee ?? '') === $committeeOption ? 'selected' : '' ?>><?= htmlspecialchars($committeeOption, ENT_QUOTES, 'UTF-8') ?></option>
                             <?php endforeach; ?>
                         </select>
@@ -130,14 +133,19 @@ $lastResult = min($page * $perPage, $totalRecords);
                         <span class="mb-1 block">Author (SP Member)</span>
                         <select name="author" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-700 focus:ring-2 focus:ring-blue-700">
                             <option value="">All members</option>
-                            <?php foreach (array_values(array_unique(array_filter(array_column($mockDocuments ?? [], 'author')))) as $authorOption): ?>
-                                <option value="<?= htmlspecialchars((string) $authorOption, ENT_QUOTES, 'UTF-8') ?>" <?= ($author ?? '') === $authorOption ? 'selected' : '' ?>><?= htmlspecialchars((string) $authorOption, ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php foreach ($authors as $authorOption): ?>
+                                <option value="<?= (int) $authorOption['sp_member_id'] ?>" <?= (string) $author === (string) $authorOption['sp_member_id'] ? 'selected' : '' ?>><?= htmlspecialchars($authorOption['full_name'], ENT_QUOTES, 'UTF-8') ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
                 </div>
 
-                <button type="submit" class="sr-only">Apply filters</button>
+                <div class="mt-4 flex justify-end">
+                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 sm:w-auto">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        Apply Filters
+                    </button>
+                </div>
             </form>
 
             <div class="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">

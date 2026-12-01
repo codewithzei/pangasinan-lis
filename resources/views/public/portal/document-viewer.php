@@ -17,30 +17,46 @@ $subjectMatter = (string) ($document['subject_matter'] ?? 'Legislative Document'
 $description = trim((string) ($document['description'] ?? ''));
 $approvedDate = !empty($document['date_approved']) ? date('F j, Y', strtotime((string) $document['date_approved'])) : 'Not available';
 $displayStatus = (string) ($document['current_status'] ?? 'Approved');
-$displayPhase = (string) ($document['current_phase'] ?? '');
 $sessionName = trim((string) ($document['session_name'] ?? $document['session'] ?? ''));
 $legislativeTerm = trim((string) ($document['legislative_term'] ?? ''));
-$tags = $document['tags'] ?? '';
 
 $authorNames = [];
+$coauthorNames = [];
 if ($isMockData) {
-    $authorNames = array_values(array_filter(array_merge(
-        [(string) ($document['author'] ?? '')],
-        is_array($document['coauthors'] ?? null) ? $document['coauthors'] : []
-    ), static fn(string $name): bool => trim($name) !== ''));
+    $authorName = trim((string) ($document['author'] ?? ''));
+    if ($authorName !== '') {
+        $authorNames[] = $authorName;
+    }
+    $coauthorNames = array_values(array_filter(
+        is_array($document['coauthors'] ?? null) ? $document['coauthors'] : [],
+        static fn(string $name): bool => trim($name) !== ''
+    ));
 } else {
     foreach ($authors as $author) {
+        $fullName = trim((string) ($author['custom_author_name'] ?? ''));
         $middleInitial = !empty($author['middle_name']) ? mb_substr((string) $author['middle_name'], 0, 1) . '. ' : '';
-        $fullName = trim(
-            (string) ($author['first_name'] ?? '') . ' ' .
-            $middleInitial .
-            (string) ($author['last_name'] ?? '') .
-            (!empty($author['suffix']) ? ' ' . (string) $author['suffix'] : '')
-        );
+        if ($fullName === '') {
+            $fullName = trim(
+                (string) ($author['first_name'] ?? '') . ' ' .
+                $middleInitial .
+                (string) ($author['last_name'] ?? '') .
+                (!empty($author['suffix']) ? ' ' . (string) $author['suffix'] : '')
+            );
+        }
         if ($fullName !== '') {
-            $authorNames[] = $fullName;
+            if (($author['author_role'] ?? '') === 'CO_AUTHOR') {
+                $coauthorNames[] = $fullName;
+            } else {
+                $authorNames[] = $fullName;
+            }
         }
     }
+}
+if (empty($authorNames) && !empty($document['authors_all'])) {
+    $authorNames[] = 'All SP Members';
+}
+if (empty($coauthorNames) && !empty($document['co_authors_all'])) {
+    $coauthorNames[] = 'All SP Members';
 }
 
 $committeeNames = $isMockData
@@ -49,13 +65,14 @@ $committeeNames = $isMockData
         static fn(array $committee): string => (string) ($committee['name'] ?? ''),
         $committees
     )));
-$documentTags = is_array($tags)
-    ? $tags
-    : array_filter(array_map('trim', explode(',', (string) $tags)));
-$previewFileName = $downloadName !== ''
-    ? basename($downloadName)
-    : ($isMockData && !empty($document['attachment']) ? basename((string) $document['attachment']) : 'Document attachment');
-$downloadLabel = strtolower(pathinfo($previewFileName, PATHINFO_EXTENSION)) === 'pdf' ? 'Download PDF' : 'Download file';
+$previewFileName = $downloadName !== '' ? basename($downloadName) : 'No final scan attached';
+$previewExtension = strtolower(pathinfo($previewFileName, PATHINFO_EXTENSION));
+$isPdfPreview = $previewExtension === 'pdf';
+$isDocxPreview = $previewExtension === 'docx';
+$isImagePreview = in_array($previewExtension, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true);
+$showPageZoomControls = $isPdfPreview || $isDocxPreview;
+$pageControlType = $isDocxPreview ? 'docx' : 'pdf';
+$downloadLabel = $previewExtension !== '' ? 'Download ' . strtoupper($previewExtension) : 'Download file';
 $downloadSizeLabel = '';
 foreach ($attachments as $attachment) {
     if ((string) ($attachment['file_name'] ?? '') === $previewFileName && !empty($attachment['file_size'])) {
@@ -66,9 +83,6 @@ foreach ($attachments as $attachment) {
         break;
     }
 }
-if ($isMockData && $downloadSizeLabel === '') {
-    $downloadSizeLabel = '1.2 MB';
-}
 ?>
 
 <section class="border-b border-slate-200 bg-white">
@@ -76,20 +90,13 @@ if ($isMockData && $downloadSizeLabel === '') {
         <a href="<?= BASE_URL ?>/public/portal/documents" class="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-900">
             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Back to results
         </a>
-        <div class="mt-5 flex flex-wrap items-center gap-2 text-xs">
-            <span class="font-semibold text-blue-700"><?= htmlspecialchars($approvedNo, ENT_QUOTES, 'UTF-8') ?></span>
-            <span class="rounded-full bg-blue-700 px-2.5 py-1 font-semibold text-white"><?= htmlspecialchars($displayType, ENT_QUOTES, 'UTF-8') ?></span>
-            <span class="inline-flex items-center gap-1 rounded-full border border-blue-200 px-2.5 py-1 font-medium text-blue-700">
-                <i class="fa-regular fa-circle-check" aria-hidden="true"></i><?= htmlspecialchars($displayStatus, ENT_QUOTES, 'UTF-8') ?>
-            </span>
-        </div>
-        <h1 class="mt-3 max-w-5xl text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">
+        <h1 class="mt-5 max-w-5xl text-3xl font-bold leading-tight text-slate-950 sm:text-4xl">
             <?= htmlspecialchars($subjectMatter, ENT_QUOTES, 'UTF-8') ?>
         </h1>
         <p class="mt-3 text-sm text-slate-500">
             Approved <?= htmlspecialchars($approvedDate, ENT_QUOTES, 'UTF-8') ?>
-            <?php if ($sessionName !== ''): ?> · <?= htmlspecialchars($sessionName, ENT_QUOTES, 'UTF-8') ?><?php endif; ?>
-            <?php if ($legislativeTerm !== ''): ?> · <?= htmlspecialchars($legislativeTerm, ENT_QUOTES, 'UTF-8') ?><?php endif; ?>
+            • <?= htmlspecialchars($sessionName !== '' ? $sessionName : 'Not available', ENT_QUOTES, 'UTF-8') ?>
+            • <?= htmlspecialchars($legislativeTerm !== '' ? $legislativeTerm : 'Not available', ENT_QUOTES, 'UTF-8') ?>
         </p>
     </div>
 </section>
@@ -111,76 +118,71 @@ if ($isMockData && $downloadSizeLabel === '') {
                 </p>
             </section>
 
-            <section class="mt-5 overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm" aria-label="Document preview">
-                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-3 py-2 sm:px-4">
+            <section class="mt-5 overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm" aria-label="Document preview" data-document-preview-card>
+                <div class="flex flex-col gap-3 border-b border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
                     <div class="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-800">
-                        <i class="fa-regular fa-file-pdf shrink-0 text-blue-700" aria-hidden="true"></i>
+                        <i class="fa-regular <?= $isPdfPreview ? 'fa-file-pdf' : 'fa-file-lines' ?> shrink-0 text-blue-700" aria-hidden="true"></i>
                         <span class="truncate"><?= htmlspecialchars($previewFileName, ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
-                    <?php if ($previewUrl !== ''): ?>
-                        <div class="flex shrink-0 items-center gap-1">
-                            <div class="flex items-center gap-1 overflow-x-auto" data-standalone-pdf-controls>
-                                <button type="button" data-standalone-pdf-previous aria-label="Previous page" title="Previous page" class="preview-tool-button">
+                    <div class="flex min-w-0 flex-wrap items-center gap-1 sm:justify-end">
+                        <?php if ($showPageZoomControls): ?>
+                            <div class="flex items-center gap-1 overflow-x-auto" data-standalone-page-zoom-controls>
+                                <button type="button" data-standalone-<?= $pageControlType ?>-previous aria-label="Previous page" title="Previous page" class="preview-tool-button" <?= $isDocxPreview ? 'disabled' : '' ?>>
                                     <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
                                 </button>
-                                <span class="min-w-[3.5rem] text-center text-xs tabular-nums text-slate-700" data-standalone-pdf-page>— / —</span>
-                                <button type="button" data-standalone-pdf-next aria-label="Next page" title="Next page" class="preview-tool-button">
+                                <span class="min-w-[3.5rem] text-center text-xs tabular-nums text-slate-700" data-standalone-<?= $pageControlType ?>-page>— / —</span>
+                                <button type="button" data-standalone-<?= $pageControlType ?>-next aria-label="Next page" title="Next page" class="preview-tool-button" <?= $isDocxPreview ? 'disabled' : '' ?>>
                                     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                                 </button>
                                 <span class="mx-1 h-5 border-l border-slate-200"></span>
-                                <button type="button" data-standalone-pdf-zoom-out aria-label="Zoom out" title="Zoom out" class="preview-tool-button">
+                                <button type="button" data-standalone-<?= $pageControlType ?>-zoom-out aria-label="Zoom out" title="Zoom out" class="preview-tool-button" <?= $isDocxPreview ? 'disabled' : '' ?>>
                                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                 </button>
-                                <span class="min-w-[3rem] text-center text-xs tabular-nums text-slate-700" data-standalone-pdf-zoom>100%</span>
-                                <button type="button" data-standalone-pdf-zoom-in aria-label="Zoom in" title="Zoom in" class="preview-tool-button">
+                                <span class="min-w-[3rem] text-center text-xs tabular-nums text-slate-700" data-standalone-<?= $pageControlType ?>-zoom>100%</span>
+                                <button type="button" data-standalone-<?= $pageControlType ?>-zoom-in aria-label="Zoom in" title="Zoom in" class="preview-tool-button" <?= $isDocxPreview ? 'disabled' : '' ?>>
                                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                                 </button>
                             </div>
-                            <?php if ($downloadUrl !== ''): ?>
-                                <a href="<?= htmlspecialchars($downloadUrl, ENT_QUOTES, 'UTF-8') ?>" class="ml-1 inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800">
-                                    <i class="fa-solid fa-download" aria-hidden="true"></i><?= htmlspecialchars($downloadLabel, ENT_QUOTES, 'UTF-8') ?>
-                                </a>
-                            <?php endif; ?>
-                        </div>
-                    <?php endif; ?>
+                        <?php endif; ?>
+                        <button type="button" data-standalone-document-fullscreen aria-label="Enter fullscreen" title="Enter fullscreen" class="preview-tool-button">
+                            <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="min-h-[60vh] overflow-auto bg-slate-200 p-3 sm:p-6" data-pdf-document-viewer data-pdf-url="<?= htmlspecialchars($previewUrl, ENT_QUOTES, 'UTF-8') ?>">
-                    <?php if ($previewUrl !== ''): ?>
+                <div class="min-h-[60vh] max-h-[75vh] overflow-auto bg-slate-200 p-3 sm:p-6" data-document-preview-viewer>
+                    <?php if ($isPdfPreview && $previewUrl !== ''): ?>
+                        <div data-pdf-document-viewer data-pdf-url="<?= htmlspecialchars($previewUrl, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="mb-3 text-center text-sm text-slate-600" role="status" data-standalone-pdf-status>Preparing PDF preview…</div>
-                        <div class="flex min-w-full justify-center">
-                            <canvas class="h-fit max-w-none bg-white shadow-lg" data-standalone-pdf-canvas></canvas>
+                        <div class="flex min-w-full flex-col items-center gap-4" data-standalone-pdf-pages></div>
+                        </div>
+                    <?php elseif ($isDocxPreview && $previewUrl !== ''): ?>
+                        <div data-standalone-docx-viewer data-document-url="<?= htmlspecialchars($previewUrl, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="mb-3 text-center text-sm text-slate-600" role="status" data-standalone-docx-status>Preparing DOCX preview…</div>
+                            <div class="mx-auto max-w-full overflow-auto" data-standalone-docx-content></div>
+                        </div>
+                    <?php elseif ($isImagePreview && $previewUrl !== ''): ?>
+                        <div class="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+                            <p class="text-sm text-slate-600" role="status" data-standalone-image-status>Loading image preview…</p>
+                            <img src="<?= htmlspecialchars($previewUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                 alt="<?= htmlspecialchars($previewFileName, ENT_QUOTES, 'UTF-8') ?>"
+                                 class="max-h-[70vh] max-w-full object-contain shadow-lg"
+                                 data-standalone-document-image>
+                        </div>
+                    <?php elseif ($downloadUrl !== ''): ?>
+                        <div class="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center text-slate-600">
+                            <i class="fa-regular fa-file-lines text-4xl text-blue-700" aria-hidden="true"></i>
+                            <p class="text-sm font-medium"><?= htmlspecialchars(strtoupper($previewExtension) . ' file attached', ENT_QUOTES, 'UTF-8') ?></p>
+                            <p class="max-w-md text-sm">This file can be downloaded from Record Details and opened in a compatible application.</p>
                         </div>
                     <?php else: ?>
                         <div class="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-center text-slate-600">
                             <i class="fa-regular fa-file-circle-question text-3xl text-slate-400" aria-hidden="true"></i>
-                            <p class="text-sm font-medium">No PDF preview is available for this record.</p>
+                            <p class="text-sm font-medium" role="status">No final-scanned attachment is available for this record.</p>
                         </div>
                     <?php endif; ?>
                 </div>
             </section>
 
-            <?php if (!empty($attachments) && !$isMockData): ?>
-                <section class="mt-5" aria-labelledby="other-attachments-title">
-                    <h2 id="other-attachments-title" class="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-800">Attachments</h2>
-                    <ul class="mt-2 space-y-2">
-                        <?php foreach ($attachments as $attachment): ?>
-                            <?php $attachmentUrl = BASE_URL . '/public/portal/download-attachment?id=' . (int) $attachment['id']
-                                . (($document['record_source'] ?? '') === 'workflow' ? '&source=workflow' : ''); ?>
-                            <li>
-                                <a href="<?= htmlspecialchars($attachmentUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                   data-attachment-preview
-                                   data-preview-url="<?= htmlspecialchars($attachmentUrl . '&mode=inline', ENT_QUOTES, 'UTF-8') ?>"
-                                   data-preview-name="<?= htmlspecialchars((string) $attachment['file_name'], ENT_QUOTES, 'UTF-8') ?>"
-                                   class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 hover:border-blue-200 hover:text-blue-800">
-                                    <i class="fa-regular fa-file-lines text-blue-700" aria-hidden="true"></i>
-                                    <span class="min-w-0 flex-1 truncate"><?= htmlspecialchars((string) $attachment['file_name'], ENT_QUOTES, 'UTF-8') ?></span>
-                                    <span class="shrink-0 text-xs text-slate-500">Preview</span>
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </section>
-            <?php endif; ?>
         </div>
 
         <aside class="h-fit overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm" aria-labelledby="record-details-title">
@@ -190,17 +192,12 @@ if ($isMockData && $downloadSizeLabel === '') {
                     <div><dt class="text-xs text-slate-500">Document number</dt><dd class="mt-0.5 text-sm font-semibold text-slate-900"><?= htmlspecialchars($approvedNo, ENT_QUOTES, 'UTF-8') ?></dd></div>
                     <div><dt class="text-xs text-slate-500">Type</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($displayType, ENT_QUOTES, 'UTF-8') ?></dd></div>
                     <div><dt class="text-xs text-slate-500">Status</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($displayStatus, ENT_QUOTES, 'UTF-8') ?></dd></div>
-                    <?php if ($displayPhase !== ''): ?><div><dt class="text-xs text-slate-500">Current phase</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $displayPhase))), ENT_QUOTES, 'UTF-8') ?></dd></div><?php endif; ?>
                     <div><dt class="text-xs text-slate-500">Date approved</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($approvedDate, ENT_QUOTES, 'UTF-8') ?></dd></div>
-                    <?php if ($sessionName !== ''): ?><div><dt class="text-xs text-slate-500">Session</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($sessionName, ENT_QUOTES, 'UTF-8') ?></dd></div><?php endif; ?>
-                    <?php if ($legislativeTerm !== ''): ?><div><dt class="text-xs text-slate-500">Legislative term</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($legislativeTerm, ENT_QUOTES, 'UTF-8') ?></dd></div><?php endif; ?>
-                    <?php foreach ($committeeNames as $committeeName): ?><div><dt class="text-xs text-slate-500">Committee</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($committeeName, ENT_QUOTES, 'UTF-8') ?></dd></div><?php endforeach; ?>
-                    <?php if (!empty($authorNames)): ?>
-                        <div><dt class="text-xs text-slate-500"><?= $isMockData ? 'Author and co-authors' : 'Authors' ?></dt>
-                            <?php foreach ($authorNames as $authorName): ?><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars((string) $authorName, ENT_QUOTES, 'UTF-8') ?></dd><?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                    <?php if (!empty($documentTags)): ?><div><dt class="text-xs text-slate-500">Tags</dt><dd class="mt-1 flex flex-wrap gap-1.5"><?php foreach ($documentTags as $tag): ?><span class="rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-800"><?= htmlspecialchars((string) $tag, ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?></dd></div><?php endif; ?>
+                    <div><dt class="text-xs text-slate-500">Session</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($sessionName !== '' ? $sessionName : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                    <div><dt class="text-xs text-slate-500">Legislative term</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($legislativeTerm !== '' ? $legislativeTerm : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                    <div><dt class="text-xs text-slate-500">Committee</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($committeeNames ? implode(', ', $committeeNames) : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                    <div><dt class="text-xs text-slate-500">Author</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($authorNames ? implode(', ', $authorNames) : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                    <div><dt class="text-xs text-slate-500">Co-authors</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($coauthorNames ? implode(', ', $coauthorNames) : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
                 </dl>
             </div>
             <div class="border-t border-slate-100 p-4">
@@ -209,9 +206,13 @@ if ($isMockData && $downloadSizeLabel === '') {
                         <i class="fa-solid fa-download" aria-hidden="true"></i>
                         <span><?= htmlspecialchars($downloadLabel, ENT_QUOTES, 'UTF-8') ?><?= $downloadSizeLabel !== '' ? ' · ' . htmlspecialchars($downloadSizeLabel, ENT_QUOTES, 'UTF-8') : '' ?></span>
                     </a>
+                <?php else: ?>
+                    <button type="button" disabled class="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-blue-300 px-4 py-3 text-sm font-semibold text-white">
+                        <i class="fa-solid fa-download" aria-hidden="true"></i><span>No attachment available</span>
+                    </button>
                 <?php endif; ?>
                 <button type="button" data-copy-record-link class="mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50">
-                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>Copy link to this record</span>
+                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span aria-live="polite">Copy link to this record</span>
                 </button>
             </div>
         </aside>
@@ -231,13 +232,52 @@ if ($isMockData && $downloadSizeLabel === '') {
     <?php endif; ?>
 </main>
 
+<style>
+[data-document-preview-card]:fullscreen {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-height: 100vh;
+    width: 100vw;
+}
+
+[data-document-preview-card]:fullscreen [data-document-preview-viewer] {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+}
+</style>
+
 <script>
 (function () {
     var copyButton = document.querySelector('[data-copy-record-link]');
     if (!copyButton) return;
+    var copyLabel = copyButton.querySelector('span');
+
+    function fallbackCopy(text) {
+        var input = document.createElement('textarea');
+        input.value = text;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.left = '-9999px';
+        document.body.appendChild(input);
+        input.select();
+        var copied = document.execCommand('copy');
+        input.remove();
+        return copied ? Promise.resolve() : Promise.reject(new Error('Copy command failed'));
+    }
+
     copyButton.addEventListener('click', function () {
-        navigator.clipboard.writeText(window.location.href).then(function () {
-            copyButton.querySelector('span').textContent = 'Link copied';
+        copyLabel.textContent = 'Copying…';
+        var copyPromise = navigator.clipboard && navigator.clipboard.writeText
+            ? navigator.clipboard.writeText(window.location.href).catch(function () {
+                return fallbackCopy(window.location.href);
+            })
+            : fallbackCopy(window.location.href);
+        copyPromise.then(function () {
+            copyLabel.textContent = 'Link copied!';
+        }).catch(function () {
+            copyLabel.textContent = 'Unable to copy link';
         });
     });
 }());
