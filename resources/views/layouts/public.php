@@ -7,10 +7,7 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
         'home' => $currentRoute === 'public/portal',
         'about' => $currentRoute === 'public/portal/about',
         'members' => in_array($currentRoute, ['public/portal/members', 'public/portal/members/profile'], true),
-        'documents' => in_array($currentRoute, ['public/portal/documents', 'public/portal/documents/view'], true) && $currentCategory === '',
-        'ordinance' => in_array($currentRoute, ['public/portal/documents', 'public/portal/documents/view'], true) && $currentCategory === 'ordinance',
-        'resolution' => in_array($currentRoute, ['public/portal/documents', 'public/portal/documents/view'], true) && $currentCategory === 'resolution',
-        'sessions' => $currentRoute === 'public/portal/sessions',
+        'documents' => in_array($currentRoute, ['public/portal/documents', 'public/portal/documents/view'], true),
         'contact' => $currentRoute === 'public/portal/contact',
         default => false,
     };
@@ -27,7 +24,7 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle) ?> | <?= APP_NAME ?></title>
     
-    <link rel="stylesheet" href="<?= BASE_URL ?>/public/assets/css/output.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/public/assets/css/output.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/output.css') ?>">
     <!-- Font Awesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -88,12 +85,8 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
                 linear-gradient(90deg, rgba(10, 43, 82, 0.82) 0%, rgba(14, 58, 105, 0.62) 56%, rgba(18, 67, 115, 0.32) 100%),
                 url('<?= BASE_URL ?>/public/assets/images/branding/Provincial_Capitol_of_Pangasinan.jpg');
             background-color: #163b68;
-            background-position: center, center 56%;
-            background-repeat: no-repeat;
-            background-size: cover;
             display: flex;
             align-items: center;
-            min-height: 25rem;
         }
 
         a:focus-visible,
@@ -103,6 +96,44 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
         textarea:focus-visible {
             outline: 3px solid #fbbf24;
             outline-offset: 3px;
+        }
+
+        /* Consistent public page title typography */
+        main h1 {
+            max-width: 48rem;
+            margin-bottom: 1.25rem;
+            font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            font-size: 1.875rem;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.025em;
+        }
+
+        @media (min-width: 640px) {
+            main h1 {
+                font-size: 2.25rem;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            main h1 {
+                font-size: 3rem;
+            }
+        }
+
+        /* Consistent Pangasinan Capitol and branding image sizing */
+        .portal-hero,
+        .official-seal {
+            min-height: 25rem;
+            background-position: center, center 56%;
+            background-repeat: no-repeat;
+            background-size: cover, cover;
+        }
+
+        .pangasinan-brand-image {
+            width: 3.5rem;
+            height: 3.5rem;
+            object-fit: contain;
         }
     </style>
 </head>
@@ -125,11 +156,7 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
             <div class="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
                 <a href="<?= BASE_URL ?>/public/portal" class="flex min-w-0 items-center gap-3 hover:opacity-80 transition-opacity">
                     <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden sm:h-14 sm:w-14">
-                        <img
-                            src="<?= BASE_URL ?>/public/assets/images/branding/logo.png"
-                            alt="<?= APP_NAME ?> Logo"
-                            class="h-full w-full object-contain"
-                        />
+                        <img src="<?= BASE_URL ?>/public/assets/images/branding/logo.png" alt="<?= APP_NAME ?> Logo" class="pangasinan-brand-image" />
                     </span>
                     <span class="min-w-0">
                         <span class="portal-brand-name block font-serif text-sm font-bold leading-tight sm:text-lg">Pangasinan Legislative Information System</span>
@@ -139,22 +166,11 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
 
                 <form method="GET" action="<?= BASE_URL ?>/public/portal/search" class="relative hidden w-full max-w-xs md:block">
                     <label class="sr-only" for="publicRecordSearch">Search all public information</label>
-                    <input
-                        id="publicRecordSearch"
-                        type="search"
-                        name="q"
-                        aria-label="Search all public information"
-                        placeholder="Search all public information"
-                        class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700"
-                    />
+                    <input id="publicRecordSearch" type="search" name="q" aria-label="Search all public information" placeholder="Search all public information" class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700" />
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
                 </form>
 
-                <button id="mobileMenuBtn"
-                        class="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-blue-950 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-700 md:hidden"
-                        aria-expanded="false"
-                        aria-controls="mobileMenu"
-                        aria-label="Open navigation menu">
+                <button id="mobileMenuBtn" class="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-blue-950 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-700 md:hidden" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation menu">
                     <i class="fa-solid fa-bars text-xl" aria-hidden="true"></i>
                 </button>
             </div>
@@ -166,9 +182,6 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
                 <a href="<?= BASE_URL ?>/public/portal/about" aria-current="<?= $currentRoute === 'public/portal/about' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('about') ?>">About PLIS</a>
                 <a href="<?= BASE_URL ?>/public/portal/members" aria-current="<?= in_array($currentRoute, ['public/portal/members', 'public/portal/members/profile'], true) ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('members') ?>">SP Members</a>
                 <a href="<?= BASE_URL ?>/public/portal/documents" aria-current="<?= $currentRoute === 'public/portal/documents' && $currentCategory === '' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('documents') ?>">Legislative Documents</a>
-                <a href="<?= BASE_URL ?>/public/portal/documents?category=ordinance" aria-current="<?= $currentCategory === 'ordinance' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('ordinance') ?>">Ordinances</a>
-                <a href="<?= BASE_URL ?>/public/portal/documents?category=resolution" aria-current="<?= $currentCategory === 'resolution' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('resolution') ?>">Resolutions</a>
-                <a href="<?= BASE_URL ?>/public/portal/sessions" aria-current="<?= $currentRoute === 'public/portal/sessions' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('sessions') ?>">Sessions</a>
                 <a href="<?= BASE_URL ?>/public/portal/contact" aria-current="<?= $currentRoute === 'public/portal/contact' ? 'page' : 'false' ?>" class="whitespace-nowrap border-b-2 px-1 py-2.5 text-[11px] font-semibold transition-colors hover:bg-blue-800 lg:px-3 lg:text-xs <?= $navLinkClass('contact') ?>">Contact Us</a>
             </nav>
         </div>
@@ -179,20 +192,11 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
                 <a href="<?= BASE_URL ?>/public/portal/about" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">About PLIS</a>
                 <a href="<?= BASE_URL ?>/public/portal/members" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">SP Members</a>
                 <a href="<?= BASE_URL ?>/public/portal/documents" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Legislative Documents</a>
-                <a href="<?= BASE_URL ?>/public/portal/documents?category=ordinance" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Ordinances</a>
-                <a href="<?= BASE_URL ?>/public/portal/documents?category=resolution" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Resolutions</a>
-                <a href="<?= BASE_URL ?>/public/portal/sessions" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Sessions</a>
                 <a href="<?= BASE_URL ?>/public/portal/contact" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Contact Us</a>
             </nav>
             <form method="GET" action="<?= BASE_URL ?>/public/portal/search" class="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
                 <label class="sr-only" for="mobilePublicRecordSearch">Search all public information</label>
-                <input
-                    id="mobilePublicRecordSearch"
-                    type="search"
-                    name="q"
-                    placeholder="Search all public information"
-                    class="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700"
-                />
+                <input id="mobilePublicRecordSearch" type="search" name="q" placeholder="Search all public information" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700" />
             </form>
         </div>
     </header>
@@ -212,7 +216,7 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
                             <img
                                 src="<?= BASE_URL ?>/public/assets/images/branding/logo.png"
                                 alt="<?= APP_NAME ?> Logo"
-                                class="h-full w-full object-contain p-1"
+                                class="pangasinan-brand-image p-1"
                             />
                         </div>
                         <div>
@@ -238,9 +242,7 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
                 <div>
                     <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Records</h3>
                     <ul class="space-y-2 text-sm text-gray-400">
-                        <li><a href="<?= BASE_URL ?>/public/portal/documents?category=ordinance" class="hover:text-white">Ordinances</a></li>
-                        <li><a href="<?= BASE_URL ?>/public/portal/documents?category=resolution" class="hover:text-white">Resolutions</a></li>
-                        <li><a href="<?= BASE_URL ?>/public/portal/sessions" class="hover:text-white">Sessions</a></li>
+                        <li><a href="<?= BASE_URL ?>/public/portal/documents" class="hover:text-white">Legislative Documents</a></li>
                         <li><a href="<?= BASE_URL ?>/public/portal/contact" class="hover:text-white">Contact Us</a></li>
                     </ul>
                 </div>
@@ -282,7 +284,7 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
     <!-- Mobile Menu Toggle Script -->
     <?php require __DIR__ . '/attachment-preview-modal.php'; ?>
 
-    <script src="<?= BASE_URL ?>/public/assets/js/document-attachment-preview.js"
+    <script src="<?= BASE_URL ?>/public/assets/js/document-attachment-preview.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/document-attachment-preview.js') ?>"
             data-base-url="<?= htmlspecialchars(BASE_URL) ?>"></script>
 
     <script>

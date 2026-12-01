@@ -25,17 +25,31 @@ class PublicPortalController
     private function countPublicDocumentsByType(string $typeName): int
     {
         $stmt = $this->pdo->prepare("
-            SELECT COUNT(*)
-            FROM archived_records ar
-            LEFT JOIN document_types dt
-                ON ar.document_type_id = dt.id
-               AND dt.is_active = 1
-               AND dt.is_deleted = 0
-            WHERE ar.is_active = 1
-              AND ar.is_deleted = 0
-              AND ar.is_public = 1
-              AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
-              AND COALESCE(dt.name, ar.custom_document_type_name, '') = ?
+                        SELECT COUNT(*)
+                        FROM (
+                                SELECT COALESCE(dt.name, ar.custom_document_type_name, '') COLLATE utf8mb4_unicode_ci AS document_type_name
+                                FROM archived_records ar
+                                LEFT JOIN document_types dt
+                                        ON ar.document_type_id = dt.id
+                                     AND dt.is_active = 1
+                                     AND dt.is_deleted = 0
+                                WHERE ar.is_active = 1
+                                    AND ar.is_deleted = 0
+                                    AND ar.is_public = 1
+                                    AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
+                                UNION ALL
+                                SELECT COALESCE(dt.name, '') COLLATE utf8mb4_unicode_ci AS document_type_name
+                                FROM documents d
+                                INNER JOIN document_filings df ON df.document_id = d.id
+                                LEFT JOIN document_types dt
+                                        ON d.document_type_id = dt.id
+                                     AND dt.is_active = 1
+                                     AND dt.is_deleted = 0
+                                WHERE d.current_phase = 'FILED'
+                                    AND df.is_public = 1
+                                    AND (d.document_type_id IS NULL OR dt.id IS NOT NULL)
+                        ) public_documents
+                        WHERE document_type_name = ?
         ");
         $stmt->execute([$typeName]);
 
@@ -50,34 +64,81 @@ class PublicPortalController
         $pageTitle = 'Legislative Portal';
 
         $latestDocumentsStmt = $this->pdo->query("
-            SELECT
-                ar.id,
-                ar.approved_no,
-                ar.date_approved,
-                ar.subject_matter,
-                ar.description,
-                COALESCE(dt.name, ar.custom_document_type_name) AS document_type_name,
-                dt.badge_color AS document_type_color,
-                latest_attachment.id AS attachment_id,
-                latest_attachment.file_name AS attachment_file_name
-            FROM archived_records ar
-            LEFT JOIN document_types dt
-                ON ar.document_type_id = dt.id
-               AND dt.is_active = 1
-               AND dt.is_deleted = 0
-            LEFT JOIN archived_records_attachments latest_attachment
-                ON latest_attachment.id = (
-                    SELECT attachment.id
-                    FROM archived_records_attachments attachment
-                    WHERE attachment.archived_record_id = ar.id
-                    ORDER BY attachment.uploaded_at DESC, attachment.id DESC
-                    LIMIT 1
-                )
-            WHERE ar.is_active = 1
-              AND ar.is_deleted = 0
-              AND ar.is_public = 1
-              AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
-            ORDER BY ar.date_approved DESC, ar.id DESC
+            SELECT * FROM (
+                SELECT
+                    ar.id,
+                    CAST(ar.approved_no AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS approved_no,
+                    ar.date_approved,
+                    CAST(ar.subject_matter AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS subject_matter,
+                    CAST(ar.description AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS description,
+                    CAST(COALESCE(dt.name, ar.custom_document_type_name) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS document_type_name,
+                    CAST(dt.badge_color AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS document_type_color,
+                    latest_attachment.id AS attachment_id,
+                    CAST(latest_attachment.file_name AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS attachment_file_name,
+                    CAST('archive' AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS record_source,
+                    NULL AS workflow_document_id
+                FROM archived_records ar
+                LEFT JOIN document_types dt
+                    ON ar.document_type_id = dt.id
+                   AND dt.is_active = 1
+                   AND dt.is_deleted = 0
+                LEFT JOIN archived_records_attachments latest_attachment
+                    ON latest_attachment.id = (
+                        SELECT attachment.id
+                        FROM archived_records_attachments attachment
+                        WHERE attachment.archived_record_id = ar.id
+                        ORDER BY attachment.uploaded_at DESC, attachment.id DESC
+                        LIMIT 1
+                    )
+                WHERE ar.is_active = 1
+                  AND ar.is_deleted = 0
+                  AND ar.is_public = 1
+                  AND (
+                      LOWER(COALESCE(dt.name, ar.custom_document_type_name, '')) COLLATE utf8mb4_general_ci LIKE '%ordinance%' 
+                      OR LOWER(COALESCE(dt.name, ar.custom_document_type_name, '')) COLLATE utf8mb4_general_ci LIKE '%resolution%'
+                  )
+                UNION ALL
+                SELECT
+                    d.id,
+                    CAST(da.approved_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS approved_no,
+                    da.date_approved,
+                    CAST(d.subject_matter AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS subject_matter,
+                    CAST(df.description AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS description,
+                    CAST(COALESCE(dt.name, 'Other Legislative Document') AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS document_type_name,
+                    CAST(dt.badge_color AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS document_type_color,
+                    latest_attachment.id AS attachment_id,
+                    CAST(latest_attachment.file_name AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS attachment_file_name,
+                    CAST('workflow' AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS record_source,
+                    d.id AS workflow_document_id
+                FROM documents d
+                INNER JOIN document_filings df ON df.document_id = d.id
+                LEFT JOIN document_approvals da ON da.document_id = d.id
+                LEFT JOIN document_types dt
+                    ON d.document_type_id = dt.id
+                   AND dt.is_active = 1
+                   AND dt.is_deleted = 0
+                LEFT JOIN document_filing_attachments dfa
+                    ON dfa.filing_id = df.id
+                   AND dfa.id = (
+                        SELECT filing_attachment.id
+                        FROM document_filing_attachments filing_attachment
+                        WHERE filing_attachment.filing_id = df.id
+                        ORDER BY filing_attachment.id DESC
+                        LIMIT 1
+                   )
+                LEFT JOIN document_attachments latest_attachment
+                    ON latest_attachment.id = dfa.attachment_id
+                WHERE d.current_phase = 'FILED'
+                  AND df.is_public = 1
+                  AND da.approved_number IS NOT NULL
+                  AND NULLIF(TRIM(da.approved_number), '') IS NOT NULL
+                  AND da.date_approved IS NOT NULL
+                  AND (
+                      LOWER(COALESCE(dt.name, '')) COLLATE utf8mb4_general_ci LIKE '%ordinance%' 
+                      OR LOWER(COALESCE(dt.name, '')) COLLATE utf8mb4_general_ci LIKE '%resolution%'
+                  )
+            ) approved_records
+            ORDER BY date_approved DESC, id DESC
             LIMIT 5
         ");
         $latestDocuments = $latestDocumentsStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -92,7 +153,12 @@ class PublicPortalController
                 SUM(CASE
                     WHEN LOWER(COALESCE(dt.name, ar.custom_document_type_name, '')) COLLATE utf8mb4_general_ci LIKE '%provincial%resolution%'
                     THEN 1 ELSE 0
-                END) AS resolutions_count
+                END) AS resolutions_count,
+                SUM(CASE
+                    WHEN ar.date_approved >= MAKEDATE(YEAR(CURDATE()), 1)
+                     AND ar.date_approved < DATE_ADD(MAKEDATE(YEAR(CURDATE()), 1), INTERVAL 1 YEAR)
+                    THEN 1 ELSE 0
+                END) AS approved_this_year
             FROM archived_records ar
             LEFT JOIN document_types dt
                 ON ar.document_type_id = dt.id
@@ -107,36 +173,31 @@ class PublicPortalController
         $stats['documents_count'] = (int) ($stats['documents_count'] ?? 0);
         $stats['ordinances_count'] = (int) ($stats['ordinances_count'] ?? 0);
         $stats['resolutions_count'] = (int) ($stats['resolutions_count'] ?? 0);
+        $stats['approved_this_year'] = (int) ($stats['approved_this_year'] ?? 0);
         $stats['sessions_count'] = 2;
 
         $demoData = $this->mockPortalData();
         $isMockData = $stats['documents_count'] === 0;
         $nextSession = $demoData['sessions'][0] ?? null;
         if ($isMockData) {
-            $latestDocuments = array_slice($demoData['documents'], 0, 5);
+            $latestDocuments = array_values(array_filter(
+                $demoData['documents'],
+                static fn(array $document): bool => stripos($document['document_type_name'], 'ordinance') !== false
+                    || stripos($document['document_type_name'], 'resolution') !== false
+            ));
+            $latestDocuments = array_slice($latestDocuments, 0, 5);
+
             foreach ($latestDocuments as &$document) {
                 $document['attachment_file_name'] = $document['attachment'];
                 $document['document_type_color'] = 'blue';
             }
             unset($document);
 
-            $stats['documents_count'] = count($demoData['documents']);
-            $stats['ordinances_count'] = count(array_filter(
-                $demoData['documents'],
-                static fn(array $document): bool => in_array(
-                    $document['document_type_name'],
-                    ['Provincial Ordinance', 'Appropriation Ordinance'],
-                    true
-                )
-            ));
-            $stats['resolutions_count'] = count(array_filter(
-                $demoData['documents'],
-                static fn(array $document): bool => in_array(
-                    $document['document_type_name'],
-                    ['Provincial Resolution', 'City/Municipal Budget'],
-                    true
-                )
-            ));
+            $stats['documents_count'] = 1248;
+            $stats['ordinances_count'] = 486;
+            $stats['resolutions_count'] = 762;
+            $stats['approved_this_year'] = 94;
+            $stats['sessions_count'] = 2;
         }
         
         ob_start();
@@ -350,8 +411,14 @@ class PublicPortalController
         $perPage = 8;
         $offset = ($page - 1) * $perPage;
 
-        $publicCountStmt = $this->pdo->query("
-            SELECT COUNT(*)
+        $publicRecordsSql = "
+                 SELECT ar.id, 'archive' AS record_source,
+                     ar.approved_no COLLATE utf8mb4_unicode_ci AS approved_no, ar.date_approved,
+                     ar.subject_matter COLLATE utf8mb4_unicode_ci AS subject_matter,
+                     ar.description COLLATE utf8mb4_unicode_ci AS description,
+                     ar.tags COLLATE utf8mb4_unicode_ci AS tags, ar.document_type_id,
+                     COALESCE(dt.name, ar.custom_document_type_name) COLLATE utf8mb4_unicode_ci AS document_type_name,
+                   dt.badge_color AS document_type_color
             FROM archived_records ar
             LEFT JOIN document_types dt
                 ON ar.document_type_id = dt.id
@@ -361,141 +428,102 @@ class PublicPortalController
               AND ar.is_deleted = 0
               AND ar.is_public = 1
               AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
-        ");
+            UNION ALL
+                 SELECT d.id, 'workflow' AS record_source,
+                     COALESCE(NULLIF(da.approved_number, ''), d.tracking_number) COLLATE utf8mb4_unicode_ci AS approved_no,
+                   COALESCE(da.date_approved, DATE(df.filed_at)) AS date_approved,
+                     d.subject_matter COLLATE utf8mb4_unicode_ci AS subject_matter,
+                     df.description COLLATE utf8mb4_unicode_ci AS description,
+                     CAST(df.tags AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS tags,
+                     d.document_type_id, COALESCE(dt.name, 'Other Legislative Document') COLLATE utf8mb4_unicode_ci AS document_type_name,
+                   dt.badge_color AS document_type_color
+            FROM documents d
+            INNER JOIN document_filings df ON df.document_id = d.id
+            LEFT JOIN document_approvals da ON da.document_id = d.id
+            LEFT JOIN document_types dt
+                ON d.document_type_id = dt.id
+               AND dt.is_active = 1
+               AND dt.is_deleted = 0
+            WHERE d.current_phase = 'FILED'
+              AND df.is_public = 1
+              AND da.approved_number IS NOT NULL
+              AND NULLIF(TRIM(da.approved_number), '') IS NOT NULL
+              AND da.date_approved IS NOT NULL
+              AND (
+                  LOWER(COALESCE(dt.name, '')) LIKE '%ordinance%' 
+                  OR LOWER(COALESCE(dt.name, '')) LIKE '%resolution%'
+              )
+              AND (d.document_type_id IS NULL OR dt.id IS NOT NULL)
+        ";
+        $publicCountStmt = $this->pdo->query("SELECT COUNT(*) FROM ({$publicRecordsSql}) public_records");
         $publicRecordCount = (int) $publicCountStmt->fetchColumn();
         $hasPublicRecords = $publicRecordCount > 0;
-        
-        // Only active, non-deleted archived records are available in the public portal.
-        $sql = "SELECT 
-                    ar.id,
-                    ar.approved_no,
-                    ar.date_approved,
-                    ar.subject_matter,
-                    ar.description,
-                    ar.tags,
-                    COALESCE(dt.name, ar.custom_document_type_name) AS document_type_name,
-                    dt.badge_color AS document_type_color,
-                    latest_attachment.id AS attachment_id
-                FROM archived_records ar
-                LEFT JOIN document_types dt
-                    ON ar.document_type_id = dt.id
-                   AND dt.is_active = 1
-                   AND dt.is_deleted = 0
-                LEFT JOIN archived_records_attachments latest_attachment
-                    ON latest_attachment.id = (
-                        SELECT attachment.id
-                        FROM archived_records_attachments attachment
-                        WHERE attachment.archived_record_id = ar.id
-                        ORDER BY attachment.uploaded_at DESC, attachment.id DESC
-                        LIMIT 1
-                    )
-                WHERE ar.is_active = 1
-                  AND ar.is_deleted = 0
-                  AND ar.is_public = 1
-                  AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)";
-        
+
+        $sql = "SELECT public_records.* FROM ({$publicRecordsSql}) public_records WHERE 1=1";
         $params = [];
-        
-        // Apply search filter
-        if (!empty($search)) {
-            $sql .= " AND (
-                ar.approved_no LIKE ? OR
-                ar.subject_matter LIKE ? OR
-                ar.description LIKE ? OR
-                ar.tags LIKE ?
-            )";
+
+        if ($search !== '') {
+            $sql .= " AND (public_records.approved_no LIKE ? OR public_records.subject_matter LIKE ?
+                OR public_records.description LIKE ? OR public_records.tags LIKE ?)";
             $searchParam = "%{$search}%";
-            $params[] = $searchParam;
-            $params[] = $searchParam;
-            $params[] = $searchParam;
-            $params[] = $searchParam;
+            array_push($params, $searchParam, $searchParam, $searchParam, $searchParam);
         }
 
         if ($category !== '') {
-            $categoryPattern = $category === 'ordinance'
-                ? '%ordinance%'
-                : '%resolution%';
-            $sql .= " AND LOWER(COALESCE(dt.name, ar.custom_document_type_name, '')) COLLATE utf8mb4_general_ci LIKE ?";
+            $categoryPattern = $category === 'ordinance' ? '%ordinance%' : '%resolution%';
+            $sql .= " AND LOWER(public_records.document_type_name) COLLATE utf8mb4_general_ci LIKE ?";
             $params[] = $categoryPattern;
         }
 
         if ($typeName !== '') {
-            $sql .= " AND LOWER(COALESCE(dt.name, ar.custom_document_type_name, '')) COLLATE utf8mb4_general_ci = LOWER(?)";
-            $params[] = $typeName;
+            if (strcasecmp($typeName, 'Ordinances') === 0) {
+                $sql .= " AND LOWER(public_records.document_type_name) COLLATE utf8mb4_general_ci LIKE '%ordinance%'";
+            } elseif (strcasecmp($typeName, 'Resolutions') === 0) {
+                $sql .= " AND LOWER(public_records.document_type_name) COLLATE utf8mb4_general_ci LIKE '%resolution%'";
+            } else {
+                $sql .= " AND LOWER(public_records.document_type_name) COLLATE utf8mb4_general_ci = LOWER(?)";
+                $params[] = $typeName;
+            }
         }
 
         if ($number !== '') {
-            $sql .= " AND ar.approved_no LIKE ?";
+            $sql .= " AND public_records.approved_no LIKE ?";
             $params[] = '%' . $number . '%';
         }
 
         if ($subject !== '') {
-            $sql .= " AND (ar.tags LIKE ? OR ar.description LIKE ? OR ar.subject_matter LIKE ?)";
+            $sql .= " AND (public_records.tags LIKE ? OR public_records.description LIKE ? OR public_records.subject_matter LIKE ?)";
             $subjectParam = '%' . $subject . '%';
-            $params[] = $subjectParam;
-            $params[] = $subjectParam;
-            $params[] = $subjectParam;
+            array_push($params, $subjectParam, $subjectParam, $subjectParam);
         }
-        
-        // Apply document type filter
-        if (!empty($typeId) && is_numeric($typeId)) {
-            $sql .= " AND ar.document_type_id = ?";
-            $params[] = (int)$typeId;
+
+        if ($typeId !== '' && is_numeric($typeId)) {
+            $sql .= " AND public_records.document_type_id = ?";
+            $params[] = (int) $typeId;
         }
-        
-        // Apply year filter
-        if (!empty($year) && is_numeric($year)) {
-            $sql .= " AND YEAR(ar.date_approved) = ?";
-            $params[] = (int)$year;
+
+        if ($year !== '' && is_numeric($year)) {
+            $sql .= " AND YEAR(public_records.date_approved) = ?";
+            $params[] = (int) $year;
         }
-        
-        // Get total count for pagination
-        $countSql = "SELECT COUNT(*) " . substr($sql, strpos($sql, 'FROM'));
-        $countStmt = $this->pdo->prepare($countSql);
+
+        $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM ({$sql}) filtered_records");
         $countStmt->execute($params);
-        $totalRecords = (int)$countStmt->fetchColumn();
+        $totalRecords = (int) $countStmt->fetchColumn();
         $totalPages = (int) ceil($totalRecords / $perPage);
         $page = $totalPages > 0 ? min($requestedPage, $totalPages) : 1;
         $offset = ($page - 1) * $perPage;
-        
-        // Add ordering and pagination
-        $sql .= " ORDER BY ar.date_approved DESC LIMIT ? OFFSET ?";
+
+        $sql .= " ORDER BY public_records.date_approved DESC, public_records.id DESC LIMIT ? OFFSET ?";
         $params[] = $perPage;
         $params[] = $offset;
-        
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
-        $documents = $stmt->fetchAll();
-        
-        // Get document types for filter
-        $typesStmt = $this->pdo->query("
-            SELECT id, name 
-            FROM document_types 
-            WHERE is_active = 1 AND is_deleted = 0 
-              AND id IN (
-                  SELECT DISTINCT document_type_id
-                  FROM archived_records
-                  WHERE is_active = 1 AND is_deleted = 0 AND is_public = 1
-                    AND document_type_id IS NOT NULL
-              )
-            ORDER BY name ASC
-        ");
-        $documentTypes = $typesStmt->fetchAll();
-        
-        // Get available years
-        $yearsStmt = $this->pdo->query("
-            SELECT DISTINCT YEAR(ar.date_approved) AS year
-            FROM archived_records ar
-            LEFT JOIN document_types dt
-                ON ar.document_type_id = dt.id
-               AND dt.is_active = 1
-               AND dt.is_deleted = 0
-            WHERE ar.is_active = 1
-              AND ar.is_deleted = 0
-              AND ar.is_public = 1
-              AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
-            ORDER BY year DESC
-        ");
+        $documents = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $typesStmt = $this->pdo->query("SELECT DISTINCT document_type_name FROM ({$publicRecordsSql}) public_records ORDER BY document_type_name ASC");
+        $documentTypes = $typesStmt->fetchAll(PDO::FETCH_COLUMN);
+        $yearsStmt = $this->pdo->query("SELECT DISTINCT YEAR(date_approved) AS year FROM ({$publicRecordsSql}) public_records ORDER BY year DESC");
         $years = $yearsStmt->fetchAll(PDO::FETCH_COLUMN);
 
         if (!$hasPublicRecords) {
@@ -521,7 +549,18 @@ class PublicPortalController
                         return false;
                     }
                     if ($typeName !== '' && strcasecmp($document['document_type_name'], $typeName) !== 0) {
-                        return false;
+                        if (strcasecmp($typeName, 'Ordinances') === 0
+                            && stripos($document['document_type_name'], 'ordinance') === false) {
+                            return false;
+                        }
+                        if (strcasecmp($typeName, 'Resolutions') === 0
+                            && stripos($document['document_type_name'], 'resolution') === false) {
+                            return false;
+                        }
+                        if (strcasecmp($typeName, 'Ordinances') !== 0
+                            && strcasecmp($typeName, 'Resolutions') !== 0) {
+                            return false;
+                        }
                     }
                     if ($year !== '' && (int) date('Y', strtotime($document['date_approved'])) !== (int) $year) {
                         return false;
@@ -674,6 +713,10 @@ class PublicPortalController
                       AND ar.is_deleted = 0
                       AND ar.is_public = 1
                       AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
+                      AND (
+                          LOWER(COALESCE(dt.name, ar.custom_document_type_name, '')) LIKE '%ordinance%' 
+                          OR LOWER(COALESCE(dt.name, ar.custom_document_type_name, '')) LIKE '%resolution%'
+                      )
                       AND (
                           ar.approved_no LIKE ?
                           OR ar.subject_matter LIKE ?
@@ -992,7 +1035,8 @@ class PublicPortalController
         $pdf .= "startxref\n" . $xrefOffset . "\n%%EOF";
 
         header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        $inlinePreview = ($_GET['mode'] ?? '') === 'inline';
+        header('Content-Disposition: ' . ($inlinePreview ? 'inline' : 'attachment') . '; filename="' . $filename . '"');
         header('Content-Length: ' . strlen($pdf));
         header('X-Content-Type-Options: nosniff');
         echo $pdf;
@@ -1035,37 +1079,115 @@ class PublicPortalController
             die('Invalid document ID.');
         }
         
-        // Get document details - ONLY from archived_records (public data)
-        $stmt = $this->pdo->prepare("
-            SELECT 
-                ar.id,
-                ar.approved_no,
-                ar.date_approved,
-                ar.subject_matter,
-                ar.description,
-                ar.tags,
-                ar.created_at,
-                COALESCE(dt.name, ar.custom_document_type_name) AS document_type_name,
-                dt.badge_color AS document_type_color
-            FROM archived_records ar
-            LEFT JOIN document_types dt
-                ON ar.document_type_id = dt.id
-               AND dt.is_active = 1
-               AND dt.is_deleted = 0
-            WHERE ar.id = ?
-              AND ar.is_active = 1
-              AND ar.is_deleted = 0
-              AND ar.is_public = 1
-              AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
-        ");
-        $stmt->execute([$id]);
-        $document = $stmt->fetch();
+        $isWorkflowDocument = ($_GET['source'] ?? '') === 'workflow';
+        if ($isWorkflowDocument) {
+            $stmt = $this->pdo->prepare("
+                SELECT d.id, 'workflow' AS record_source,
+                       COALESCE(NULLIF(da.approved_number, ''), d.tracking_number) AS approved_no,
+                       COALESCE(da.date_approved, DATE(df.filed_at)) AS date_approved,
+                       d.subject_matter, df.description, CAST(df.tags AS CHAR) AS tags,
+                       df.filed_at AS created_at,
+                       COALESCE(dt.name, 'Other Legislative Document') AS document_type_name,
+                       dt.badge_color AS document_type_color, d.id AS workflow_document_id,
+                       d.current_phase, d.finalized_at, ds.name AS current_status
+                FROM documents d
+                INNER JOIN document_filings df ON df.document_id = d.id
+                LEFT JOIN document_approvals da ON da.document_id = d.id
+                LEFT JOIN document_types dt
+                    ON d.document_type_id = dt.id
+                   AND dt.is_active = 1
+                   AND dt.is_deleted = 0
+                LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+                WHERE d.id = ?
+                  AND d.current_phase = 'FILED'
+                  AND df.is_public = 1
+                  AND da.approved_number IS NOT NULL
+                  AND NULLIF(TRIM(da.approved_number), '') IS NOT NULL
+                  AND da.date_approved IS NOT NULL
+                  AND (
+                      LOWER(COALESCE(dt.name, '')) LIKE '%ordinance%' 
+                      OR LOWER(COALESCE(dt.name, '')) LIKE '%resolution%'
+                  )
+                  AND (d.document_type_id IS NULL OR dt.id IS NOT NULL)
+                LIMIT 1
+            ");
+            $stmt->execute([$id]);
+            $document = $stmt->fetch(PDO::FETCH_ASSOC);
+        } else {
+            $stmt = $this->pdo->prepare("
+                SELECT ar.id, 'archive' AS record_source, ar.approved_no,
+                       ar.date_approved, ar.subject_matter, ar.description,
+                       ar.tags, ar.created_at,
+                       COALESCE(dt.name, ar.custom_document_type_name) AS document_type_name,
+                       dt.badge_color AS document_type_color
+                FROM archived_records ar
+                LEFT JOIN document_types dt
+                    ON ar.document_type_id = dt.id
+                   AND dt.is_active = 1
+                   AND dt.is_deleted = 0
+                WHERE ar.id = ?
+                  AND ar.is_active = 1
+                  AND ar.is_deleted = 0
+                  AND ar.is_public = 1
+                  AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
+            ");
+            $stmt->execute([$id]);
+            $document = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
         
         if (!$document) {
             http_response_code(404);
             die('Document not found.');
         }
         
+        if ($isWorkflowDocument) {
+            $attachmentsStmt = $this->pdo->prepare("
+                SELECT da.id, da.file_name, da.stored_path AS file_path, da.file_size, da.mime_type,
+                       da.created_at AS uploaded_at
+                FROM document_filing_attachments dfa
+                INNER JOIN document_attachments da ON da.id = dfa.attachment_id
+                INNER JOIN document_filings df ON df.id = dfa.filing_id
+                WHERE df.document_id = ?
+                  AND df.is_public = 1
+                  AND da.phase = 'FILED'
+                ORDER BY da.created_at ASC, da.id ASC
+            ");
+            $attachmentsStmt->execute([$id]);
+            $attachments = $attachmentsStmt->fetchAll(PDO::FETCH_ASSOC);
+            $authors = [];
+            $committees = [];
+
+            $timelineStmt = $this->pdo->prepare("
+                SELECT de.event_type, de.phase, de.created_at,
+                       from_status.name AS from_status_name,
+                       to_status.name AS to_status_name
+                FROM document_events de
+                LEFT JOIN document_statuses from_status ON from_status.id = de.from_status_id
+                LEFT JOIN document_statuses to_status ON to_status.id = de.to_status_id
+                WHERE de.document_id = ?
+                ORDER BY de.created_at ASC, de.id ASC
+            ");
+            $timelineStmt->execute([$id]);
+            $publicTimeline = array_map(static function (array $event): array {
+                return [
+                    'title' => ucwords(strtolower(str_replace('_', ' ', (string) $event['event_type']))),
+                    'phase' => ucwords(strtolower(str_replace('_', ' ', (string) $event['phase']))),
+                    'date' => $event['created_at'],
+                    'from_status_name' => $event['from_status_name'],
+                    'to_status_name' => $event['to_status_name'],
+                ];
+            }, $timelineStmt->fetchAll(PDO::FETCH_ASSOC));
+
+            if (!empty($document['finalized_at'])) {
+                $publicTimeline[] = ['title' => 'Document Finalized', 'phase' => 'Finalized', 'date' => $document['finalized_at']];
+            }
+            $publicTimeline[] = ['title' => 'Published for Public Viewing', 'phase' => 'Filed', 'date' => $document['created_at']];
+            usort($publicTimeline, static fn(array $a, array $b): int => strtotime((string) $a['date']) <=> strtotime((string) $b['date']));
+        } else {
+            $publicTimeline = [];
+        }
+
+        if (!$isWorkflowDocument) {
         // Get authors - only public member info
         $authorsStmt = $this->pdo->prepare("
             SELECT 
@@ -1120,6 +1242,7 @@ class PublicPortalController
         ");
         $attachmentsStmt->execute([$id]);
         $attachments = $attachmentsStmt->fetchAll();
+        }
         
         $pageTitle = $document['subject_matter'];
         
@@ -1170,26 +1293,42 @@ class PublicPortalController
             die('Invalid attachment ID.');
         }
         
-        // Get attachment details - ONLY from archived_records_attachments (public files)
-        $stmt = $this->pdo->prepare("
-            SELECT 
-                ara.file_name,
-                ara.file_path,
-                ara.mime_type,
-                ara.file_size,
-                ara.archived_record_id
-            FROM archived_records_attachments ara
-            INNER JOIN archived_records ar ON ar.id = ara.archived_record_id
-            LEFT JOIN document_types dt
-                ON ar.document_type_id = dt.id
-               AND dt.is_active = 1
-               AND dt.is_deleted = 0
-            WHERE ara.id = ?
-              AND ar.is_active = 1
-              AND ar.is_deleted = 0
-              AND ar.is_public = 1
-              AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
-        ");
+        $isWorkflowAttachment = ($_GET['source'] ?? '') === 'workflow';
+        if ($isWorkflowAttachment) {
+            $stmt = $this->pdo->prepare("
+                SELECT da.file_name, da.stored_path AS file_path, da.mime_type,
+                       da.file_size, df.document_id AS archived_record_id
+                FROM document_filing_attachments dfa
+                INNER JOIN document_attachments da ON da.id = dfa.attachment_id
+                INNER JOIN document_filings df ON df.id = dfa.filing_id
+                INNER JOIN documents d ON d.id = df.document_id
+                LEFT JOIN document_types dt
+                    ON d.document_type_id = dt.id
+                   AND dt.is_active = 1
+                   AND dt.is_deleted = 0
+                WHERE da.id = ?
+                  AND da.phase = 'FILED'
+                  AND d.current_phase = 'FILED'
+                  AND df.is_public = 1
+                  AND (d.document_type_id IS NULL OR dt.id IS NOT NULL)
+            ");
+        } else {
+            $stmt = $this->pdo->prepare("
+                SELECT ara.file_name, ara.file_path, ara.mime_type,
+                       ara.file_size, ara.archived_record_id
+                FROM archived_records_attachments ara
+                INNER JOIN archived_records ar ON ar.id = ara.archived_record_id
+                LEFT JOIN document_types dt
+                    ON ar.document_type_id = dt.id
+                   AND dt.is_active = 1
+                   AND dt.is_deleted = 0
+                WHERE ara.id = ?
+                  AND ar.is_active = 1
+                  AND ar.is_deleted = 0
+                  AND ar.is_public = 1
+                  AND (ar.document_type_id IS NULL OR dt.id IS NOT NULL)
+            ");
+        }
         $stmt->execute([$id]);
         $attachment = $stmt->fetch();
         
@@ -1199,9 +1338,11 @@ class PublicPortalController
         }
         
         // Validate file path to prevent directory traversal
-        $filePath = STORAGE_PATH . '/' . $attachment['file_path'];
+        $downloadRoot = $isWorkflowAttachment ? PUBLIC_PATH : STORAGE_PATH;
+        $relativePath = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, (string) $attachment['file_path']);
+        $filePath = $downloadRoot . DIRECTORY_SEPARATOR . ltrim($relativePath, DIRECTORY_SEPARATOR);
         $realPath = realpath($filePath);
-        $storagePath = realpath(STORAGE_PATH);
+        $storagePath = realpath($downloadRoot);
         
         // Ensure the file is within the storage directory
         if (
@@ -1235,7 +1376,7 @@ class PublicPortalController
         if (!$inlinePreview) {
             log_file_download(
                 $attachment['file_name'],
-                'ArchivedRecordAttachment',
+                $isWorkflowAttachment ? 'PublicWorkflowAttachment' : 'ArchivedRecordAttachment',
                 (string)$id,
                 $attachment['file_path']
             );
