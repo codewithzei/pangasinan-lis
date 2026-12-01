@@ -20,6 +20,13 @@ $agendaCommittees      = $agendaCommittees      ?? [];
 $agendaCommitteeIds    = $agendaCommitteeIds    ?? [];
 $effectiveCommitteeIds = $effectiveCommitteeIds ?? $agendaCommitteeIds;
 $reportType            = $reportType            ?? 'COMMITTEE_REPORT';
+$reportYear            = $reportYear            ?? (int) date('Y');
+$lastUsedReportNumber  = $lastUsedReportNumber  ?? '';
+$reportBackUrl         = $reportBackUrl         ?? (BASE_URL . '/committee/hearing');
+$reportReturnTab        = $reportReturnTab        ?? 'all';
+$reportReturnSearch     = $reportReturnSearch     ?? '';
+$reportReturnDocumentTypeId = $reportReturnDocumentTypeId ?? 0;
+$reportReturnPage       = $reportReturnPage       ?? 1;
 
 $documentId = (int) ($document['id']   ?? 0);
 $hearingId  = (int) ($hearing['id']    ?? 0);
@@ -38,52 +45,99 @@ ob_start();
 
 <div class="space-y-6">
 
-    <!-- Page header -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-7 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">COMMITTEE / HEARING / COMMITTEE REPORT</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+    <!-- Back + Page header -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= htmlspecialchars($reportBackUrl, ENT_QUOTES, 'UTF-8') ?>"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back to Record Outcome">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">Committee · Hearing · Committee Report</p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
                     Create <?= htmlspecialchars($reportTypeLabel) ?>
                 </h1>
-                <p class="mt-1 font-mono text-sm text-blue-100">
-                    <?= htmlspecialchars($document['tracking_number'] ?? '—') ?>
-                </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
-
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="<?= BASE_URL ?>/committee/hearing" class="hover:text-primary transition">Committee Hearing</a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= $documentId ?>" class="hover:text-primary transition">Record Outcome</a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <span class="font-medium text-gray-700">Committee Report</span>
-    </nav>
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
 
         <!-- Left: document + hearing summary -->
         <div class="xl:col-span-1 space-y-4">
 
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-400">Document</h2>
-                <p class="font-mono font-bold text-emerald-700 text-sm">
-                    <?= htmlspecialchars($document['tracking_number'] ?? '—') ?>
-                </p>
-                <?php if (!empty($document['document_type_name'])): ?>
-                    <p class="text-xs text-gray-500"><?= htmlspecialchars($document['document_type_name']) ?></p>
+            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+                <h2 class="mb-4 text-base font-semibold text-gray-900">Document Information</h2>
+                <dl class="grid grid-cols-1 gap-y-4">
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Tracking Number</dt>
+                        <dd class="mt-1 break-words text-sm font-medium text-gray-900">
+                            <?= htmlspecialchars($document['tracking_number'] ?? '—') ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Document Type</dt>
+                        <dd class="mt-1">
+                            <?php if (!empty($document['document_type_name'])): ?>
+                                <?php $documentTypeColor = $document['document_type_badge_color'] ?? '#2563EB'; ?>
+                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+                                      style="background-color: <?= htmlspecialchars($documentTypeColor) ?>1a; color: <?= htmlspecialchars($documentTypeColor) ?>">
+                                    <?= htmlspecialchars($document['document_type_name']) ?>
+                                </span>
+                            <?php else: ?>
+                                <span class="text-sm italic text-gray-400">—</span>
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Date Received</dt>
+                        <dd class="mt-1 text-sm text-gray-900">
+                            <?= !empty($document['date_received']) ? htmlspecialchars(date('M j, Y', strtotime($document['date_received']))) : '—' ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current Phase</dt>
+                        <dd class="mt-1">
+                            <span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
+                                <?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', (string) ($document['current_phase'] ?? '—'))))) ?>
+                            </span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current Status</dt>
+                        <dd class="mt-1">
+                            <?php if (!empty($document['status'])):
+                                $statusColor = $document['status_badge_color'] ?? '#6B7280'; ?>
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                      style="background-color: <?= htmlspecialchars($statusColor) ?>1a; color: <?= htmlspecialchars($statusColor) ?>">
+                                    <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>"></span>
+                                    <?= htmlspecialchars($document['status']) ?>
+                                </span>
+                            <?php else: ?>
+                                <span class="text-sm italic text-gray-400">—</span>
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                </dl>
+                <?php if (!empty($document['subject_matter'])): ?>
+                    <div class="mt-5 border-t border-gray-100 pt-4">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Subject Matter</dt>
+                        <dd class="mt-1 whitespace-pre-line break-words text-sm text-gray-800"><?= escape_trimmed_text($document['subject_matter']) ?></dd>
+                    </div>
                 <?php endif; ?>
-                <p class="text-sm text-gray-700 line-clamp-3">
-                    <?= htmlspecialchars($document['subject_matter'] ?? '—') ?>
-                </p>
-            </div>
+                <?php if (!empty($document['remarks'])): ?>
+                    <div class="mt-4">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
+                        <dd class="mt-1 whitespace-pre-line break-words text-sm text-gray-700"><?= escape_trimmed_text($document['remarks']) ?></dd>
+                    </div>
+                <?php endif; ?>
+            </section>
 
             <div class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5 space-y-2">
                 <div class="flex items-center gap-2">
@@ -123,6 +177,10 @@ ob_start();
                 <input type="hidden" name="document_id" value="<?= $documentId ?>">
                 <input type="hidden" name="hearing_id"  value="<?= $hearingId ?>">
                 <input type="hidden" name="agenda_id"   value="<?= $agendaId ?>">
+                <input type="hidden" name="return_tab" value="<?= htmlspecialchars($reportReturnTab, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="return_search" value="<?= htmlspecialchars($reportReturnSearch, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="return_document_type_id" value="<?= (int) $reportReturnDocumentTypeId ?>">
+                <input type="hidden" name="return_page" value="<?= (int) $reportReturnPage ?>">
                 <!-- Hidden: report type is derived server-side from committees count,
                      but we send it for convenience / confirmation display. -->
                 <input type="hidden" name="report_type" id="reportTypeHidden" value="<?= htmlspecialchars($reportType) ?>">
@@ -162,7 +220,7 @@ ob_start();
                                                value="<?= (int) $comm['id'] ?>"
                                                <?= $isSelected ? 'checked' : '' ?>
                                                class="committee-checkbox h-4 w-4 rounded border-gray-300
-                                                      text-emerald-600 focus:ring-emerald-500">
+                                                      text-primary focus:ring-primary">
                                         <?= htmlspecialchars($comm['name']) ?>
                                     </label>
                                 <?php endforeach; ?>
@@ -179,14 +237,23 @@ ob_start();
                         <label for="reportNumber" class="block text-sm font-semibold text-gray-700 mb-1">
                             Report Number <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" name="report_number" id="reportNumber"
-                               value="<?= old('report_number') ?>"
-                               class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
-                                      focus:border-emerald-500 focus:outline-none focus:ring-2
-                                      focus:ring-emerald-500/20"
-                               placeholder="e.g. CR-001-2026" maxlength="50" required>
-                        <p id="reportNumberError" class="mt-1 hidden text-xs font-medium text-red-600">
-                            Report Number is required.
+                        <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                            <span class="shrink-0 text-gray-600">CR -</span>
+                            <input type="text" name="report_number" id="reportNumber"
+                                   value="<?= old('report_number') ?>"
+                                   class="min-w-0 flex-1 rounded-xl border border-gray-200 px-3 py-2 font-sans text-sm
+                                          focus:border-primary focus:outline-none focus:ring-2
+                                          focus:ring-primary/20"
+                                   placeholder="e.g. 1a" maxlength="10" inputmode="text"
+                                   pattern="[A-Za-z0-9]{1,10}" autocomplete="off" required
+                                   aria-describedby="reportNumberError"
+                                   data-validation-url="<?= htmlspecialchars(BASE_URL . '/committee/hearing/report-number-validation') ?>">
+                            <span class="shrink-0 text-gray-600">- <?= htmlspecialchars((string) $reportYear) ?></span>
+                        </div>
+                        <p id="reportNumberError" class="mt-0.5 text-xs font-medium text-gray-500" aria-live="polite"></p>
+                        <p id="reportNumberLastUsed" class="mt-0.5 text-xs text-gray-500" aria-live="polite">
+                            Last used report number:
+                            <span class="font-semibold text-gray-700"><?= $lastUsedReportNumber !== '' ? htmlspecialchars($lastUsedReportNumber) : 'None yet' ?></span>
                         </p>
                     </div>
 
@@ -197,8 +264,8 @@ ob_start();
                         </label>
                         <textarea name="summary_of_findings" id="summaryFindings" rows="6" required
                                   class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
-                                         text-gray-800 focus:border-emerald-500 focus:outline-none focus:ring-2
-                                         focus:ring-emerald-500/20"
+                                         text-gray-800 focus:border-primary focus:outline-none focus:ring-2
+                                         focus:ring-primary/20"
                                   placeholder="Summarize the committee's findings, recommendations, and conclusions…"><?= old('summary_of_findings') ?></textarea>
                         <p id="summaryError" class="mt-1 hidden text-xs font-medium text-red-600">
                             Summary of Findings is required.
@@ -244,18 +311,10 @@ ob_start();
                     </div>
 
                     <!-- Actions -->
-                    <div class="flex items-center justify-between gap-3 border-t border-gray-100 pt-5">
-                        <a href="<?= BASE_URL ?>/committee/hearing/show?id=<?= $documentId ?>"
-                           class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                                  px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                            </svg>
-                            Back
-                        </a>
+                    <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
                         <button type="submit" id="submitReportBtn"
-                                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5
-                                       text-sm font-semibold text-white hover:bg-emerald-700 transition">
+                                class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5
+                                       text-sm font-semibold text-white hover:bg-primary-hover transition">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -447,15 +506,95 @@ document.addEventListener('DOMContentLoaded', function () {
     const numErr        = document.getElementById('reportNumberError');
     const sumErr        = document.getElementById('summaryError');
     const commErr       = document.getElementById('committeeError');
+    let reportNumberStatus = '';
+    let reportNumberTimer = null;
+    let reportNumberRequest = 0;
+
+    function showReportNumberMessage(message, type) {
+        numErr.textContent = message;
+        numErr.classList.remove('text-gray-500', 'text-blue-700', 'text-green-700', 'text-red-600');
+        numErr.classList.add({
+            checking: 'text-blue-700',
+            available: 'text-green-700',
+            invalid: 'text-red-600',
+            error: 'text-red-600',
+            empty: 'text-gray-500',
+        }[type]);
+    }
+
+    function validateReportNumber() {
+        const sequence = reportNumIn.value.trim();
+        window.clearTimeout(reportNumberTimer);
+        const requestId = ++reportNumberRequest;
+        reportNumIn.setCustomValidity('');
+
+        if (sequence === '') {
+            reportNumberStatus = 'empty';
+            showReportNumberMessage('', 'empty');
+            submitBtn.disabled = false;
+            return;
+        }
+
+        if (!/^(?=.*\d)[A-Za-z0-9]{1,10}$/.test(sequence)
+            || (/^\d+$/.test(sequence) && Number(sequence) < 1)) {
+            const message = 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.';
+            reportNumberStatus = 'invalid';
+            reportNumIn.setCustomValidity(message);
+            showReportNumberMessage(message, 'invalid');
+            submitBtn.disabled = true;
+            return;
+        }
+
+        reportNumberStatus = 'checking';
+        reportNumIn.setCustomValidity('Checking report number availability…');
+        showReportNumberMessage('Checking report number availability…', 'checking');
+        submitBtn.disabled = true;
+
+        reportNumberTimer = window.setTimeout(async function () {
+            const params = new URLSearchParams({ sequence: sequence });
+
+            try {
+                const response = await fetch(reportNumIn.dataset.validationUrl + '?' + params.toString(), {
+                    headers: { Accept: 'application/json' },
+                });
+                const result = await response.json();
+
+                if (requestId !== reportNumberRequest) return;
+                if (!response.ok) throw new Error(result.message || 'Report number validation failed.');
+
+                reportNumberStatus = result.available ? 'available' : 'invalid';
+                reportNumIn.setCustomValidity(result.available ? '' : result.message);
+                showReportNumberMessage(
+                    result.message || (result.available ? 'Report number is available.' : 'Report number is already in use.'),
+                    result.available ? 'available' : 'invalid'
+                );
+                submitBtn.disabled = !result.available;
+            } catch {
+                if (requestId !== reportNumberRequest) return;
+
+                const message = 'Unable to verify report number availability. Please try again.';
+                reportNumberStatus = 'error';
+                reportNumIn.setCustomValidity(message);
+                showReportNumberMessage(message, 'error');
+                submitBtn.disabled = false;
+            }
+        }, 250);
+    }
 
     form.addEventListener('submit', function (e) {
         let valid = true;
 
         if (!reportNumIn.value.trim()) {
             e.preventDefault(); valid = false;
-            numErr.classList.remove('hidden');
-        } else {
-            numErr.classList.add('hidden');
+            const message = 'Report Number sequence is required.';
+            reportNumberStatus = 'empty';
+            reportNumIn.setCustomValidity(message);
+            showReportNumberMessage(message, 'invalid');
+        } else if (reportNumberStatus !== 'available') {
+            e.preventDefault(); valid = false;
+            if (reportNumberStatus === '' || reportNumberStatus === 'error') {
+                validateReportNumber();
+            }
         }
 
         if (!summaryIn.value.trim()) {
@@ -483,11 +622,13 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Live error clearing
-    if (reportNumIn && numErr) reportNumIn.addEventListener('input', function () { numErr.classList.add('hidden'); });
+    if (reportNumIn && numErr) reportNumIn.addEventListener('input', validateReportNumber);
     if (summaryIn && sumErr)   summaryIn.addEventListener('input', function ()   { sumErr.classList.add('hidden'); });
     checkboxes.forEach(function (cb) {
         cb.addEventListener('change', function () { commErr.classList.add('hidden'); });
     });
+
+    if (reportNumIn.value.trim() !== '') validateReportNumber();
 });
 </script>
 

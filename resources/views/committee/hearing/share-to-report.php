@@ -40,6 +40,14 @@ $oldReportNum        = $oldReportNum        ?? '';
 $oldSummary          = $oldSummary          ?? '';
 $oldCommIds          = $oldCommIds          ?? [];
 $oldExistingCommIds  = $oldExistingCommIds  ?? [];
+$reportYear          = $reportYear          ?? (int) date('Y');
+$lastUsedReportNumber = $lastUsedReportNumber ?? '';
+
+$oldReportSequence = $oldReportNum;
+$reportNumberPattern = '/^CR-([A-Za-z0-9]{1,10})-' . preg_quote((string) $reportYear, '/') . '$/i';
+if (preg_match($reportNumberPattern, $oldReportNum, $matches)) {
+    $oldReportSequence = $matches[1];
+}
 
 // Identify documents that have no committee assigned through their workflow source.
 $docsWithoutCommittee = [];
@@ -52,6 +60,14 @@ foreach ($selectedDocuments as $doc) {
 
 $docCount    = count($selectedDocuments);
 $isExisting  = ($oldMode !== 'new');
+
+$trackingNumbers = [];
+foreach ($selectedDocuments as $doc) {
+    $trackingNumber = trim((string) ($doc['tracking_number'] ?? ''));
+    if ($trackingNumber !== '' && !in_array($trackingNumber, $trackingNumbers, true)) {
+        $trackingNumbers[] = $trackingNumber;
+    }
+}
 
 // Build the query-string to pass document IDs back to the GET page on nav
 $docIdsQs = http_build_query(['document_ids' => $validatedIds]);
@@ -69,10 +85,12 @@ ob_start();
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                     Share to Committee Report
                 </h1>
-                <p class="mt-1 text-sm text-blue-100">
-                    <?= $docCount === 1
-                        ? '1 document selected'
-                            : htmlspecialchars($docCount) . ' documents selected' ?>
+                <p class="mt-1 break-words font-mono text-sm text-blue-100">
+                    <?= !empty($trackingNumbers)
+                        ? htmlspecialchars(implode(' · ', array_slice($trackingNumbers, 0, 3)))
+                        : 'No tracking number available' ?>
+                    &nbsp;·&nbsp;
+                    <?= (int) $docCount ?> document<?= $docCount !== 1 ? 's' : '' ?> selected
                 </p>
             </div>
             <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
@@ -82,12 +100,12 @@ ob_start();
     <!-- ── Breadcrumb ─────────────────────────────────────────────────────── -->
     <nav class="flex items-center gap-2 text-sm text-gray-500" aria-label="Breadcrumb">
         <a href="<?= BASE_URL ?>/committee/hearing"
-           class="hover:text-emerald-700 transition">Committee Hearing</a>
+           class="hover:text-primary transition">Committee Hearing</a>
         <svg class="h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
         </svg>
           <a href="<?= BASE_URL ?>/committee/hearing?tab=all"
-              class="hover:text-emerald-700 transition">All Hearings</a>
+              class="hover:text-primary transition">All Hearings</a>
         <svg class="h-4 w-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
         </svg>
@@ -137,23 +155,29 @@ ob_start();
 
                             <!-- Tracking number + type badge -->
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="font-mono text-sm font-bold text-emerald-700">
+                                <span class="break-words font-sans text-sm font-bold text-gray-900">
                                     <?= htmlspecialchars($doc['tracking_number'] ?? '—') ?>
                                 </span>
                                 <?php if (!empty($doc['is_case_outcome'])): ?>
-                                    <span class="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                                    <span class="inline-flex max-w-full items-center rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold leading-4 text-indigo-800">
                                         Case Outcome
                                     </span>
                                 <?php endif; ?>
                                 <?php if (!empty($doc['document_type_name'])): ?>
-                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white"
-                                          style="background-color:<?= htmlspecialchars($doc['document_type_badge_color'] ?? '#6B7280') ?>">
+                                    <?php $documentTypeBadgeColor = $doc['document_type_badge_color'] ?? '#2563EB'; ?>
+                                    <span class="inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-4"
+                                          style="background-color: <?= htmlspecialchars($documentTypeBadgeColor) ?>1a;
+                                                 color: <?= htmlspecialchars($documentTypeBadgeColor) ?>;">
                                         <?= htmlspecialchars($doc['document_type_name']) ?>
                                     </span>
                                 <?php endif; ?>
                                 <!-- Current document status -->
-                                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-white"
-                                      style="background-color:<?= htmlspecialchars($doc['status_badge_color'] ?? '#6B7280') ?>">
+                                <?php $statusBadgeColor = $doc['status_badge_color'] ?? '#6B7280'; ?>
+                                <span class="inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold leading-4"
+                                      style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>1a;
+                                             color: <?= htmlspecialchars($statusBadgeColor) ?>;">
+                                    <span class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                          style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>;"></span>
                                     <?= htmlspecialchars($doc['status'] ?? 'Status unavailable') ?>
                                 </span>
                             </div>
@@ -228,11 +252,11 @@ ob_start();
                             <!-- Existing report option -->
                             <label id="modeExistingLabel"
                                    class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4
-                                          transition hover:border-emerald-500
-                                          <?= $isExisting ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white' ?>">
+                                          transition hover:border-primary
+                                          <?= $isExisting ? 'border-primary bg-blue-50 ring-2 ring-primary/25' : 'border-gray-200 bg-white' ?>">
                                 <input type="radio" name="share_mode" value="existing"
                                        id="modeExisting"
-                                       class="mt-0.5 h-4 w-4 text-emerald-600 focus:ring-emerald-500"
+                                       class="mt-0.5 h-4 w-4 text-primary focus:ring-primary"
                                        <?= $isExisting ? 'checked' : '' ?>>
                                 <div>
                                     <p class="text-sm font-semibold text-gray-800">Existing Report</p>
@@ -245,11 +269,11 @@ ob_start();
                             <!-- New report option -->
                             <label id="modeNewLabel"
                                    class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4
-                                          transition hover:border-emerald-500
-                                          <?= !$isExisting ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white' ?>">
+                                          transition hover:border-primary
+                                          <?= !$isExisting ? 'border-primary bg-blue-50 ring-2 ring-primary/25' : 'border-gray-200 bg-white' ?>">
                                 <input type="radio" name="share_mode" value="new"
                                        id="modeNew"
-                                       class="mt-0.5 h-4 w-4 text-emerald-600 focus:ring-emerald-500"
+                                       class="mt-0.5 h-4 w-4 text-primary focus:ring-primary"
                                        <?= !$isExisting ? 'checked' : '' ?>>
                                 <div>
                                     <p class="text-sm font-semibold text-gray-800">New Report</p>
@@ -277,7 +301,7 @@ ob_start();
                         <?php else: ?>
                             <select name="existing_report_id" id="existing_report_id"
                                     data-document-committee-ids="<?= htmlspecialchars(json_encode(array_map('intval', $defaultCommIds)), ENT_QUOTES, 'UTF-8') ?>"
-                                    class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
+                                    class="block w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm
                                            focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                                     aria-required="true">
                                 <option value="">— Choose a report —</option>
@@ -285,7 +309,6 @@ ob_start();
                                     <?php
                                     $isSelected  = ((int) $rpt['id'] === $oldExistingId);
                                     $typeLabel   = $rpt['report_type'] === 'JOINT_COMMITTEE_REPORT' ? 'Joint CR' : 'CR';
-                                    $committees  = !empty($rpt['committee_names']) ? ' — ' . $rpt['committee_names'] : '';
                                     $docCount    = (int) $rpt['document_count'];
                                     $docLabel    = $docCount > 0
                                         ? ' (' . $docCount . ' doc' . ($docCount !== 1 ? 's' : '') . ')'
@@ -294,44 +317,21 @@ ob_start();
                                     <option value="<?= (int) $rpt['id'] ?>"
                                             data-committee-ids="<?= htmlspecialchars(json_encode($rpt['committee_ids'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
                                             <?= $isSelected ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($typeLabel . ' #' . $rpt['report_number'] . $committees . $docLabel) ?>
+                                        <?= htmlspecialchars($typeLabel . ' #' . $rpt['report_number'] . $docLabel) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
-
-                            <?php if (empty($availableCommittees)): ?>
-                                <p class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
-                                    No committees are available. Contact an administrator to review committee setup.
-                                </p>
-                            <?php else: ?>
-                                <div class="mt-4">
-                                    <p class="mb-2 text-sm font-semibold text-gray-700">Committees in this report</p>
-                                    <p class="mb-2 text-xs text-gray-400">
-                                        Active committees already assigned to this report and committees of the selected documents are included.
-                                    </p>
-                                    <div id="existingReportCommittees"
-                                         class="rounded-xl border border-gray-200 p-3 space-y-1.5 max-h-48 overflow-y-auto">
-                                        <?php foreach ($availableCommittees as $comm): ?>
-                                            <?php $isChecked = in_array((int) $comm['id'], $oldExistingCommIds, true); ?>
-                                            <?php $isDocumentCommittee = in_array((int) $comm['id'], $defaultCommIds, true); ?>
-                                            <label class="flex flex-wrap items-start gap-2 rounded-lg px-2 py-1.5 text-sm text-gray-700">
-                                                <input type="checkbox"
-                                                       name="existing_committee_ids[]"
-                                                       class="existing-report-committee-cb mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-emerald-600"
-                                                       value="<?= (int) $comm['id'] ?>"
-                                                       data-document-committee="<?= $isDocumentCommittee ? 'true' : 'false' ?>"
-                                                       <?= $isChecked ? 'checked' : '' ?>>
-                                                <span class="min-w-0 whitespace-normal break-words">
-                                                    <?= htmlspecialchars($comm['name']) ?>
-                                                </span>
-                                                <?php if ($isDocumentCommittee): ?>
-                                                    <span class="text-xs text-gray-400">(selected document)</span>
-                                                <?php endif; ?>
-                                            </label>
-                                        <?php endforeach; ?>
-                                    </div>
-                                </div>
-                            <?php endif; ?>
+                            <div id="existingCommitteeHiddenFields">
+                                <?php
+                                $initialExistingCommitteeIds = array_values(array_unique(array_merge(
+                                    array_map('intval', $oldExistingCommIds),
+                                    array_map('intval', $defaultCommIds)
+                                )));
+                                foreach ($initialExistingCommitteeIds as $committeeId):
+                                ?>
+                                    <input type="hidden" name="existing_committee_ids[]" value="<?= (int) $committeeId ?>">
+                                <?php endforeach; ?>
+                            </div>
                         <?php endif; ?>
                     </div>
 
@@ -361,7 +361,7 @@ ob_start();
                                     <ul class="list-disc pl-4 space-y-0.5">
                                         <?php foreach ($docsWithoutCommittee as $missingDoc): ?>
                                             <li class="text-xs text-amber-700">
-                                                <span class="font-mono font-semibold">
+                                                <span class="break-words font-sans font-semibold text-gray-900">
                                                     <?= htmlspecialchars($missingDoc['tracking_number'] ?? '—') ?>
                                                 </span>
                                                 <?php if (!empty($missingDoc['subject_matter'])): ?>
@@ -408,16 +408,30 @@ ob_start();
                                 Report Number
                                 <span class="text-red-500" aria-hidden="true">*</span>
                             </label>
-                            <input type="text"
-                                   name="report_number"
-                                   id="report_number"
-                                   value="<?= htmlspecialchars($oldReportNum) ?>"
-                                   class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
-                                          focus:border-emerald-500 focus:outline-none focus:ring-2
-                                          focus:ring-emerald-500/20"
-                                   placeholder="e.g. CR-001-2026"
-                                   maxlength="50"
-                                   autocomplete="off">
+                            <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                                <span class="shrink-0 text-gray-600">CR -</span>
+                                <input type="text"
+                                       name="report_number"
+                                       id="report_number"
+                                       value="<?= htmlspecialchars($oldReportSequence) ?>"
+                                       class="min-w-0 flex-1 rounded-xl border border-gray-200 px-3 py-2 font-sans text-sm
+                                              focus:border-primary focus:outline-none focus:ring-2
+                                              focus:ring-primary/20"
+                                       placeholder="e.g. 1a"
+                                       maxlength="10"
+                                       inputmode="text"
+                                       pattern="[A-Za-z0-9]{1,10}"
+                                       autocomplete="off"
+                                       required
+                                       aria-describedby="reportNumberError"
+                                       data-validation-url="<?= htmlspecialchars(BASE_URL . '/committee/hearing/report-number-validation') ?>">
+                                <span class="shrink-0 text-gray-600">- <?= htmlspecialchars((string) $reportYear) ?></span>
+                            </div>
+                            <p id="reportNumberError" class="mt-0.5 text-xs font-medium text-gray-500" aria-live="polite"></p>
+                            <p id="reportNumberLastUsed" class="mt-0.5 text-xs text-gray-500" aria-live="polite">
+                                Last used report number:
+                                <span class="font-semibold text-gray-700"><?= $lastUsedReportNumber !== '' ? htmlspecialchars($lastUsedReportNumber) : 'None yet' ?></span>
+                            </p>
                         </div>
 
                         <!-- Summary of Findings -->
@@ -475,23 +489,12 @@ ob_start();
                     </div>
 
                     <!-- ── Form actions ─────────────────────────────────────── -->
-                    <div class="flex items-center justify-between gap-3 border-t border-gray-100 pt-5">
-
-                        <a href="<?= BASE_URL ?>/committee/hearing?tab=all"
-                           class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                                  px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition
-                                  focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                            </svg>
-                            Back to All Hearings
-                        </a>
-
+                    <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
                         <button type="submit"
                                 id="submitShareBtn"
-                                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5
-                                       text-sm font-semibold text-white hover:bg-emerald-700 transition
-                                       focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500
+                                class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5
+                                       text-sm font-semibold text-white shadow-sm hover:bg-primary-dark transition
+                                       focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
                                        disabled:cursor-not-allowed disabled:opacity-50">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -521,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const existingPanel     = document.getElementById('existingReportPanel');
     const newPanel          = document.getElementById('newReportPanel');
     const existingReportSelect = document.getElementById('existing_report_id');
-    const existingCommitteeCheckboxes = document.querySelectorAll('.existing-report-committee-cb');
+    const existingCommitteeHiddenFields = document.getElementById('existingCommitteeHiddenFields');
     const typeIndicator     = document.getElementById('reportTypeIndicator');
     const summaryTextarea   = document.getElementById('summary_of_findings');
     const summaryCounter    = document.getElementById('summaryCharCount');
@@ -532,6 +535,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const fileErrors        = document.getElementById('sharedReportFileErrors');
     const submitBtn         = document.getElementById('submitShareBtn');
     const form              = document.getElementById('shareToReportForm');
+    const reportNumberInput = document.getElementById('report_number');
+    const reportNumberError = document.getElementById('reportNumberError');
+    let reportNumberStatus = '';
+    let reportNumberTimer = null;
+    let reportNumberRequest = 0;
 
     /* ── Mode toggle ─────────────────────────────────────────────────────── */
     function syncMode() {
@@ -546,14 +554,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Style the option cards
         if (modeExistingLabel) {
-            modeExistingLabel.classList.toggle('border-emerald-500', isExisting);
-            modeExistingLabel.classList.toggle('bg-emerald-50',      isExisting);
+            modeExistingLabel.classList.toggle('border-primary', isExisting);
+            modeExistingLabel.classList.toggle('bg-blue-50',      isExisting);
+            modeExistingLabel.classList.toggle('ring-2',          isExisting);
+            modeExistingLabel.classList.toggle('ring-primary/25',  isExisting);
             modeExistingLabel.classList.toggle('border-gray-200',    !isExisting);
             modeExistingLabel.classList.toggle('bg-white',           !isExisting);
         }
         if (modeNewLabel) {
-            modeNewLabel.classList.toggle('border-emerald-500', !isExisting);
-            modeNewLabel.classList.toggle('bg-emerald-50',      !isExisting);
+            modeNewLabel.classList.toggle('border-primary', !isExisting);
+            modeNewLabel.classList.toggle('bg-blue-50',      !isExisting);
+            modeNewLabel.classList.toggle('ring-2',          !isExisting);
+            modeNewLabel.classList.toggle('ring-primary/25',  !isExisting);
             modeNewLabel.classList.toggle('border-gray-200',    isExisting);
             modeNewLabel.classList.toggle('bg-white',           isExisting);
         }
@@ -564,7 +576,9 @@ document.addEventListener('DOMContentLoaded', function () {
     syncMode(); // apply initial state
 
     if (existingReportSelect) {
-        existingReportSelect.addEventListener('change', function () {
+        function syncExistingCommitteeIds() {
+            if (!existingCommitteeHiddenFields) return;
+
             const selectedOption = this.options[this.selectedIndex];
             let committeeIds = [];
             const documentCommitteeIds = JSON.parse(this.dataset.documentCommitteeIds || '[]').map(Number);
@@ -577,11 +591,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
             committeeIds = Array.from(new Set(committeeIds.concat(documentCommitteeIds)));
-            existingCommitteeCheckboxes.forEach(function (checkbox) {
-                const isDocumentCommittee = checkbox.dataset.documentCommittee === 'true';
-                checkbox.checked = isDocumentCommittee || committeeIds.includes(Number(checkbox.value));
+            existingCommitteeHiddenFields.replaceChildren();
+            committeeIds.forEach(function (committeeId) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'existing_committee_ids[]';
+                input.value = String(committeeId);
+                existingCommitteeHiddenFields.appendChild(input);
             });
-        });
+        }
+
+        existingReportSelect.addEventListener('change', syncExistingCommitteeIds);
         existingReportSelect.dispatchEvent(new Event('change'));
     }
 
@@ -611,6 +631,84 @@ document.addEventListener('DOMContentLoaded', function () {
         summaryTextarea.addEventListener('input', function () {
             summaryCounter.textContent = this.value.length;
         });
+    }
+
+    function showReportNumberMessage(message, type) {
+        if (!reportNumberError) return;
+        reportNumberError.textContent = message;
+        reportNumberError.classList.remove('text-gray-500', 'text-blue-700', 'text-green-700', 'text-red-600');
+        reportNumberError.classList.add({
+            checking: 'text-blue-700',
+            available: 'text-green-700',
+            invalid: 'text-red-600',
+            error: 'text-red-600',
+            empty: 'text-gray-500',
+        }[type]);
+    }
+
+    function validateReportNumber() {
+        if (!reportNumberInput) return;
+
+        const sequence = reportNumberInput.value.trim();
+        window.clearTimeout(reportNumberTimer);
+        const requestId = ++reportNumberRequest;
+        reportNumberInput.setCustomValidity('');
+
+        if (sequence === '') {
+            reportNumberStatus = 'empty';
+            showReportNumberMessage('', 'empty');
+            return;
+        }
+
+        if (!/^(?=.*\d)[A-Za-z0-9]{1,10}$/.test(sequence)
+            || (/^\d+$/.test(sequence) && Number(sequence) < 1)) {
+            const message = 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.';
+            reportNumberStatus = 'invalid';
+            reportNumberInput.setCustomValidity(message);
+            showReportNumberMessage(message, 'invalid');
+            if (submitBtn) submitBtn.disabled = true;
+            return;
+        }
+
+        reportNumberStatus = 'checking';
+        reportNumberInput.setCustomValidity('Checking report number availability…');
+        showReportNumberMessage('Checking report number availability…', 'checking');
+        if (submitBtn) submitBtn.disabled = true;
+
+        reportNumberTimer = window.setTimeout(async function () {
+            const params = new URLSearchParams({ sequence: sequence });
+
+            try {
+                const response = await fetch(reportNumberInput.dataset.validationUrl + '?' + params.toString(), {
+                    headers: { Accept: 'application/json' },
+                });
+                const result = await response.json();
+
+                if (requestId !== reportNumberRequest) return;
+                if (!response.ok) throw new Error(result.message || 'Report number validation failed.');
+
+                reportNumberStatus = result.available ? 'available' : 'invalid';
+                reportNumberInput.setCustomValidity(result.available ? '' : result.message);
+                showReportNumberMessage(
+                    result.message || (result.available ? 'Report number is available.' : 'Report number is already in use.'),
+                    result.available ? 'available' : 'invalid'
+                );
+                if (submitBtn) submitBtn.disabled = !result.available;
+            } catch {
+                if (requestId !== reportNumberRequest) return;
+
+                const message = 'Unable to verify report number availability. Please try again.';
+                reportNumberStatus = 'error';
+                reportNumberInput.setCustomValidity(message);
+                showReportNumberMessage(message, 'error');
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        }, 250);
+    }
+
+    if (reportNumberInput) {
+        reportNumberInput.addEventListener('input', validateReportNumber);
+        if (reportNumberInput.value.trim()) validateReportNumber();
     }
 
     /* ── Drag-and-drop multi-file upload ────────────────────────────────── */
@@ -743,21 +841,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         select.parentNode.appendChild(hint);
                     }
                 }
-                if (document.querySelectorAll('.existing-report-committee-cb:checked').length === 0) {
-                    e.preventDefault();
-                    const firstCommittee = document.querySelector('.existing-report-committee-cb:not(:disabled)');
-                    if (firstCommittee) firstCommittee.focus();
-                    valid = false;
-                    let hint = document.getElementById('existingCommitteeHint');
-                    if (!hint) {
-                        hint = document.createElement('p');
-                        hint.id = 'existingCommitteeHint';
-                        hint.className = 'mt-1 text-xs font-medium text-red-600';
-                        hint.textContent = 'Select at least one committee for this report.';
-                        const list = document.getElementById('existingReportCommittees');
-                        if (list) list.parentNode.appendChild(hint);
-                    }
-                }
             } else {
                 // "New" mode — committee, report number, summary
                 const checkedComms = document.querySelectorAll('.share-committee-cb:checked').length;
@@ -766,7 +849,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 const msgs         = [];
 
                 if (checkedComms === 0) msgs.push('At least one committee must be selected.');
-                if (reportNum && !reportNum.value.trim()) msgs.push('Report Number is required.');
+                if (reportNum && !reportNum.value.trim()) {
+                    msgs.push('Report Number sequence is required.');
+                    reportNumberStatus = 'empty';
+                    reportNum.setCustomValidity('Report Number sequence is required.');
+                    showReportNumberMessage('Report Number sequence is required.', 'invalid');
+                } else if (reportNum && reportNumberStatus !== 'available') {
+                    e.preventDefault();
+                    if (reportNumberStatus === '' || reportNumberStatus === 'error') {
+                        validateReportNumber();
+                    }
+                    valid = false;
+                }
                 if (summary && !summary.value.trim()) msgs.push('Summary of Findings is required.');
 
                 if (msgs.length > 0) {

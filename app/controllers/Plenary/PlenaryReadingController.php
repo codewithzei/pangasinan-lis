@@ -1863,7 +1863,9 @@ class PlenaryReadingController
         $isFinalizedDocument = $isLegislative;
         $documentTypeName = (string) ($document['document_type_name'] ?? '');
         $isCommunication = (int) $document['current_status_id'] === $commFinalStatusId
-            || ($isResubmissionDetailView && stripos($documentTypeName, 'communication') !== false);
+            || ($isResubmissionDetailView
+                && (stripos($documentTypeName, 'communication') !== false
+                    || stripos($documentTypeName, 'motion for reconsideration') !== false));
         $isPetition = (int) $document['current_status_id'] === $casesFinalStatusId
             || ($isResubmissionDetailView && $this->isCasesTypeName($documentTypeName));
         $isFinalizedDocument = $isFinalizedDocument
@@ -1891,6 +1893,51 @@ class PlenaryReadingController
             $backTab = 'petitions';
         } else {
             $backTab = 'legislative';
+        }
+
+        if ($isResubmissionDetailView && ($_GET['source'] ?? '') === 'committee/hearing') {
+            $returnTab = trim((string) ($_GET['return_tab'] ?? 'all'));
+            $validReturnTabs = ['all', 'scheduled', 'approved', 'deferred', 'remanded', 'withdrawn', 'noted', 'reset'];
+            if (!in_array($returnTab, $validReturnTabs, true)) {
+                $returnTab = 'all';
+            }
+
+            $returnQuery = [];
+            if ($returnTab !== 'all') {
+                $returnQuery['tab'] = $returnTab;
+            }
+            $returnSearch = trim((string) ($_GET['return_search'] ?? ''));
+            if ($returnSearch !== '') {
+                $returnQuery['search'] = $returnSearch;
+            }
+            $returnDocumentTypeId = max(0, (int) ($_GET['return_document_type_id'] ?? 0));
+            if ($returnDocumentTypeId > 0) {
+                $returnQuery['document_type_id'] = $returnDocumentTypeId;
+            }
+            $returnPage = max(1, (int) ($_GET['return_page'] ?? 1));
+            if ($returnPage > 1) {
+                $returnQuery['page'] = $returnPage;
+            }
+
+            $documentHistoryBackRoute = 'committee/hearing'
+                . ($returnQuery ? '?' . http_build_query($returnQuery) : '');
+            $documentHistoryBackLabel = 'Back to Committee Hearings';
+            $resubmissionSharedDetailRoute = 'committee/hearing/document-history';
+
+            $detailContext = ['source' => 'committee/hearing'];
+            if ($returnTab !== 'all') {
+                $detailContext['return_tab'] = $returnTab;
+            }
+            if ($returnSearch !== '') {
+                $detailContext['return_search'] = $returnSearch;
+            }
+            if ($returnDocumentTypeId > 0) {
+                $detailContext['return_document_type_id'] = $returnDocumentTypeId;
+            }
+            if ($returnPage > 1) {
+                $detailContext['return_page'] = $returnPage;
+            }
+            $resubmissionDetailQuery = '&' . http_build_query($detailContext);
         }
 
         $plenaryDetails = $this->fetchPlenaryDetails($documentId);
@@ -1935,6 +1982,7 @@ class PlenaryReadingController
         // Finalized petitions (Complaint / Administrative Cases) may have MFRs
         // filed against them.  Communications may themselves be MFRs.
         $resubmissionDetailRoute = 'plenary/resubmissions';
+        $resubmissionSharedDetailRoute = $resubmissionSharedDetailRoute ?? 'plenary/resubmissions';
 
         require __DIR__ . '/../../../resources/views/plenary/status-list/show.php';
     }

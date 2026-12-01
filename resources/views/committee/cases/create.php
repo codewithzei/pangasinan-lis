@@ -154,9 +154,9 @@ ob_start();
                                    value="<?= casesCreateOld($old, 'docket_sequence') ?>"
                                    required
                                    maxlength="10"
-                                   inputmode="numeric"
-                                   pattern="[0-9]{1,10}"
-                                   placeholder="e.g. 1234"
+                                   inputmode="text"
+                                   pattern="[A-Za-z0-9]{1,10}"
+                                   placeholder="e.g. 1234 or 1a"
                                    autocomplete="off"
                                    class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2
                                           font-sans text-sm focus:border-primary focus:ring-1 focus:ring-primary">

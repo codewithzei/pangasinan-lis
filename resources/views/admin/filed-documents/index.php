@@ -25,6 +25,9 @@ $flashErrors  = flash_peek('errors', []);
 $filingDocId  = (int) (flash_get('filing_doc_id') ?? 0);
 // Re-open the modal when server-side validation fails
 $autoOpenModal = ($filingDocId > 0 && !empty($flashErrors));
+$filingEditErrors = flash_get('filing_edit_errors', []);
+$filingEditForm = flash_get('filing_edit_form', []);
+$autoOpenEditModal = !empty($filingEditErrors) && !empty($filingEditForm['id']);
 
 // Pre-populate modal from failed submission
 $prevDescription = htmlspecialchars($_POST['description'] ?? '');
@@ -499,6 +502,19 @@ $prevIsPublic    = !empty($_POST['is_public']);
                                 <!-- Actions -->
                                 <td class="px-5 py-4 text-right">
                                     <div class="flex items-center justify-end gap-2">
+                                        <button type="button"
+                                                data-edit-filing
+                                                data-document-id="<?= (int) $fd['id'] ?>"
+                                                data-description="<?= htmlspecialchars($fd['filing_description'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                data-tags="<?= htmlspecialchars(implode(', ', $fd['tags']), ENT_QUOTES, 'UTF-8') ?>"
+                                                data-is-public="<?= !empty($fd['filing_is_public']) ? '1' : '0' ?>"
+                                                class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary"
+                                                title="Edit filing" aria-label="Edit filing">
+                                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.862 4.487l2.651 2.651M8 16l8.862-8.862a1.875 1.875 0 012.651 2.651L10.65 18.651 7 19l.349-3.65z"/>
+                                            </svg>
+                                            <span>Edit</span>
+                                        </button>
                                         <a href="<?= BASE_URL ?>/admin/filed/show?id=<?= (int)$fd['id'] ?>"
                                            class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary"
                                            title="View filed document" aria-label="View filed document">
@@ -635,6 +651,19 @@ $prevIsPublic    = !empty($_POST['is_public']);
                         </div>
 
                         <div class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-3">
+                            <button type="button"
+                                    data-edit-filing
+                                    data-document-id="<?= (int) $fd['id'] ?>"
+                                    data-description="<?= htmlspecialchars($fd['filing_description'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                    data-tags="<?= htmlspecialchars(implode(', ', $fd['tags']), ENT_QUOTES, 'UTF-8') ?>"
+                                    data-is-public="<?= !empty($fd['filing_is_public']) ? '1' : '0' ?>"
+                                    class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary"
+                                    title="Edit filing" aria-label="Edit filing">
+                                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.862 4.487l2.651 2.651M8 16l8.862-8.862a1.875 1.875 0 012.651 2.651L10.65 18.651 7 19l.349-3.65z"/>
+                                </svg>
+                                <span>Edit</span>
+                            </button>
                             <a href="<?= BASE_URL ?>/admin/filed/show?id=<?= (int)$fd['id'] ?>"
                                class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary"
                                title="View filed document" aria-label="View filed document">
@@ -865,6 +894,78 @@ if ($autoOpenModal) {
     </div>
 </div>
 
+<!-- Edit filing modal -->
+<div id="filingEditModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="filingEditModalBackdrop" class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"></div>
+    <div class="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+            <h3 class="text-base font-semibold text-gray-900">Edit Filing</h3>
+            <button type="button" id="filingEditModalClose"
+                    class="flex h-8 w-8 items-center justify-center rounded-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+                    aria-label="Close edit filing modal">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <?php if (!empty($filingEditErrors) && $autoOpenEditModal): ?>
+            <div class="mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+                <ul class="space-y-1 text-sm text-red-700">
+                    <?php foreach ($filingEditErrors as $err): ?>
+                        <li><?= htmlspecialchars($err) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+
+        <form id="filingEditForm" action="<?= BASE_URL ?>/admin/filed/edit" method="POST" class="space-y-4 px-6 pb-6 pt-4">
+            <input type="hidden" id="filingEditDocumentId" name="document_id" value="">
+
+            <div>
+                <label for="filing-edit-description" class="block text-sm font-medium text-gray-700">
+                    Filing Description <span class="text-red-500">*</span>
+                </label>
+                <textarea id="filing-edit-description" name="description" rows="3" maxlength="5000" required
+                          class="mt-1.5 w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= htmlspecialchars($filingEditForm['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+            </div>
+
+            <div>
+                <label for="filing-edit-tags" class="block text-sm font-medium text-gray-700">
+                    Tags <span class="text-xs font-normal text-gray-400">(comma-separated)</span>
+                </label>
+                <input type="text" id="filing-edit-tags" name="tags"
+                       value="<?= htmlspecialchars($filingEditForm['tags'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                       placeholder="e.g. ordinance, health, 2024"
+                       class="mt-1.5 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            </div>
+
+            <div class="flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+                <div>
+                    <p class="text-sm font-medium text-gray-700">Set as Public</p>
+                    <p class="text-xs text-gray-500">Make this filing visible on the public portal</p>
+                </div>
+                <label class="relative inline-flex cursor-pointer items-center">
+                    <input type="checkbox" id="filingEditIsPublic" name="is_public" value="1" class="sr-only peer"
+                           <?= !empty($filingEditForm['is_public']) ? 'checked' : '' ?>>
+                    <div class="h-6 w-11 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-all after:content-[''] peer-checked:bg-primary peer-checked:after:translate-x-5 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20"></div>
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" id="filingEditCancelBtn"
+                        class="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button type="submit" id="filingEditSubmitBtn"
+                        class="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white transition hover:bg-primary/90">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 // ── Filing Modal Controller ─────────────────────────────────────────────────
 (function () {
@@ -877,6 +978,9 @@ if ($autoOpenModal) {
     var submitBtn     = document.getElementById('filingSubmitBtn');
     var form          = document.getElementById('filingForm');
     var docIdInput    = document.getElementById('filingDocumentId');
+    var editModal     = document.getElementById('filingEditModal');
+    var editForm      = document.getElementById('filingEditForm');
+    var editSubmitBtn = document.getElementById('filingEditSubmitBtn');
 
     function openModal(id, tracking, subject, docType, approvedDate) {
         docIdInput.value = id;
@@ -899,6 +1003,43 @@ if ($autoOpenModal) {
         submitBtn.textContent = 'File Document';
     }
 
+    function openEditModal(documentId, description, tags, isPublic) {
+        document.getElementById('filingEditDocumentId').value = documentId;
+        document.getElementById('filing-edit-description').value = description;
+        document.getElementById('filing-edit-tags').value = tags;
+        document.getElementById('filingEditIsPublic').checked = isPublic;
+        editModal.classList.remove('hidden');
+        editModal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        document.getElementById('filingEditModalClose').focus();
+    }
+
+    function closeEditModal() {
+        editModal.classList.add('hidden');
+        editModal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+        editSubmitBtn.disabled = false;
+        editSubmitBtn.textContent = 'Save Changes';
+    }
+
+    document.querySelectorAll('[data-edit-filing]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            openEditModal(
+                button.dataset.documentId,
+                button.dataset.description,
+                button.dataset.tags,
+                button.dataset.isPublic === '1'
+            );
+        });
+    });
+    document.getElementById('filingEditModalClose').addEventListener('click', closeEditModal);
+    document.getElementById('filingEditCancelBtn').addEventListener('click', closeEditModal);
+    document.getElementById('filingEditModalBackdrop').addEventListener('click', closeEditModal);
+    editForm.addEventListener('submit', function () {
+        editSubmitBtn.disabled = true;
+        editSubmitBtn.textContent = 'Saving…';
+    });
+
     // Public hook called from button onclick attributes
     window.openFilingModal = openModal;
 
@@ -907,8 +1048,12 @@ if ($autoOpenModal) {
     if (backdrop)  backdrop.addEventListener('click', closeModal);
 
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-            closeModal();
+        if (e.key === 'Escape') {
+            if (!editModal.classList.contains('hidden')) {
+                closeEditModal();
+            } else if (!modal.classList.contains('hidden')) {
+                closeModal();
+            }
         }
     });
 
@@ -932,6 +1077,18 @@ if ($autoOpenModal) {
                 autoReopen.docType,
                 autoReopen.approvedDate
             );
+        });
+    }
+
+    var editReopen = <?= $autoOpenEditModal ? json_encode([
+        'id'          => (int) $filingEditForm['id'],
+        'description' => $filingEditForm['description'] ?? '',
+        'tags'        => $filingEditForm['tags'] ?? '',
+        'isPublic'    => !empty($filingEditForm['is_public']),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) : 'null' ?>;
+    if (editReopen) {
+        document.addEventListener('DOMContentLoaded', function () {
+            openEditModal(editReopen.id, editReopen.description, editReopen.tags, editReopen.isPublic);
         });
     }
 

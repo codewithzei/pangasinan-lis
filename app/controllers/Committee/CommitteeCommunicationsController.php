@@ -89,6 +89,39 @@ class CommitteeCommunicationsController
             $tab = 'active';
         }
 
+        $status = max(0, (int) ($_GET['status'] ?? 0));
+        $tabCondition = $tab === 'completed_terminated'
+            ? "ch.outcome = 'COMPLETED_TERMINATED'"
+            : 'ch.outcome IS NULL';
+
+        $statusOptionsStmt = $this->pdo->prepare("
+            SELECT DISTINCT ds.id, ds.name
+            FROM committee_communications cc
+            INNER JOIN documents d ON cc.document_id = d.id
+            LEFT JOIN committee_hearings ch
+                ON ch.id = COALESCE(
+                    cc.hearing_id,
+                    (SELECT MAX(ch2.id)
+                     FROM committee_hearings ch2
+                     WHERE ch2.document_id = cc.document_id)
+                )
+            INNER JOIN document_statuses ds ON d.current_status_id = ds.id
+            WHERE cc.assigned_by = ?
+              AND {$tabCondition}
+            ORDER BY ds.name
+        ");
+        $statusOptionsStmt->execute([$userId]);
+        $statusOptions = array_map(
+            static fn(array $option): array => [
+                'id' => (int) $option['id'],
+                'name' => (string) $option['name'],
+            ],
+            $statusOptionsStmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+        if (!in_array($status, array_column($statusOptions, 'id'), true)) {
+            $status = 0;
+        }
+
         // Pagination
         $page    = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 20;
@@ -98,19 +131,20 @@ class CommitteeCommunicationsController
         $where  = ['cc.assigned_by = ?'];
         $params = [$userId];
 
-        if ($tab === 'completed_terminated') {
-            $where[] = "ch.outcome = 'COMPLETED_TERMINATED'";
-        } else {
-            // Recorded hearing outcomes continue in Hearings, except for
-            // Completed/Terminated records which remain available in their tab.
-            $where[] = 'ch.outcome IS NULL';
-        }
+        // Recorded hearing outcomes continue in Hearings, except for
+        // Completed/Terminated records which remain available in their tab.
+        $where[] = $tabCondition;
 
         if ($search !== '') {
             $where[]  = '(d.tracking_number LIKE ? OR cc.subject LIKE ? OR cc.sender_details LIKE ?)';
             $params[] = "%{$search}%";
             $params[] = "%{$search}%";
             $params[] = "%{$search}%";
+        }
+
+        if ($status > 0) {
+            $where[] = 'd.current_status_id = ?';
+            $params[] = $status;
         }
 
         $whereClause = implode(' AND ', $where);
@@ -495,33 +529,71 @@ class CommitteeCommunicationsController
 
         // Workflow events
         $evtStmt = $this->pdo->prepare("
-            SELECT de.*, ua.username AS performed_by_username,
+            SELECT de.*,
+                   COALESCE(
+                       NULLIF(CONCAT_WS(' ', NULLIF(ui.first_name, ''), NULLIF(ui.last_name, '')), ''),
+                       ua.username
+                   ) AS performed_by_name,
                    fs.name AS from_status_name, ts.name AS to_status_name
             FROM document_events de
             LEFT JOIN user_accounts     ua ON ua.id = de.performed_by
+            LEFT JOIN user_info         ui ON ui.user_account_id = de.performed_by
             LEFT JOIN document_statuses fs ON fs.id = de.from_status_id
             LEFT JOIN document_statuses ts ON ts.id = de.to_status_id
             WHERE de.document_id = ?
-            ORDER BY de.created_at ASC
+            ORDER BY de.created_at ASC, de.id ASC
         ");
         $evtStmt->execute([$documentId]);
         $events = $evtStmt->fetchAll();
+
+        // Assignment history for the communication's source document
+        $assignmentStmt = $this->pdo->prepare("
+            SELECT
+                da.*,
+                r.name              AS role_name,
+                ua.username         AS assigned_to_username,
+                ab.username         AS assigned_by_username,
+                accepted_user.username AS accepted_by_username,
+                CONCAT(
+                    COALESCE(accepted_info.first_name, ''),
+                    ' ',
+                    COALESCE(accepted_info.last_name, '')
+                ) AS accepted_by_name
+            FROM document_assignments da
+            LEFT JOIN roles          r             ON da.assigned_to_role_id = r.id
+            LEFT JOIN user_accounts  ua            ON da.assigned_to_user_id = ua.id
+            LEFT JOIN user_accounts  ab            ON da.assigned_by         = ab.id
+            LEFT JOIN user_accounts  accepted_user ON da.accepted_by         = accepted_user.id
+            LEFT JOIN user_info      accepted_info ON accepted_user.id       = accepted_info.user_account_id
+            WHERE da.document_id = ?
+            ORDER BY da.created_at ASC
+        ");
+        $assignmentStmt->execute([$documentId]);
+        $allAssignments = $assignmentStmt->fetchAll();
 
         // Linked agenda (if any)
         $linkedAgenda = null;
         if (!empty($comm['agenda_id'])) {
             $agStmt = $this->pdo->prepare("
-                SELECT ag.*,
-                       GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') AS committee_names
+                SELECT ag.*
                 FROM agendas ag
-                LEFT JOIN agenda_committees ac ON ac.agenda_id = ag.id
-                LEFT JOIN committees         c ON c.id = ac.committee_id
                 WHERE ag.id = ?
-                GROUP BY ag.id
                 LIMIT 1
             ");
             $agStmt->execute([(int) $comm['agenda_id']]);
             $linkedAgenda = $agStmt->fetch() ?: null;
+
+            if ($linkedAgenda) {
+                $agendaCommitteeStmt = $this->pdo->prepare("
+                    SELECT DISTINCT c.name
+                    FROM agenda_committees ac
+                    INNER JOIN committees c ON c.id = ac.committee_id
+                    WHERE ac.agenda_id = ?
+                    ORDER BY c.name
+                ");
+                $agendaCommitteeStmt->execute([(int) $comm['agenda_id']]);
+                $linkedAgenda['committees'] = $agendaCommitteeStmt->fetchAll(PDO::FETCH_COLUMN);
+            }
         }
 
         // Linked hearing (if any)
@@ -968,17 +1040,25 @@ class CommitteeCommunicationsController
 
         // Load agenda
         $agStmt = $this->pdo->prepare("
-            SELECT ag.*,
-                   GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') AS committee_names
+            SELECT ag.*
             FROM agendas ag
-            LEFT JOIN agenda_committees ac ON ac.agenda_id = ag.id
-            LEFT JOIN committees         c ON c.id = ac.committee_id
             WHERE ag.id = ?
-            GROUP BY ag.id
             LIMIT 1
         ");
         $agStmt->execute([(int) $comm['agenda_id']]);
         $agenda = $agStmt->fetch() ?: [];
+
+        if ($agenda) {
+            $agendaCommitteeStmt = $this->pdo->prepare("
+                SELECT DISTINCT c.name
+                FROM agenda_committees ac
+                INNER JOIN committees c ON c.id = ac.committee_id
+                WHERE ac.agenda_id = ?
+                ORDER BY c.name
+            ");
+            $agendaCommitteeStmt->execute([(int) $comm['agenda_id']]);
+            $agenda['committees'] = $agendaCommitteeStmt->fetchAll(PDO::FETCH_COLUMN);
+        }
 
         $pageTitle = 'Record Hearing — Communication';
         require __DIR__ . '/../../../resources/views/committee/communications/hearing.php';

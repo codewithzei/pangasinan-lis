@@ -1,13 +1,35 @@
-<section class="rounded-2xl border border-gray-200 bg-white p-6">
-    <h2 class="text-lg font-semibold text-gray-900">Assignment History</h2>
+<?php
+$assignmentDecisionClasses = [
+    'PENDING' => 'bg-amber-50 text-amber-700',
+    'ACCEPTED' => 'bg-blue-50 text-blue-700',
+    'COMPLETED' => 'bg-emerald-50 text-emerald-700',
+    'NOTED' => 'bg-cyan-50 text-cyan-700',
+    'DECLINED' => 'bg-red-50 text-red-700',
+];
+?>
+
+<section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h2 class="text-base font-semibold text-gray-900">Assignment History</h2>
+            <p class="mt-1 text-xs text-gray-500">Document assignments and handoffs</p>
+        </div>
+        <span class="inline-flex shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+            <?= count($assignments) ?> record<?= count($assignments) !== 1 ? 's' : '' ?>
+        </span>
+    </div>
 
     <?php if (empty($assignments)): ?>
-        <div class="mt-4 py-8 text-center">
+        <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center">
             <p class="text-sm text-gray-500">No assignment records found.</p>
         </div>
     <?php else: ?>
-        <div class="mt-4 space-y-3 sm:hidden">
+        <div class="space-y-3 2xl:hidden">
             <?php foreach ($assignments as $assignment): ?>
+                <?php
+                $decision = strtoupper((string) ($assignment['decision'] ?? ''));
+                $decisionBadgeClass = $assignmentDecisionClasses[$decision] ?? 'bg-gray-100 text-gray-700';
+                ?>
                 <article class="rounded-xl border border-gray-200 bg-gray-50 p-4">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="min-w-0">
@@ -18,7 +40,7 @@
                                 <?= htmlspecialchars($assignment['role_name'] ?? $assignment['assigned_to_username'] ?? '—') ?>
                             </p>
                         </div>
-                        <span class="inline-flex shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                        <span class="inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold <?= $decisionBadgeClass ?>">
                             <?= htmlspecialchars(ucwords(strtolower($assignment['decision'] ?? '—'))) ?>
                         </span>
                     </div>
@@ -68,8 +90,8 @@
             <?php endforeach; ?>
         </div>
 
-        <div class="mt-4 hidden overflow-x-auto sm:block">
-            <table class="w-full text-left text-sm">
+        <div class="hidden overflow-x-auto 2xl:block">
+            <table class="w-full min-w-[1000px] text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
                         <th class="px-4 py-3 font-medium">Role</th>
@@ -84,6 +106,10 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php foreach ($assignments as $assignment): ?>
+                        <?php
+                        $decision = strtoupper((string) ($assignment['decision'] ?? ''));
+                        $decisionBadgeClass = $assignmentDecisionClasses[$decision] ?? 'bg-gray-100 text-gray-700';
+                        ?>
                         <tr class="hover:bg-gray-50/50">
                             <td class="px-4 py-3 text-xs font-medium text-gray-700">
                                 <?= htmlspecialchars($assignment['role_name'] ?? $assignment['assigned_to_username'] ?? '—') ?>
@@ -91,8 +117,10 @@
                             <td class="px-4 py-3 text-xs text-gray-600">
                                 <?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $assignment['phase'] ?? '')))) ?>
                             </td>
-                            <td class="px-4 py-3 text-xs text-gray-700">
-                                <?= htmlspecialchars(ucwords(strtolower($assignment['decision'] ?? '—'))) ?>
+                            <td class="px-4 py-3 text-xs">
+                                <span class="inline-flex rounded-full px-2 py-0.5 font-semibold <?= $decisionBadgeClass ?>">
+                                    <?= htmlspecialchars(ucwords(strtolower($assignment['decision'] ?? '—'))) ?>
+                                </span>
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
                                 <?= !empty($assignment['created_at'])

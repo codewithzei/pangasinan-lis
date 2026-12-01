@@ -38,8 +38,7 @@ $outcomeConfig = [
     'APPROVED' => [
         'label'      => 'Approved',
         'desc'       => 'Document approved. A Committee Report will be required.',
-        'ring'       => 'ring-emerald-500',
-        'bg'         => 'bg-emerald-50',
+        'selected'   => 'has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50 has-[:checked]:ring-2 has-[:checked]:ring-emerald-500/25',
         'text'       => 'text-emerald-800',
         'icon_color' => 'text-emerald-500',
         'badge_bg'   => 'bg-emerald-100',
@@ -49,8 +48,7 @@ $outcomeConfig = [
     'DEFERRED' => [
         'label'      => 'Deferred',
         'desc'       => 'Document deferred for further review at a later session.',
-        'ring'       => 'ring-amber-500',
-        'bg'         => 'bg-amber-50',
+        'selected'   => 'has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50 has-[:checked]:ring-2 has-[:checked]:ring-amber-500/25',
         'text'       => 'text-amber-800',
         'icon_color' => 'text-amber-500',
         'badge_bg'   => 'bg-amber-100',
@@ -60,8 +58,7 @@ $outcomeConfig = [
     'REMANDED' => [
         'label'      => 'Remanded',
         'desc'       => 'Document remanded back to the originating body.',
-        'ring'       => 'ring-red-500',
-        'bg'         => 'bg-red-50',
+        'selected'   => 'has-[:checked]:border-red-500 has-[:checked]:bg-red-50 has-[:checked]:ring-2 has-[:checked]:ring-red-500/25',
         'text'       => 'text-red-800',
         'icon_color' => 'text-red-500',
         'badge_bg'   => 'bg-red-100',
@@ -71,24 +68,32 @@ $outcomeConfig = [
     'WITHDRAWN' => [
         'label'      => 'Withdrawn',
         'desc'       => 'Document withdrawn from the legislative process.',
-        'ring'       => 'ring-gray-500',
-        'bg'         => 'bg-gray-50',
+        'selected'   => 'has-[:checked]:border-gray-500 has-[:checked]:bg-gray-50 has-[:checked]:ring-2 has-[:checked]:ring-gray-500/25',
         'text'       => 'text-gray-800',
         'icon_color' => 'text-gray-500',
         'badge_bg'   => 'bg-gray-100',
         'badge_text' => 'text-gray-700',
         'icon'       => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>',
     ],
+    'COMPLETED_TERMINATED' => [
+        'label'      => 'Completed/Terminated',
+        'desc'       => 'Final hearing record. No further committee action or report will follow.',
+        'selected'   => 'has-[:checked]:border-slate-500 has-[:checked]:bg-slate-50 has-[:checked]:ring-2 has-[:checked]:ring-slate-500/25',
+        'text'       => 'text-slate-800',
+        'icon_color' => 'text-slate-500',
+        'badge_bg'   => 'bg-slate-100',
+        'badge_text' => 'text-slate-800',
+        'icon'       => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+    ],
     'RESET' => [
         'label'      => 'Reset',
         'desc'       => 'Return the document to Ready for Agenda so a new agenda can be scheduled.',
-        'ring'       => 'ring-blue-500',
-        'bg'         => 'bg-blue-50',
+        'selected'   => 'has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 has-[:checked]:ring-2 has-[:checked]:ring-blue-500/25',
         'text'       => 'text-blue-800',
         'icon_color' => 'text-blue-500',
         'badge_bg'   => 'bg-blue-100',
         'badge_text' => 'text-blue-800',
-        'icon'       => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v6h6M20 20v-6h-6M5.64 18.36A9 9 0 0118.36 5.64"/>',
+        'icon'       => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v6h6M21 17a9 9 0 00-15-6.7L3 13"/>',
     ],
 ];
 
@@ -99,143 +104,107 @@ ob_start();
 
 
 
-    <!-- Page header -->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-7 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">COMMITTEE / HEARING / RECORD OUTCOME</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                    Committee Hearing
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex items-start gap-3 px-5 py-6 sm:items-center sm:gap-4 sm:px-8 sm:py-7">
+            <a href="<?= htmlspecialchars($detailBackUrl, ENT_QUOTES, 'UTF-8') ?>"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="<?= htmlspecialchars($detailBackLabel, ENT_QUOTES, 'UTF-8') ?>"
+               title="<?= htmlspecialchars($detailBackLabel, ENT_QUOTES, 'UTF-8') ?>">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">Committee · Hearing</p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($document['tracking_number'] ?? 'Committee Hearing') ?>
                 </h1>
-                <p class="mt-1 font-mono text-sm text-blue-100">
-                    <?= htmlspecialchars($document['tracking_number'] ?? '—') ?>
-                </p>
-            </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-56 w-56 rounded-full bg-white/10"></div>
-        </div>
-    </section>
-
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-sm text-gray-500">
-        <a href="<?= BASE_URL ?>/committee/hearing" class="hover:text-primary transition">Committee Hearing</a>
-        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-        </svg>
-        <span class="font-medium text-gray-700">Record Outcome</span>
-    </nav>
-
-    <?php require __DIR__ . '/../../partials/resubmission-relationship.php'; ?>
-
-            <section class="space-y-4">
-        <h2 class="text-lg font-semibold text-gray-900">Full Document Details</h2>
-        <?php
-        $backUrl = $detailBackUrl;
-        require __DIR__ . '/../referred/document-show.php';
-        ?>
-    </section>
-
-    <!-- Already recorded banner -->
-    <?php if ($alreadyDone): ?>
-        <?php $cfg = $outcomeConfig[$existingHearing['outcome']] ?? null; ?>
-        <div class="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-            <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <div class="text-sm text-blue-800">
-                <p class="font-semibold">Hearing outcome already recorded</p>
-                <p class="mt-0.5">
-                    Outcome:
-                    <?php if ($cfg): ?>
-                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold
-                                     <?= $cfg['badge_bg'] ?> <?= $cfg['badge_text'] ?>">
-                            <?= htmlspecialchars($cfg['label']) ?>
-                        </span>
-                    <?php else: ?>
-                        <strong><?= htmlspecialchars($existingHearing['outcome']) ?></strong>
-                    <?php endif; ?>
-                    &nbsp;·&nbsp;
-                    Recorded by <?= htmlspecialchars($existingHearing['performed_by_username'] ?? '—') ?>
-                    on <?= htmlspecialchars(date('M j, Y g:i A', strtotime($existingHearing['performed_at']))) ?>
-                </p>
-                <?php if ($existingHearing['outcome'] === 'APPROVED'): ?>
-                    <?php if ($existingReport): ?>
-                        <a href="<?= BASE_URL ?>/committee/hearing/report/show?id=<?= (int) $existingReport['id'] ?>"
-                           class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 underline hover:text-emerald-900">
-                            View Committee Report #<?= htmlspecialchars($existingReport['report_number']) ?> →
-                        </a>
-                    <?php else: ?>
-                        <a href="<?= BASE_URL ?>/committee/hearing/report?document_id=<?= $documentId ?>&hearing_id=<?= (int) $existingHearing['id'] ?>"
-                           class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 underline hover:text-blue-900">
-                            Create Committee Report →
-                        </a>
-                    <?php endif; ?>
-                <?php endif; ?>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+                        <span class="h-1.5 w-1.5 rounded-full <?= $alreadyDone ? 'bg-emerald-300' : ($canRecordOutcome ? 'bg-amber-300' : 'bg-gray-300') ?>"></span>
+                        <?= $alreadyDone ? 'Outcome recorded' : ($canRecordOutcome ? 'Outcome required' : 'View only') ?>
+                    </span>
+                    <span class="text-xs text-blue-100">
+                        <?= htmlspecialchars($document['document_type_name'] ?? 'Hearing details') ?>
+                    </span>
+                </div>
             </div>
         </div>
-    <?php endif; ?>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
+    </section>
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <?php
+    $resubmissionSharedDetailRoute = 'committee/hearing/document-history';
+    $resubmissionDetailQuery = '&source=committee%2Fhearing';
+    require __DIR__ . '/../../partials/resubmission-relationship.php';
+    ?>
 
-        <!-- Left column: hearing agenda -->
-        <div class="xl:col-span-1 space-y-4">
+    <?php ob_start(); ?>
+
+        <!-- Hearing agenda -->
+        <div class="space-y-4">
 
             <!-- Agenda card -->
-            <div class="rounded-2xl border border-blue-100 bg-blue-50 p-5 space-y-3">
-                <h2 class="text-xs font-semibold uppercase tracking-wide text-blue-500">Agenda</h2>
+            <div class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900">Hearing Agenda</h2>
+                    <p class="mt-1 text-xs text-gray-500">Schedule and committee assignments</p>
+                </div>
                 <?php if (!empty($agenda['agenda_number'])): ?>
-                    <p class="text-xs font-semibold text-blue-800">
+                    <p class="rounded-xl bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">
                         #<?= htmlspecialchars($agenda['agenda_number']) ?>
                         <?= !empty($agenda['agenda_type']) ? '— ' . htmlspecialchars($agenda['agenda_type']) : '' ?>
                     </p>
                 <?php endif; ?>
-                <div class="space-y-1.5 text-xs text-blue-800">
-                    <div class="flex items-center gap-2">
-                        <svg class="h-3.5 w-3.5 shrink-0 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                        <span>
+                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1">
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Date &amp; Time</dt>
+                        <dd class="mt-1 text-sm text-gray-800">
                             <?= !empty($agenda['agenda_date'])
                                 ? htmlspecialchars(date('F j, Y', strtotime($agenda['agenda_date'])))
                                 : '—' ?>
                             <?= !empty($agenda['agenda_time'])
                                 ? 'at ' . htmlspecialchars(date('g:i A', strtotime($agenda['agenda_time'])))
                                 : '' ?>
-                        </span>
+                        </dd>
                     </div>
                     <?php if (!empty($agenda['venue'])): ?>
-                        <div class="flex items-center gap-2">
-                            <svg class="h-3.5 w-3.5 shrink-0 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                            </svg>
-                            <span><?= htmlspecialchars($agenda['venue']) ?></span>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Venue</dt>
+                            <dd class="mt-1 break-words text-sm text-gray-800"><?= htmlspecialchars($agenda['venue']) ?></dd>
                         </div>
                     <?php endif; ?>
-                </div>
+                </dl>
 
                 <?php if (!empty($agendaCommittees)): ?>
-                    <div class="pt-1">
-                        <p class="text-xs font-semibold text-blue-600 mb-1">Committee Referral</p>
-                        <ul class="space-y-0.5">
+                    <div class="border-t border-gray-100 pt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Committee Referral</p>
+                        <ul class="mt-2 space-y-2">
                             <?php foreach ($agendaCommittees as $comm): ?>
-                                <li class="text-xs text-blue-800">• <?= htmlspecialchars($comm['name']) ?></li>
+                                <li class="flex items-start gap-2 text-sm text-gray-800">
+                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"></span>
+                                    <span><?= htmlspecialchars($comm['name']) ?></span>
+                                </li>
                             <?php endforeach; ?>
                         </ul>
                     </div>
                 <?php endif; ?>
 
                 <?php if (!empty($agendaChairpersons)): ?>
-                    <div class="pt-1">
-                        <p class="text-xs font-semibold text-blue-600 mb-1">Chairperson(s)</p>
-                        <ul class="space-y-0.5">
+                    <div class="border-t border-gray-100 pt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Chairperson(s)</p>
+                        <ul class="mt-2 space-y-2">
                             <?php foreach ($agendaChairpersons as $sp): ?>
                                 <?php $name = trim(implode(' ', array_filter([
                                     $sp['first_name'], $sp['middle_name'] ?? null,
                                     $sp['last_name'], $sp['suffix'] ?? null,
                                 ]))); ?>
-                                <li class="text-xs text-blue-800">• <?= htmlspecialchars($name) ?></li>
+                                <li class="flex items-start gap-2 text-sm text-gray-800">
+                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400"></span>
+                                    <span><?= htmlspecialchars($name) ?></span>
+                                </li>
                             <?php endforeach; ?>
                         </ul>
                     </div>
@@ -243,17 +212,28 @@ ob_start();
             </div>
 
         </div>
+    <?php $hearingAgendaHtml = ob_get_clean(); ?>
 
-        <!-- Right column: outcome form OR already-done state -->
-        <div class="xl:col-span-2 space-y-5">
+    <?php ob_start(); ?>
+        <!-- Outcome form or recorded result -->
+        <div class="space-y-5">
 
             <?php if ($canRecordOutcome): ?>
             <!-- ── Outcome selection form ───────────────────────────────────── -->
-            <div class="rounded-2xl border border-gray-200 bg-white p-6">
-                <h2 class="text-base font-semibold text-gray-900">Record Hearing Outcome</h2>
-                <p class="mt-1 text-sm text-gray-500">
-                    Select the outcome of this committee hearing. This action requires confirmation before submission.
-                </p>
+            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Record Hearing Outcome</h2>
+                        <p class="mt-1 text-sm text-gray-500">
+                            Select the outcome of this committee hearing. This action requires confirmation before submission.
+                        </p>
+                    </div>
+                </div>
 
                 <!-- Outcome cards (radio buttons) -->
                 <div id="outcomeError" class="mt-4 hidden rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
@@ -264,8 +244,7 @@ ob_start();
                     <?php foreach ($outcomeConfig as $value => $cfg): ?>
                         <label class="outcome-card group relative flex cursor-pointer flex-col gap-2 rounded-2xl
                                       border-2 border-gray-200 p-4 transition hover:border-gray-300
-                                      has-[:checked]:border-2 has-[:checked]:<?= $cfg['ring'] ?>
-                                      has-[:checked]:<?= $cfg['bg'] ?>"
+                                      <?= $cfg['selected'] ?>"
                                data-outcome="<?= $value ?>">
                             <input type="radio" name="outcome_select" value="<?= $value ?>"
                                    class="sr-only outcome-radio">
@@ -305,18 +284,10 @@ ob_start();
                 </div>
 
                 <!-- Submit -->
-                <div class="mt-6 flex items-center justify-between gap-3">
-                    <a href="<?= BASE_URL ?>/committee/hearing"
-                       class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white
-                              px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                        </svg>
-                        Back
-                    </a>
+                <div class="mt-6 flex flex-col-reverse gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-end">
                     <button type="button" id="openConfirmBtn"
-                            class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5
-                                   text-sm font-semibold text-white hover:bg-blue-700 transition">
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5
+                                   text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:w-auto">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -329,7 +300,7 @@ ob_start();
             <?php else: ?>
             <!-- ── Already recorded / not actionable: show recorded outcome summary ─────────── -->
             <?php $cfg = $outcomeConfig[$existingHearing['outcome'] ?? ''] ?? null; ?>
-            <div class="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
+            <div class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-base font-semibold text-gray-900">Recorded Outcome</h2>
                 <?php if ($alreadyDone): ?>
                 <div class="flex items-center gap-3">
@@ -349,16 +320,18 @@ ob_start();
                         <?= htmlspecialchars($existingHearing['remarks']) ?>
                     </p>
                 <?php endif; ?>
-                <p class="text-xs text-gray-400">
-                    Recorded by <?= htmlspecialchars($existingHearing['performed_by_username'] ?? '—') ?>
-                    on <?= htmlspecialchars(date('F j, Y \a\t g:i A', strtotime($existingHearing['performed_at']))) ?>
+                <p class="text-sm text-gray-500">
+                    Recorded by <span class="font-medium text-gray-700"><?= htmlspecialchars($existingHearing['performed_by_username'] ?? '—') ?></span>
+                    <span class="block text-xs text-gray-400 sm:inline sm:ml-1">
+                        on <?= htmlspecialchars(date('F j, Y \a\t g:i A', strtotime($existingHearing['performed_at']))) ?>
+                    </span>
                 </p>
 
                 <?php if ($existingHearing['outcome'] === 'APPROVED'): ?>
                     <?php if ($existingReport): ?>
                         <a href="<?= BASE_URL ?>/committee/hearing/report/show?id=<?= (int) $existingReport['id'] ?>"
-                           class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5
-                                  text-sm font-semibold text-white hover:bg-emerald-700 transition">
+                           class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5
+                                  text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:w-fit">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -366,9 +339,19 @@ ob_start();
                             View Committee Report #<?= htmlspecialchars($existingReport['report_number']) ?>
                         </a>
                     <?php else: ?>
-                        <a href="<?= BASE_URL ?>/committee/hearing/report?document_id=<?= $documentId ?>&hearing_id=<?= (int) $existingHearing['id'] ?>"
-                           class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5
-                                  text-sm font-semibold text-white hover:bg-emerald-700 transition">
+                        <?php
+                        $createReportParams = [
+                            'document_id' => $documentId,
+                            'hearing_id' => (int) $existingHearing['id'],
+                            'return_tab' => $returnTab ?? 'all',
+                            'return_search' => $returnSearch ?? '',
+                            'return_document_type_id' => (int) ($returnDocumentTypeId ?? 0),
+                            'return_page' => (int) ($returnPage ?? 1),
+                        ];
+                        ?>
+                        <a href="<?= BASE_URL ?>/committee/hearing/report?<?= htmlspecialchars(http_build_query($createReportParams), ENT_QUOTES, 'UTF-8') ?>"
+                           class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5
+                                  text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:w-fit">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -388,55 +371,18 @@ ob_start();
             </div>
             <?php endif; ?>
 
-            <!-- Workflow history -->
-            <?php if (!empty($events)): ?>
-            <div class="rounded-2xl border border-gray-200 bg-white p-5">
-                <h2 class="mb-4 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                    Workflow History
-                </h2>
-                <ol class="relative border-l border-gray-200 space-y-5 pl-5">
-                    <?php foreach ($events as $evt): ?>
-                        <li class="relative">
-                            <span class="absolute -left-[1.375rem] flex h-6 w-6 items-center justify-center
-                                         rounded-full border border-gray-200 bg-white ring-4 ring-white">
-                                <span class="h-2 w-2 rounded-full bg-blue-400"></span>
-                            </span>
-                            <div class="text-xs">
-                                <p class="font-semibold text-gray-800">
-                                    <?= htmlspecialchars(str_replace('_', ' ', $evt['event_type'])) ?>
-                                    <span class="font-normal text-gray-400 ml-1">
-                                        · <?= htmlspecialchars($evt['performed_by_username'] ?? '—') ?>
-                                    </span>
-                                </p>
-                                <?php if (!empty($evt['from_status_name']) || !empty($evt['to_status_name'])): ?>
-                                    <p class="text-gray-500 mt-0.5">
-                                        <?= htmlspecialchars($evt['from_status_name'] ?? '—') ?>
-                                        →
-                                        <?= htmlspecialchars($evt['to_status_name'] ?? '—') ?>
-                                    </p>
-                                <?php endif; ?>
-                                <?php if (!empty($evt['remarks'])): ?>
-                                    <p class="mt-0.5 text-gray-500 italic">
-                                        <?= htmlspecialchars(mb_substr($evt['remarks'], 0, 120)) ?>
-                                    </p>
-                                <?php endif; ?>
-                                <p class="mt-0.5 text-gray-400">
-                                    <?= htmlspecialchars(date('M j, Y g:i A', strtotime($evt['created_at']))) ?>
-                                </p>
-                            </div>
-                        </li>
-                    <?php endforeach; ?>
-                </ol>
-            </div>
-            <?php endif; ?>
-
         </div>
-    </div>
+    <?php $hearingOutcomeHtml = ob_get_clean(); ?>
+
+    <?php
+    $backUrl = $detailBackUrl;
+    require __DIR__ . '/../referred/document-show.php';
+    ?>
 </div>
 
 <!-- ── Confirmation Modal ─────────────────────────────────────────────────── -->
 <div id="confirmModal"
-     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 px-4"
+     class="fixed inset-0 z-[100] hidden items-center justify-center bg-gray-900/50 backdrop-blur-sm px-4"
      role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl">
         <div class="p-6">
@@ -463,6 +409,10 @@ ob_start();
             <form id="hearingForm" method="POST" action="<?= BASE_URL ?>/committee/hearing/store" class="mt-5">
                 <input type="hidden" name="document_id" value="<?= $documentId ?>">
                 <input type="hidden" name="agenda_id"   value="<?= $agendaId ?>">
+                <input type="hidden" name="return_tab" value="<?= htmlspecialchars($returnTab, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="return_search" value="<?= htmlspecialchars($returnSearch, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="return_document_type_id" value="<?= (int) $returnDocumentTypeId ?>">
+                <input type="hidden" name="return_page" value="<?= (int) $returnPage ?>">
                 <input type="hidden" name="outcome"     id="modalOutcomeInput">
                 <input type="hidden" name="remarks"     id="modalRemarksInput">
 

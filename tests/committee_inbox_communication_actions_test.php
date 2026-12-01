@@ -708,11 +708,18 @@ check('return writes COMMITTEE_RETURNED_TO_ORIGIN', str_contains($controllerSrc,
 check('migration 076 declares COMMITTEE_RETURNED_TO_ORIGIN', str_contains($migrationSrc, 'COMMITTEE_RETURNED_TO_ORIGIN'));
 check('communications active tab excludes recorded hearing outcomes',
     str_contains($communicationsControllerSrc, "'active', 'completed_terminated'")
-    && str_contains($communicationsControllerSrc, '$where[] = \'ch.outcome IS NULL\''));
+    && str_contains($communicationsControllerSrc, "'ch.outcome IS NULL'")
+    && str_contains($communicationsControllerSrc, '$where[] = $tabCondition'));
 check('Completed/Terminated communications have a dedicated tab',
     str_contains($communicationsControllerSrc, "ch.outcome = 'COMPLETED_TERMINATED'")
     && str_contains($communicationsIndexSrc, 'Completed/Terminated')
-    && str_contains($communicationsIndexSrc, "committeeCommunicationsUrl(\$key, \$search)"));
+    && str_contains($communicationsIndexSrc, "committeeCommunicationsUrl(\$key, \$search, 1, (int) \$status)"));
+check('communications status filter is scoped to the current tab and kept in pagination',
+    str_contains($communicationsControllerSrc, '$statusOptionsStmt')
+    && str_contains($communicationsControllerSrc, 'AND {$tabCondition}')
+    && str_contains($communicationsControllerSrc, 'd.current_status_id = ?')
+    && str_contains($communicationsIndexSrc, 'name="status"')
+    && str_contains($communicationsIndexSrc, 'committeeCommunicationsUrl($tab, $search, $i, (int) $status)'));
 check('Communications tabs match the separate Legislative-style tab navigation',
     str_contains($communicationsIndexSrc, 'class="-mb-px flex gap-6 overflow-x-auto"')
     && str_contains($communicationsIndexSrc, 'whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition')

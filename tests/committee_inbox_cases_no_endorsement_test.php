@@ -1038,7 +1038,7 @@ check('both docket forms keep the DKT prefix and year outside the sequence input
 check('controller builds the docket number from sequence and year',
     str_contains($casesCtrlSrc, "\$_POST['docket_sequence']")
     && str_contains($casesCtrlSrc, "sprintf('DKT-%s-%04d', \$sequence, \$year)")
-    && str_contains($casesCtrlSrc, "preg_match('/^\\d{1,10}\$/D', \$docketSequence)"));
+    && str_contains($casesCtrlSrc, '$this->isValidDocketSequence($docketSequence)'));
 check('cases show details form provides placeholders and restores saved field values',
     str_contains($casesShowSrc, 'placeholder="Describe the nature of this case')
     && str_contains($casesShowSrc, 'placeholder="Full name and details of the complainant')
@@ -1166,11 +1166,25 @@ check('case detail validation errors do not trigger the Add Action modal',
 check('docket sequence is validated in real time against existing cases',
     str_contains($casesCtrlSrc13, 'public function validateDocketSequence(): void')
     && str_contains($casesCtrlSrc13, 'WHERE docket_number = ? AND id != ?')
+    && str_contains($casesCtrlSrc13, 'private function isValidDocketSequence(string $sequence): bool')
+    && str_contains($casesCtrlSrc13, '/^(?=.*\\d)[A-Za-z0-9]{1,10}$/D')
     && str_contains($routesSrc, "'committee/cases/docket-validation'")
     && str_contains($routesSrc, "'action'     => 'validateDocketSequence'")
     && str_contains($casesShowSrc14, "addEventListener('input', validateDocketSequence)")
+    && str_contains($casesShowSrc14, '/^(?=.*\\d)[A-Za-z0-9]{1,10}$/')
     && str_contains($casesShowSrc14, 'docketValidationMessage')
     && str_contains($casesShowSrc14, 'saveButton.disabled = !result.available'));
+check('docket form indicates the last sequence used for the case year',
+    str_contains($casesCtrlSrc13, 'private function lastUsedDocketSequence(int $year): string')
+    && str_contains($casesCtrlSrc13, 'last_used_sequence')
+    && str_contains($casesShowSrc14, 'id="docketLastUsedSequence"')
+    && str_contains($casesShowSrc14, 'Last used sequence for')
+    && str_contains($casesShowSrc14, 'result.last_used_sequence'));
+check('new and pending case docket inputs allow alphanumeric sequences',
+    str_contains($casesShowSrc14, 'pattern="[A-Za-z0-9]{1,10}"')
+    && str_contains($casesShowSrc14, 'inputmode="text"')
+    && str_contains($casesCreateSrc, 'pattern="[A-Za-z0-9]{1,10}"')
+    && str_contains($casesCreateSrc, 'inputmode="text"'));
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Group 15 — DB: backend guards block storeAction / outcomeStore when pending

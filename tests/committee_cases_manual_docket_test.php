@@ -84,8 +84,10 @@ function validate_docket_sequence(string $value): array
     $value = trim($value);
     if ($value === '') {
         $errors[] = 'Docket sequence number is required.';
-    } elseif (!preg_match('/^\d{1,10}$/D', $value) || (int) $value < 1) {
-        $errors[] = 'Docket sequence number must be a positive number with up to 10 digits.';
+    } elseif (!preg_match('/^(?=.*\d)[A-Za-z0-9]{1,10}$/D', $value)
+        || (ctype_digit($value) && (int) $value < 1)
+    ) {
+        $errors[] = 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.';
     }
     return $errors;
 }
@@ -213,8 +215,15 @@ check(
 );
 
 check(
-    'Non-numeric sequence is rejected',
-    count(validate_docket_sequence('12A')) === 1
+    'Alphanumeric sequence is accepted',
+    count(validate_docket_sequence('12A')) === 0
+        && count(validate_docket_sequence('1a')) === 0
+);
+
+check(
+    'Letters-only and punctuation-containing sequences are rejected',
+    count(validate_docket_sequence('ABC')) === 1
+        && count(validate_docket_sequence('1-A')) === 1
 );
 
 check(

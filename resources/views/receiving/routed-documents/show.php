@@ -15,6 +15,8 @@ $detailBackUrl = $detailBackUrl ?? BASE_URL . '/receiving/routed-documents';
 $detailBackLabel = $detailBackLabel ?? 'Back to Routed Documents';
 $showMfrRelationship = $showMfrRelationship ?? true;
 $renderAsPartial = $renderAsPartial ?? false;
+$hearingOutcomeHtml = $hearingOutcomeHtml ?? '';
+$hearingAgendaHtml = $hearingAgendaHtml ?? '';
 $opinionHistory = $opinionHistory ?? [];
 $plenaryDetails = $plenaryDetails ?? [];
 $plenaryAuthors = $plenaryAuthors ?? [];
@@ -94,6 +96,8 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                 require __DIR__ . '/../../partials/mfr-relationship.php';
                 ?>
             <?php endif; ?>
+
+            <?= $hearingOutcomeHtml ?>
 
             <section class="rounded-2xl border border-gray-200 bg-white p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Document Information</h2>
@@ -586,6 +590,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
 
         <!-- Sidebar -->
         <div class="space-y-6">
+            <?= $hearingAgendaHtml ?>
             
             <!-- Checklist -->
             <section class="rounded-2xl border border-gray-200 bg-white p-6">

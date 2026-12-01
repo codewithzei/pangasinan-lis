@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../services/DocumentService.php';
  * ───────
  *   index()       GET  admin/filed             – "To Be Filed" queue + Filed table
  *   file()        POST admin/filed/file        – File a finalized document
+ *   updateFiling() POST admin/filed/edit       – Update filing metadata
  *   viewSource()  GET  admin/filed/source-show – View a finalized (not-yet-filed) document
  *   show()        GET  admin/filed/show        – View a completed filing detail
  *   download()    GET  admin/filed/download    – Stream an attachment (auth-guarded)
@@ -362,6 +363,96 @@ class AdminFiledDocumentsController
         ], "Document #{$doc['tracking_number']} filed.");
 
         flash_set('success', "Document {$doc['tracking_number']} has been successfully filed.");
+        redirect('admin/filed');
+    }
+
+    public function updateFiling(): void
+    {
+        $authUserId = auth_id();
+        if (!$authUserId) {
+            redirect('login');
+        }
+
+        $documentId = (int) ($_POST['document_id'] ?? 0);
+        if ($documentId <= 0) {
+            flash_set('error', 'Invalid document ID.');
+            redirect('admin/filed');
+        }
+
+        $filingStmt = $this->pdo->prepare("
+            SELECT d.id, d.tracking_number, df.id AS filing_id,
+                   df.description, df.tags, df.is_public
+            FROM documents d
+            INNER JOIN document_filings df ON df.document_id = d.id
+            WHERE d.id = ? AND d.current_phase = 'FILED'
+            LIMIT 1
+        ");
+        $filingStmt->execute([$documentId]);
+        $filing = $filingStmt->fetch();
+
+        if (!$filing) {
+            flash_set('error', 'Filed document not found.');
+            redirect('admin/filed');
+        }
+
+        $descriptionInput = $_POST['description'] ?? '';
+        $tagsInput = $_POST['tags'] ?? '';
+        $description = trim(is_string($descriptionInput) ? $descriptionInput : '');
+        $tagsRaw = trim(is_string($tagsInput) ? $tagsInput : '');
+        $isPublic = isset($_POST['is_public']) ? 1 : 0;
+
+        $errors = [];
+        if ($description === '') {
+            $errors[] = 'Filing description is required.';
+        } elseif (mb_strlen($description) > 5000) {
+            $errors[] = 'Filing description must not exceed 5000 characters.';
+        }
+
+        if (!empty($errors)) {
+            flash_set('filing_edit_errors', $errors);
+            flash_set('filing_edit_form', [
+                'id'          => $documentId,
+                'description' => $description,
+                'tags'        => $tagsRaw,
+                'is_public'   => $isPublic,
+            ]);
+            redirect('admin/filed');
+        }
+
+        $tags = $tagsRaw !== ''
+            ? array_values(array_filter(
+                array_map('trim', explode(',', $tagsRaw)),
+                fn($tag) => $tag !== ''
+            ))
+            : [];
+        $tagsJson = !empty($tags)
+            ? json_encode($tags, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            : null;
+
+        $this->pdo->prepare("
+            UPDATE document_filings
+            SET description = ?, tags = ?, is_public = ?
+            WHERE id = ? AND document_id = ?
+        ")->execute([
+            $description,
+            $tagsJson,
+            $isPublic,
+            $filing['filing_id'],
+            $documentId,
+        ]);
+
+        $oldTags = !empty($filing['tags']) ? (json_decode($filing['tags'], true) ?? []) : [];
+        audit_log('UPDATE', 'DocumentFiling', (string) $filing['filing_id'], [
+            'description' => $filing['description'],
+            'tags'        => $oldTags,
+            'is_public'   => (int) $filing['is_public'],
+        ], [
+            'description' => $description,
+            'tags'        => $tags,
+            'is_public'   => $isPublic,
+        ], "Updated filing for document #{$filing['tracking_number']}.", $authUserId);
+
+        flash_set('success', "Filing for document {$filing['tracking_number']} has been updated.");
         redirect('admin/filed');
     }
 

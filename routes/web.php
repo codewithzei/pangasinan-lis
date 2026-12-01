@@ -1296,6 +1296,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'admin/filed/edit' => [
+        'method'     => 'POST',
+        'controller' => 'Admin/AdminFiledDocumentsController',
+        'action'     => 'updateFiling',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     'admin/filed/source-show' => [
         'method'     => 'GET',
         'controller' => 'Admin/AdminFiledDocumentsController',
@@ -1581,6 +1588,14 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    // Shared read-only history page opened from Committee Hearings.
+    'committee/hearing/document-history/show' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryReadingController',
+        'action'     => 'resubmissionShow',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     // Save hearing outcome
     'committee/hearing/store' => [
         'method'     => 'POST',
@@ -1603,6 +1618,14 @@ return [
             'action'     => 'reportStore',
             'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
         ],
+    ],
+
+    // Check committee report number availability while entering its sequence
+    'committee/hearing/report-number-validation' => [
+        'method'     => 'GET',
+        'controller' => 'Committee/CommitteeHearingController',
+        'action'     => 'validateReportNumber',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
     // Committee report detail view (from hearing workflow)
@@ -2219,6 +2242,7 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    // Shared read-only detail page for linked documents across workflow roles.
     'plenary/resubmissions/show' => [
         'method'     => 'GET',
         'controller' => 'Plenary/PlenaryReadingController',

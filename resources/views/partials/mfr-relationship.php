@@ -26,15 +26,8 @@
  *                               mfr_status_badge_color, mfr_date_received,
  *                               linked_at, linked_by_username.
  *
- *   $mfrDetailRoute string      Base route prefix used to build detail URLs
- *                               for documents in the *current* workflow context,
- *                               e.g. 'receiving/routed-documents',
- *                               'admin/inbox', 'spsec/inbox',
- *                               'committee/inbox', 'plenary/inbox'.
- *                               Both MFR and Case links use this same prefix
- *                               so the link stays within the user's current
- *                               permission context.
- *                               Defaults to 'admin/inbox' when not set.
+ *   $mfrDetailRoute string      Legacy workflow route prefix; links use the
+ *                               shared read-only document-history page.
  *
  * Rendering contract:
  *   – Nothing is output when both $mfrLink and $relatedMotions are empty.
@@ -48,7 +41,7 @@
 
 $mfrLink        = $mfrLink        ?? null;
 $relatedMotions = $relatedMotions ?? [];
-$mfrDetailRoute = rtrim($mfrDetailRoute ?? 'admin/inbox', '/');
+$mfrDetailRoute = 'plenary/resubmissions';
 $mfrDetailAction = $mfrDetailAction ?? 'show';
 $mfrDetailQuery = (string) ($mfrDetailQuery ?? '');
 $mfrRelationshipTopMargin = $mfrRelationshipTopMargin ?? 'mt-6';

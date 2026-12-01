@@ -6,6 +6,7 @@
  *   $comm          array         committee_communications row + document joins
  *   $attachments   array         document_attachments rows
  *   $events        array         document_events rows
+ *   $allAssignments array        document assignment history
  *   $linkedAgenda  array|null    agendas row (if scheduled)
  *   $linkedHearing array|null    committee_hearings row (if recorded)
  *   $linkedReport  array|null    committee_reports row (if created)
@@ -17,6 +18,7 @@
 $comm          = $comm          ?? [];
 $attachments   = $attachments   ?? [];
 $events        = $events        ?? [];
+$allAssignments = $allAssignments ?? [];
 $linkedAgenda  = $linkedAgenda  ?? null;
 $linkedHearing = $linkedHearing ?? null;
 $linkedReport  = $linkedReport  ?? null;
@@ -24,6 +26,7 @@ $linkedReport  = $linkedReport  ?? null;
 $commId     = (int)    ($comm['id']          ?? 0);
 $documentId = (int)    ($comm['document_id'] ?? 0);
 $subject    = (string) ($comm['subject']     ?? '');
+$sBadge     = $comm['status_badge_color'] ?? '#0D9488';
 $isMotionForReconsideration = ($comm['document_type_name'] ?? null) === 'Motion for Reconsideration';
 
 // Workflow step helper — which step are we currently on?
@@ -49,33 +52,84 @@ ob_start();
 ?>
 
 <div class="detail-page space-y-6">
-    <?php require __DIR__ . '/../../partials/source-information.php'; ?>
-
-
-
-    <!-- Back + header --------------------------------------------------------->
-    <div class="flex items-center gap-4">
-        <a href="<?= htmlspecialchars($communicationsBackUrl) ?>"
-           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200
-                  bg-white text-gray-500 hover:bg-gray-50 transition">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-        </a>
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                Committee / Communications / Details
-            </p>
-            <h1 class="text-xl font-bold text-gray-900 truncate max-w-lg" title="<?= htmlspecialchars($subject) ?>">
-                <?= htmlspecialchars(mb_strimwidth($subject, 0, 80, '…')) ?>
-            </h1>
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= htmlspecialchars($communicationsBackUrl, ENT_QUOTES, 'UTF-8') ?>"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back to Communications">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">Committee · Communication Details</p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($comm['tracking_number'] ?? 'Communication Details') ?>
+                </h1>
+            </div>
         </div>
-    </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
+    </section>
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
 
         <!-- Left: record info + events (2/3) ---------------------------------->
-        <div class="space-y-6 xl:col-span-2">
+        <div class="order-2 space-y-6 xl:order-none xl:col-span-2">
+
+            <!-- Agenda information (if scheduled) ---------------------------->
+            <?php if ($linkedAgenda): ?>
+                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm sm:p-6">
+                    <div class="mb-4">
+                        <h2 class="text-base font-semibold text-emerald-900">Agenda Scheduled</h2>
+                    </div>
+                    <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+                        <div>
+                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Agenda No.</dt>
+                            <dd class="mt-0.5 break-words font-semibold text-emerald-900">
+                                <?= htmlspecialchars($linkedAgenda['agenda_number'] ?? '—') ?>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Type</dt>
+                            <dd class="mt-0.5 break-words text-emerald-800">
+                                <?= htmlspecialchars($linkedAgenda['agenda_type'] ?? '—') ?>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Date</dt>
+                            <dd class="mt-0.5 break-words text-emerald-800">
+                                <?= htmlspecialchars(
+                                    !empty($linkedAgenda['agenda_date'])
+                                        ? date('F j, Y', strtotime($linkedAgenda['agenda_date']))
+                                        : '—'
+                                ) ?>
+                                <?php if (!empty($linkedAgenda['agenda_time'])): ?>
+                                    &mdash; <?= htmlspecialchars(date('g:i A', strtotime($linkedAgenda['agenda_time']))) ?>
+                                <?php endif; ?>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Venue</dt>
+                            <dd class="mt-0.5 break-words text-emerald-800">
+                                <?= htmlspecialchars($linkedAgenda['venue'] ?? '—') ?>
+                            </dd>
+                        </div>
+                        <?php if (!empty($linkedAgenda['committees'])): ?>
+                            <div class="sm:col-span-2">
+                                <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Committees</dt>
+                                <dd class="mt-2 flex flex-wrap gap-2">
+                                    <?php foreach ($linkedAgenda['committees'] as $committee): ?>
+                                        <span class="inline-flex max-w-full items-center rounded-full border border-emerald-200 bg-white px-3 py-1 text-sm font-medium text-emerald-800">
+                                            <?= htmlspecialchars($committee, ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                    <?php endforeach; ?>
+                                </dd>
+                            </div>
+                        <?php endif; ?>
+                    </dl>
+                </div>
+            <?php endif; ?>
 
             <!-- Communication summary ---------------------------------------->
             <?php
@@ -85,25 +139,21 @@ require __DIR__ . '/../../partials/resubmission-relationship.php';
 require __DIR__ . '/../../partials/mfr-relationship.php';
 ?>
 
-            <div class="rounded-2xl border border-gray-200 bg-white p-6">
-                <div class="mb-5 flex items-center justify-between">
+            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="mb-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <h2 class="text-base font-semibold text-gray-900">Communication Information</h2>
-                    <?php $sBadge = $comm['status_badge_color'] ?? '#0D9488'; ?>
                     <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
                           style="background-color:<?= htmlspecialchars($sBadge) ?>1a;
                                  color:<?= htmlspecialchars($sBadge) ?>;">
-                        <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($sBadge) ?>;"></span>
+                        <span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= htmlspecialchars($sBadge) ?>;" aria-hidden="true"></span>
                         <?= htmlspecialchars($comm['status'] ?? '') ?>
                     </span>
                 </div>
                 <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Tracking Number</dt>
-                        <dd class="mt-1 font-mono text-sm font-bold text-primary">
-                            <a href="<?= BASE_URL ?>/committee/inbox/show?id=<?= $documentId ?>"
-                               class="hover:underline">
-                                <?= htmlspecialchars($comm['tracking_number'] ?? '') ?>
-                            </a>
+                        <dd class="mt-1 text-sm text-gray-800">
+                            <?= htmlspecialchars($comm['tracking_number'] ?? '') ?>
                         </dd>
                     </div>
                     <div>
@@ -139,16 +189,16 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     </div>
                     <div class="sm:col-span-2">
                         <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Subject / Summary</dt>
-                        <dd class="mt-1 text-sm text-gray-800 whitespace-pre-wrap"><?= escape_trimmed_text($comm['subject'] ?? '') ?></dd>
+                        <dd class="mt-1 break-words text-sm text-gray-800 whitespace-pre-wrap"><?= escape_trimmed_text($comm['subject'] ?? '') ?></dd>
                     </div>
                     <div class="sm:col-span-2">
                         <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Sender / Originating Party</dt>
-                        <dd class="mt-1 text-sm text-gray-800 whitespace-pre-wrap"><?= escape_trimmed_text($comm['sender_details'] ?? '') ?></dd>
+                        <dd class="mt-1 break-words text-sm text-gray-800 whitespace-pre-wrap"><?= escape_trimmed_text($comm['sender_details'] ?? '') ?></dd>
                     </div>
                     <?php if (!empty($comm['notes'])): ?>
                         <div class="sm:col-span-2">
                             <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Notes</dt>
-                            <dd class="mt-1 text-sm text-gray-700 whitespace-pre-wrap italic"><?= escape_trimmed_text($comm['notes']) ?></dd>
+                            <dd class="mt-1 break-words text-sm text-gray-700 whitespace-pre-wrap italic"><?= escape_trimmed_text($comm['notes']) ?></dd>
                         </div>
                     <?php endif; ?>
                     <?php if (!empty($comm['source_type'])): ?>
@@ -171,62 +221,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 </dl>
             </div>
 
-            <!-- Agenda information (if scheduled) ---------------------------->
-            <?php if ($linkedAgenda): ?>
-                <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-                    <div class="mb-4 flex items-center gap-2">
-                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100">
-                            <svg class="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0
-                                         00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                        </div>
-                        <p class="text-sm font-semibold text-emerald-900">Agenda Scheduled</p>
-                    </div>
-                    <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Agenda No.</dt>
-                            <dd class="mt-0.5 font-semibold text-emerald-900">
-                                <?= htmlspecialchars($linkedAgenda['agenda_number'] ?? '—') ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Type</dt>
-                            <dd class="mt-0.5 text-emerald-800">
-                                <?= htmlspecialchars($linkedAgenda['agenda_type'] ?? '—') ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Date</dt>
-                            <dd class="mt-0.5 text-emerald-800">
-                                <?= htmlspecialchars(
-                                    !empty($linkedAgenda['agenda_date'])
-                                        ? date('F j, Y', strtotime($linkedAgenda['agenda_date']))
-                                        : '—'
-                                ) ?>
-                                <?php if (!empty($linkedAgenda['agenda_time'])): ?>
-                                    &mdash; <?= htmlspecialchars(date('g:i A', strtotime($linkedAgenda['agenda_time']))) ?>
-                                <?php endif; ?>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Venue</dt>
-                            <dd class="mt-0.5 text-emerald-800">
-                                <?= htmlspecialchars($linkedAgenda['venue'] ?? '—') ?>
-                            </dd>
-                        </div>
-                        <?php if (!empty($linkedAgenda['committee_names'])): ?>
-                            <div class="sm:col-span-2">
-                                <dt class="text-xs font-medium uppercase tracking-wide text-emerald-600">Committees</dt>
-                                <dd class="mt-0.5 text-emerald-800">
-                                    <?= htmlspecialchars($linkedAgenda['committee_names']) ?>
-                                </dd>
-                            </div>
-                        <?php endif; ?>
-                    </dl>
-                </div>
-            <?php endif; ?>
+            <?php require __DIR__ . '/../../partials/source-information.php'; ?>
 
             <!-- Hearing information (if recorded) ---------------------------->
             <?php if ($linkedHearing): ?>
@@ -240,8 +235,8 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 ];
                 $oc = $outcomeColors[$hearingOutcome] ?? $outcomeColors['DEFERRED'];
                 ?>
-                <div class="rounded-2xl border border-blue-200 bg-blue-50 p-6">
-                    <div class="mb-4 flex items-center justify-between">
+                <div class="rounded-2xl border border-blue-200 bg-blue-50 p-5 shadow-sm sm:p-6">
+                    <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div class="flex items-center gap-2">
                             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-100">
                                 <svg class="h-4 w-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -253,7 +248,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                             </div>
                             <p class="text-sm font-semibold text-blue-900">Hearing Outcome Recorded</p>
                         </div>
-                        <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold
+                        <span class="inline-flex max-w-full items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold
                                      <?= $oc['bg'] ?> <?= $oc['text'] ?> <?= $oc['border'] ?>">
                             <?= htmlspecialchars($hearingOutcomeLabel) ?>
                         </span>
@@ -261,20 +256,20 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
                         <div>
                             <dt class="text-xs font-medium uppercase tracking-wide text-blue-600">Outcome</dt>
-                            <dd class="mt-0.5 font-semibold text-blue-900">
+                            <dd class="mt-0.5 break-words font-semibold text-blue-900">
                                 <?= htmlspecialchars($hearingOutcomeLabel) ?>
                             </dd>
                         </div>
                         <div>
                             <dt class="text-xs font-medium uppercase tracking-wide text-blue-600">Recorded By</dt>
-                            <dd class="mt-0.5 text-blue-800">
+                            <dd class="mt-0.5 break-words text-blue-800">
                                 <?= htmlspecialchars($linkedHearing['performed_by_username'] ?? '—') ?>
                             </dd>
                         </div>
                         <?php if (!empty($linkedHearing['remarks'])): ?>
                             <div class="sm:col-span-2">
                                 <dt class="text-xs font-medium uppercase tracking-wide text-blue-600">Remarks</dt>
-                                <dd class="mt-0.5 text-blue-800 whitespace-pre-wrap text-sm"><?= escape_trimmed_text($linkedHearing['remarks']) ?></dd>
+                                <dd class="mt-0.5 break-words text-sm text-blue-800 whitespace-pre-wrap"><?= escape_trimmed_text($linkedHearing['remarks']) ?></dd>
                             </div>
                         <?php endif; ?>
                     </dl>
@@ -282,100 +277,104 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
             <?php endif; ?>
 
             <!-- Document Attachments ----------------------------------------->
-            <?php if (!empty($attachments)): ?>
-                <div class="rounded-2xl border border-gray-200 bg-white p-6">
-                    <h2 class="mb-4 text-base font-semibold text-gray-900">
-                        Document Attachments
-                        <span class="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
-                            <?= count($attachments) ?>
-                        </span>
-                    </h2>
-                    <div class="space-y-2">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Attachments</h2>
+                        <p class="mt-0.5 text-xs text-gray-500">Files associated with this communication</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                        <?= count($attachments) ?> file<?= count($attachments) !== 1 ? 's' : '' ?>
+                    </span>
+                </div>
+
+                <?php if (empty($attachments)): ?>
+                    <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center">
+                        <p class="text-sm font-medium text-gray-600">No attachments</p>
+                        <p class="mt-1 text-xs text-gray-400">Files associated with this communication will appear here.</p>
+                    </div>
+                <?php else: ?>
+                    <ul class="space-y-2">
                         <?php foreach ($attachments as $att): ?>
-                            <div class="flex items-center justify-between rounded-xl border border-gray-200
-                                        bg-gray-50 px-3 py-2">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50">
-                                        <svg class="h-3.5 w-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <?php
+                            $attachmentSize = (int) ($att['file_size'] ?? 0);
+                            $attachmentSizeLabel = $attachmentSize >= 1048576
+                                ? number_format($attachmentSize / 1048576, 1) . ' MB'
+                                : number_format($attachmentSize / 1024) . ' KB';
+                            $attachmentPhase = match ($att['phase'] ?? '') {
+                                'RECEIVING' => 'Receiving',
+                                'ADMIN' => 'Admin',
+                                'SP_SECRETARY' => 'SP Secretary',
+                                'PLENARY' => 'Plenary',
+                                'COMMITTEE' => 'Committee',
+                                'FINALIZED' => 'Finalized',
+                                'FILED' => 'Filed',
+                                default => $att['phase'] ?? '',
+                            };
+                            ?>
+                            <li class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-primary">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1
                                                      0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
                                         </svg>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <p class="truncate text-xs font-medium text-gray-800">
-                                            <?= htmlspecialchars($att['file_name'] ?? '') ?>
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="break-words text-sm font-medium text-gray-900">
+                                            <?= htmlspecialchars($att['file_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                         </p>
-                                        <p class="text-xs text-gray-400">
-                                            <?= number_format(($att['file_size'] ?? 0) / 1024, 1) ?> KB
+                                        <p class="text-xs text-gray-500">
+                                            <?= htmlspecialchars($attachmentSizeLabel) ?>
+                                            <?php if (!empty($attachmentPhase)): ?>
+                                                &bull; <?= htmlspecialchars($attachmentPhase, ENT_QUOTES, 'UTF-8') ?>
+                                            <?php endif; ?>
                                             <?php if (!empty($att['uploaded_by_username'])): ?>
-                                                &middot; <?= htmlspecialchars($att['uploaded_by_username']) ?>
+                                                &bull; by <?= htmlspecialchars($att['uploaded_by_username'], ENT_QUOTES, 'UTF-8') ?>
+                                            <?php endif; ?>
+                                            <?php if (!empty($att['created_at'])): ?>
+                                                &bull; <?= htmlspecialchars(date('M j, Y', strtotime($att['created_at']))) ?>
                                             <?php endif; ?>
                                         </p>
                                     </div>
                                 </div>
-                                <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars($att['stored_path'] ?? '') ?>"
-                                   target="_blank"
-                                   class="ml-3 shrink-0 rounded-lg border border-gray-200 bg-white px-2.5 py-1
-                                          text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                                    Download
-                                </a>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            <?php endif; ?>
-
-            <!-- Workflow Event History ---------------------------------------->
-            <?php if (!empty($events)): ?>
-                <div class="rounded-2xl border border-gray-200 bg-white p-6">
-                    <h2 class="mb-5 text-base font-semibold text-gray-900">Workflow History</h2>
-                    <ol class="relative space-y-4">
-                        <?php foreach (array_reverse($events) as $evt): ?>
-                            <li class="flex gap-4">
-                                <div class="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center
-                                            rounded-full bg-teal-100 mt-0.5">
-                                    <div class="h-2 w-2 rounded-full bg-teal-500"></div>
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2 mb-0.5">
-                                        <span class="text-xs font-semibold text-gray-700">
-                                            <?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $evt['event_type'] ?? '')))) ?>
-                                        </span>
-                                        <time class="text-xs text-gray-400">
-                                            <?= htmlspecialchars(
-                                                !empty($evt['created_at'])
-                                                    ? date('M j, Y g:i A', strtotime($evt['created_at']))
-                                                    : ''
-                                            ) ?>
-                                        </time>
-                                        <?php if (!empty($evt['performed_by_username'])): ?>
-                                            <span class="text-xs text-gray-400">
-                                                &middot; <?= htmlspecialchars($evt['performed_by_username']) ?>
-                                            </span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <?php if (!empty($evt['remarks'])): ?>
-                                        <p class="text-xs text-gray-500 whitespace-pre-wrap"><?= escape_trimmed_text($evt['remarks']) ?></p>
-                                    <?php endif; ?>
-                                </div>
+                                <?php if (!empty($att['stored_path'])):
+                                    $attachmentPath = preg_replace('#^(?:public/)+#i', '', ltrim((string) $att['stored_path'], '/\\'));
+                                ?>
+                                    <a href="<?= BASE_URL ?>/public/<?= htmlspecialchars($attachmentPath, ENT_QUOTES, 'UTF-8') ?>"
+                                       target="_blank" rel="noopener"
+                                       class="inline-flex shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary sm:py-1.5">
+                                        Download
+                                    </a>
+                                <?php endif; ?>
                             </li>
                         <?php endforeach; ?>
-                    </ol>
-                </div>
-            <?php endif; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+
+            <?php
+            $documentEvents = $events;
+            $documentActionTimelineTitle = 'Action History';
+            require __DIR__ . '/../../partials/document-action-timeline.php';
+            unset($documentActionTimelineTitle);
+            ?>
+
+            <?php
+            $assignments = $allAssignments;
+            require __DIR__ . '/../../partials/assignment-history.php';
+            ?>
 
         </div><!-- /left column -->
 
         <!-- Right: workflow action panel (1/3) -------------------------------->
-        <div class="xl:col-span-1">
-            <div class="sticky top-6 space-y-4">
+        <div class="order-1 xl:order-none xl:col-span-1">
+            <div class="space-y-4 xl:sticky xl:top-6">
 
                 <!-- Workflow progress stepper --------------------------------->
-                <div class="rounded-2xl border border-gray-200 bg-white p-5">
-                    <p class="mb-4 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        Workflow Progress
-                    </p>
+                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                    <h2 class="mb-4 text-base font-semibold text-gray-900">Workflow Progress</h2>
                     <ol class="space-y-3">
                         <?php
                         $steps = $isMotionForReconsideration

@@ -21,11 +21,13 @@ $page                = $page                ?? 1;
 $totalPages          = $totalPages          ?? 1;
 $total               = $total               ?? 0;
 $search              = $search              ?? '';
+$status              = $status              ?? 0;
+$statusOptions       = $statusOptions       ?? [];
 $tab                 = $tab                 ?? 'active';
 $tabCounts           = $tabCounts           ?? ['active' => 0, 'completed_terminated' => 0];
 $totalCommunications = $totalCommunications ?? 0;
 
-function committeeCommunicationsUrl(string $tab, string $search = '', int $page = 1): string
+function committeeCommunicationsUrl(string $tab, string $search = '', int $page = 1, int $status = 0): string
 {
     $params = [];
     if ($tab !== 'active') {
@@ -36,6 +38,9 @@ function committeeCommunicationsUrl(string $tab, string $search = '', int $page 
     }
     if ($page > 1) {
         $params['page'] = $page;
+    }
+    if ($status > 0) {
+        $params['status'] = $status;
     }
 
     return BASE_URL . '/committee/communications'
@@ -48,10 +53,10 @@ ob_start();
 <div class="space-y-6">
 
     <!-- Page header ---------------------------------------------------------->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-8 sm:px-8">
-            <div class="relative z-10 max-w-3xl">
-                <p class="text-sm font-medium text-blue-100">COMMITTEE / COMMUNICATIONS</p>
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-6 px-5 py-7 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-3xl">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">Committee · Communications</p>
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                     Communications
                 </h1>
@@ -59,20 +64,23 @@ ob_start();
                     Communication documents you have logged for Committee review, hearing, and reporting.
                 </p>
             </div>
-            <!-- Stat pill -->
-            <div class="relative z-10 mt-5">
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0
-                                 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                    </svg>
-                    <?= $totalCommunications ?> total communication<?= $totalCommunications !== 1 ? 's' : '' ?>
-                </span>
+            <div class="flex items-center gap-3 border-t border-white/15 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                <span class="h-2.5 w-2.5 shrink-0 rounded-full ring-4
+                             <?= $tab === 'completed_terminated'
+                                 ? 'bg-slate-200 ring-slate-200/30'
+                                 : 'bg-emerald-400 ring-emerald-400/30' ?>"></span>
+                <div>
+                    <p class="text-xs font-medium text-white">
+                        <?= $tab === 'completed_terminated' ? 'Completed/Terminated' : 'In progress' ?>
+                    </p>
+                    <p class="mt-0.5 text-xs text-blue-100/80">
+                        <?= number_format($totalCommunications) ?> total communication<?= $totalCommunications !== 1 ? 's' : '' ?>
+                    </p>
+                </div>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
-            <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
     <!-- Communications status tabs ------------------------------------------>
@@ -90,7 +98,7 @@ ob_start();
                 foreach ($communicationTabs as $key => $config):
                     $isActiveTab = $tab === $key;
                 ?>
-                    <a href="<?= htmlspecialchars(committeeCommunicationsUrl($key, $search)) ?>"
+                    <a href="<?= htmlspecialchars(committeeCommunicationsUrl($key, $search, 1, (int) $status)) ?>"
                        class="<?= $isActiveTab
                            ? 'border-primary text-primary'
                            : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>
@@ -110,10 +118,10 @@ ob_start();
     </section>
 
     <!-- Communications list card --------------------------------------------->
-    <section class="rounded-2xl border border-gray-200 bg-white">
+    <section id="committee-communications-list" class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
-        <!-- Toolbar: title + record count (left) | search form (right) -->
-        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+        <!-- Toolbar: title and responsive search/filter controls -->
+        <div class="flex min-w-0 flex-col gap-4 border-b border-gray-100 px-5 py-5 md:px-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">Communications List</h2>
                 <p class="mt-1 text-xs text-gray-500">
@@ -126,11 +134,11 @@ ob_start();
                 </p>
             </div>
             <form method="GET" action="<?= BASE_URL ?>/committee/communications"
-                  class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  class="hidden w-full min-w-0 items-center justify-end gap-2 xl:flex xl:flex-1">
                 <?php if ($tab !== 'active'): ?>
                     <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
                 <?php endif; ?>
-                <div class="relative">
+                <div class="relative w-full min-w-0 flex-none" style="max-width: 320px;">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -140,28 +148,91 @@ ob_start();
                            name="search"
                            value="<?= htmlspecialchars($search) ?>"
                            placeholder="Search tracking no., subject, sender…"
-                           class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm
+                           class="block w-full min-w-0 rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm
                                   text-gray-800 placeholder-gray-400
-                                  focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20
-                                  sm:w-72">
+                                  focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </div>
+                <select name="status" aria-label="Filter by status"
+                        class="w-48 shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700
+                               focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="0">All statuses</option>
+                    <?php foreach ($statusOptions as $option): ?>
+                        <option value="<?= (int) $option['id'] ?>"
+                            <?= (int) $status === (int) $option['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($option['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
                 <button type="submit"
-                        class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium
-                               text-gray-700 hover:bg-gray-50 transition">
-                    Search
+                        class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium
+                               text-gray-700 transition hover:bg-gray-50">
+                    Filter
                 </button>
-                <?php if ($search !== ''): ?>
+                <?php if ($search !== '' || (int) $status > 0): ?>
                     <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab)) ?>"
-                       class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium
-                              text-gray-700 hover:bg-gray-50 transition text-center">
-                        Clear
+                       class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium
+                              text-gray-700 transition hover:bg-gray-50 text-center">
+                        Clear filters
+                    </a>
+                <?php endif; ?>
+            </form>
+
+            <button type="button" data-inbox-filter-target="#committee-communications-filter-sheet"
+                    aria-label="Open communication filters" aria-haspopup="dialog"
+                    class="relative inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 xl:hidden">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
+                </svg>
+                Filter
+                <?php if ($search !== '' || (int) $status > 0): ?>
+                    <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" aria-hidden="true"></span>
+                <?php endif; ?>
+            </button>
+        </div>
+
+        <div id="committee-communications-filter-sheet" class="fixed inset-0 z-50 hidden xl:hidden">
+            <button type="button" class="inbox-filter-backdrop absolute inset-0 bg-gray-950/40" aria-label="Close communication filters"></button>
+            <form method="GET" action="<?= BASE_URL ?>/committee/communications"
+                  role="dialog" aria-modal="true" aria-labelledby="committee-communications-filter-title"
+                  class="absolute inset-x-0 bottom-0 rounded-t-2xl bg-white p-5 shadow-2xl">
+                <?php if ($tab !== 'active'): ?>
+                    <input type="hidden" name="tab" value="<?= htmlspecialchars($tab) ?>">
+                <?php endif; ?>
+                <div class="mb-4 flex items-center justify-between">
+                    <h3 id="committee-communications-filter-title" class="font-semibold text-gray-900">Filter communications</h3>
+                    <button type="button" class="inbox-filter-close rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">Close</button>
+                </div>
+                <label for="mobileCommunicationSearch" class="mb-1 block text-sm font-medium text-gray-700">Tracking number, subject, or sender</label>
+                <input id="mobileCommunicationSearch" type="search" name="search" value="<?= htmlspecialchars($search) ?>"
+                       placeholder="Search communications…"
+                       class="mb-3 block w-full rounded-lg border border-gray-200 px-3 py-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <label for="mobileCommunicationStatus" class="mb-1 block text-sm font-medium text-gray-700">Status</label>
+                <select id="mobileCommunicationStatus" name="status"
+                        class="mb-3 block w-full rounded-lg border border-gray-200 bg-white px-3 py-3 text-sm text-gray-700
+                               focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="0">All statuses</option>
+                    <?php foreach ($statusOptions as $option): ?>
+                        <option value="<?= (int) $option['id'] ?>"
+                            <?= (int) $status === (int) $option['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($option['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover">
+                    Apply Filters
+                </button>
+                <?php if ($search !== '' || (int) $status > 0): ?>
+                    <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab)) ?>"
+                       class="mt-2 block w-full rounded-lg border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700">
+                        Clear filters
                     </a>
                 <?php endif; ?>
             </form>
         </div>
+        <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
 
         <!-- Table ------------------------------------------------------------>
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto xl:block">
             <table class="w-full text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
@@ -187,12 +258,12 @@ ob_start();
                                                  002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                                     </svg>
                                 </div>
-                                <?php if ($search !== ''): ?>
-                                    <p class="mt-4 text-sm font-medium text-gray-700">No communications found.</p>
+                                <?php if ($search !== '' || (int) $status > 0): ?>
+                                    <p class="mt-4 text-sm font-medium text-gray-700">No communications match these filters.</p>
                                     <p class="mt-1 text-xs text-gray-500">
-                                        No results for "<?= htmlspecialchars($search) ?>".
-                                        <a href="<?= BASE_URL ?>/committee/communications"
-                                           class="text-primary hover:underline">Clear search</a>
+                                        Try changing or clearing the search and status filters.
+                                        <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab)) ?>"
+                                           class="text-primary hover:underline">Clear filters</a>
                                     </p>
                                 <?php else: ?>
                                     <p class="mt-4 text-sm font-medium text-gray-700">
@@ -227,15 +298,14 @@ ob_start();
                         <?php foreach ($communications as $comm):
                             $hasAgenda  = !empty($comm['agenda_id']);
                             $hasHearing = !empty($comm['hearing_id']);
-                            $hasReport  = !empty($comm['report_id']);
-                            $step       = 1 + (int)$hasAgenda + (int)$hasHearing + (int)$hasReport;
+                            $step       = 1 + (int)$hasAgenda + (int)$hasHearing;
                             $sBadge     = $comm['status_badge_color'] ?? '#2563EB';
                         ?>
                             <tr class="hover:bg-gray-50/50 transition">
 
                                 <!-- Tracking number -->
                                 <td class="whitespace-nowrap px-6 py-4">
-                                    <span class="font-mono text-xs font-bold text-primary">
+                                    <span class="font-sans text-sm font-semibold text-black">
                                         <?= htmlspecialchars($comm['tracking_number'] ?? '') ?>
                                     </span>
                                 </td>
@@ -282,11 +352,11 @@ ob_start();
                                     </span>
                                 </td>
 
-                                <!-- Four-step workflow progress indicator -->
+                                <!-- Three-step workflow progress indicator -->
                                 <td class="px-6 py-4">
-                                    <div class="flex items-center gap-1" title="Step <?= $step ?> of 4">
+                                    <div class="flex items-center gap-1" title="Step <?= $step ?> of 3">
                                         <?php
-                                        $stepLabels = ['Logged', 'Agenda', 'Hearing', 'Report'];
+                                        $stepLabels = ['Logged', 'Agenda', 'Hearing'];
                                         foreach ($stepLabels as $i => $label):
                                             $done = $i < $step;
                                         ?>
@@ -300,21 +370,20 @@ ob_start();
                                                     <?= $label ?>
                                                 </span>
                                             </div>
-                                            <?php if ($i < 3): ?>
+                                            <?php if ($i < 2): ?>
                                                 <div class="h-px w-3 <?= ($i + 1 < $step) ? 'bg-primary/40' : 'bg-gray-200' ?>"></div>
                                             <?php endif; ?>
                                         <?php endforeach; ?>
-                                        <span class="ml-2 text-xs text-gray-400"><?= $step ?>/4</span>
+                                        <span class="ml-2 text-xs text-gray-400"><?= $step ?>/3</span>
                                     </div>
                                 </td>
 
                                 <!-- View action -->
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     <a href="<?= BASE_URL ?>/committee/communications/show?id=<?= (int)$comm['id'] ?>"
-                                       class="rounded-lg border border-gray-200 p-1.5 inline-flex items-center gap-1.5
-                                              text-gray-500 hover:border-primary hover:bg-blue-50 hover:text-primary transition"
-                                       title="View">
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                       class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                       title="View communication" aria-label="View communication">
+                                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -334,19 +403,136 @@ ob_start();
             </table>
         </div>
 
+        <div class="space-y-3 p-4 xl:hidden">
+            <?php if (empty($communications)): ?>
+                <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-5 py-10 text-center">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-gray-400 shadow-sm">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0
+                                     002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <?php if ($search !== '' || (int) $status > 0): ?>
+                        <p class="mt-4 text-sm font-medium text-gray-700">No communications match these filters.</p>
+                        <p class="mt-1 text-xs text-gray-500">
+                            Try changing or clearing the search and status filters.
+                            <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab)) ?>" class="text-primary hover:underline">Clear filters</a>
+                        </p>
+                    <?php else: ?>
+                        <p class="mt-4 text-sm font-medium text-gray-700">
+                            <?= $tab === 'completed_terminated'
+                                ? 'No Completed/Terminated communications.'
+                                : 'No communications in progress.' ?>
+                        </p>
+                        <p class="mt-1 text-xs text-gray-500">
+                            <?= $tab === 'completed_terminated'
+                                ? 'Communications with this hearing outcome will appear here.'
+                                : 'Communications with a recorded hearing outcome continue on the Hearings page.' ?>
+                        </p>
+                        <?php if ($tab === 'active'): ?>
+                            <a href="<?= BASE_URL ?>/committee/inbox"
+                               class="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover">
+                                Go to Inbox
+                            </a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            <?php else: ?>
+                <?php foreach ($communications as $comm):
+                    $hasAgenda  = !empty($comm['agenda_id']);
+                    $hasHearing = !empty($comm['hearing_id']);
+                    $step       = 1 + (int)$hasAgenda + (int)$hasHearing;
+                    $sBadge     = $comm['status_badge_color'] ?? '#2563EB';
+                ?>
+                    <article class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Tracking number</p>
+                                <p class="mt-1 break-words font-sans text-sm font-semibold text-black">
+                                    <?= htmlspecialchars($comm['tracking_number'] ?? '') ?>
+                                </p>
+                                <p class="mt-1 text-xs text-gray-500">
+                                    Logged <?= htmlspecialchars(
+                                        !empty($comm['date_logged'])
+                                            ? date('M j, Y', strtotime($comm['date_logged']))
+                                            : '—'
+                                    ) ?>
+                                </p>
+                            </div>
+                            <span class="inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                  style="background-color:<?= htmlspecialchars($sBadge) ?>1a; color:<?= htmlspecialchars($sBadge) ?>;">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color:<?= htmlspecialchars($sBadge) ?>;" aria-hidden="true"></span>
+                                <?= htmlspecialchars($comm['status'] ?? '—') ?>
+                            </span>
+                        </div>
+
+                        <div class="mt-3 border-t border-gray-100 pt-3">
+                            <p class="break-words text-sm font-semibold leading-5 text-gray-900">
+                                <?= htmlspecialchars($comm['subject'] ?? '') ?>
+                            </p>
+                            <?php if (!empty($comm['document_type_name'])): ?>
+                                <?php $dtBadge = $comm['document_type_badge_color'] ?? '#2563EB'; ?>
+                                <span class="mt-2 inline-flex max-w-full rounded-full px-2.5 py-1 text-xs font-medium"
+                                      style="background-color:<?= htmlspecialchars($dtBadge) ?>1a; color:<?= htmlspecialchars($dtBadge) ?>;">
+                                    <?= htmlspecialchars($comm['document_type_name']) ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+
+                        <dl class="mt-3 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
+                            <div class="min-w-0">
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Sender</dt>
+                                <dd class="mt-1 break-words text-sm text-gray-700"><?= htmlspecialchars($comm['sender_details'] ?? '—') ?></dd>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Workflow progress</dt>
+                                <dd class="mt-1 flex items-center gap-1">
+                                    <?php for ($i = 0; $i < 3; $i++): ?>
+                                        <span class="h-2.5 w-2.5 rounded-full <?= $i < $step ? 'bg-primary' : 'bg-gray-200' ?>" aria-hidden="true"></span>
+                                        <?php if ($i < 2): ?>
+                                            <span class="h-px w-3 <?= $i + 1 < $step ? 'bg-primary/40' : 'bg-gray-200' ?>" aria-hidden="true"></span>
+                                        <?php endif; ?>
+                                    <?php endfor; ?>
+                                    <span class="ml-1 text-xs text-gray-500">Step <?= $step ?> of 3</span>
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div class="mt-4 flex justify-end border-t border-gray-100 pt-3">
+                            <a href="<?= BASE_URL ?>/committee/communications/show?id=<?= (int) $comm['id'] ?>"
+                               class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                               aria-label="View communication <?= htmlspecialchars($comm['tracking_number'] ?? '') ?>">
+                                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943
+                                             9.542 7-1.274 4.057-5.064 7-9.542 7-4.477
+                                             0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                View
+                            </a>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+
         <!-- Pagination ------------------------------------------------------->
-        <?php if ($totalPages > 1): ?>
-                    <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
+        <nav aria-label="Communications pagination"
+             class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:px-6">
                 <p class="text-xs text-gray-500">
                     Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
                     <span class="font-medium text-gray-700"><?= $totalPages ?></span>
                     (<?= $total ?> total record<?= $total !== 1 ? 's' : '' ?>)
                 </p>
-                <div class="flex items-center gap-1">
+                <div class="flex flex-wrap items-center justify-center gap-1">
                     <?php if ($page > 1): ?>
-                        <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab, $search, $page - 1)) ?>"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium
-                                  text-gray-700 hover:bg-gray-50 transition">
+                        <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab, $search, $page - 1, (int) $status)) ?>"
+                           aria-label="Previous page"
+                           class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm font-medium
+                                  text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:px-3">
                             Prev
                         </a>
                     <?php endif; ?>
@@ -356,8 +542,9 @@ ob_start();
                     $endPage   = min($totalPages, $page + 2);
                     for ($i = $startPage; $i <= $endPage; $i++):
                     ?>
-                        <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab, $search, $i)) ?>"
-                           class="rounded-lg border px-3 py-1.5 text-sm font-medium transition
+                        <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab, $search, $i, (int) $status)) ?>"
+                           <?= $i === $page ? 'aria-current="page"' : '' ?>
+                           class="min-w-9 rounded-lg border px-2.5 py-1.5 text-center text-sm font-medium transition
                                   <?= $i === $page
                                       ? 'border-primary bg-primary text-white'
                                       : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
@@ -366,15 +553,15 @@ ob_start();
                     <?php endfor; ?>
 
                     <?php if ($page < $totalPages): ?>
-                        <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab, $search, $page + 1)) ?>"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium
-                                  text-gray-700 hover:bg-gray-50 transition">
+                        <a href="<?= htmlspecialchars(committeeCommunicationsUrl($tab, $search, $page + 1, (int) $status)) ?>"
+                           aria-label="Next page"
+                           class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm font-medium
+                                  text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:px-3">
                             Next
                         </a>
                     <?php endif; ?>
                 </div>
-            </div>
-        <?php endif; ?>
+        </nav>
 
     </section>
 

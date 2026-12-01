@@ -13,8 +13,14 @@ if ($currentRoute === 'admin/inbox/show' && ($_GET['from'] ?? '') === 'noted') {
     $currentRoute = 'admin/noted-documents';
 } elseif ($currentRoute === 'spsec/inbox/show' && ($_GET['from'] ?? '') === 'noted') {
     $currentRoute = 'spsec/noted-documents';
+} elseif ($currentRoute === 'committee/hearing/document-history/show') {
+    $currentRoute = 'committee/hearing';
 } elseif ($currentRoute === 'plenary/resubmissions/show') {
-    $currentRoute = 'plenary/status-list';
+    if (($_GET['source'] ?? '') === 'committee/hearing') {
+        $currentRoute = 'committee/hearing';
+    } else {
+        $currentRoute = 'plenary/status-list';
+    }
 } elseif (in_array($currentRoute, ['plenary/cases-first-reading/show', 'plenary/comm-first-reading/show'], true)) {
     $currentRoute = 'plenary/first-reading';
 }

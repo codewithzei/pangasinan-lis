@@ -12,6 +12,14 @@ class RoleMiddleware
         $route = $GLOBALS['route'] ?? '';
 
         $allowed = match (true) {
+            $route === 'plenary/resubmissions/show' => [
+                'Super Admin',
+                'Receiving Staff',
+                'Admin',
+                'SP Secretary',
+                'Plenary',
+                'Committee',
+            ],
             str_starts_with($route, 'master') => ['Super Admin'],
             str_starts_with($route, 'receiving') => ['Super Admin', 'Receiving Staff'],
             str_starts_with($route, 'admin') => ['Super Admin', 'Admin'],

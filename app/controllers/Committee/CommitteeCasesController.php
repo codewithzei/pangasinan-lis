@@ -243,8 +243,8 @@ class CommitteeCasesController
 
         if ($docketSequence === '') {
             $errors[] = 'Docket sequence number is required.';
-        } elseif (!preg_match('/^\d{1,10}$/D', $docketSequence) || (int) $docketSequence < 1) {
-            $errors[] = 'Docket sequence number must be a positive number with up to 10 digits.';
+        } elseif (!$this->isValidDocketSequence($docketSequence)) {
+            $errors[] = 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.';
         }
 
         if ($dateAssigned === '') {
@@ -276,7 +276,7 @@ class CommitteeCasesController
         }
 
         // Check for duplicate docket number only when the field itself is valid.
-        if ($docketSequence !== '' && preg_match('/^\d{1,10}$/D', $docketSequence) && (int) $docketSequence > 0) {
+        if ($this->isValidDocketSequence($docketSequence)) {
             if ($docketNumber !== '') {
                 $dupCheckStmt = $this->pdo->prepare(
                     "SELECT id FROM committee_cases WHERE docket_number = ? LIMIT 1"
@@ -467,17 +467,20 @@ class CommitteeCasesController
             return;
         }
 
-        if (!preg_match('/^\d{1,10}$/D', $sequence) || (int) $sequence < 1) {
+        if (!$this->isValidDocketSequence($sequence)) {
             http_response_code(400);
             echo json_encode([
                 'available' => false,
-                'message' => 'Enter a positive docket sequence number with up to 10 digits.',
+                'message' => 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.',
             ]);
             return;
         }
 
         $docketNumber = $this->buildDocketNumber(
             $sequence,
+            $this->docketYearFromNumber($case['docket_number'] ?? null)
+        );
+        $lastUsedSequence = $this->lastUsedDocketSequence(
             $this->docketYearFromNumber($case['docket_number'] ?? null)
         );
         $duplicateStmt = $this->pdo->prepare("
@@ -492,6 +495,7 @@ class CommitteeCasesController
         echo json_encode([
             'available' => $available,
             'docket_number' => $docketNumber,
+            'last_used_sequence' => $lastUsedSequence,
             'message' => $available
                 ? "Docket number {$docketNumber} is available."
                 : "Docket number \"{$docketNumber}\" is already in use.",
@@ -549,8 +553,8 @@ class CommitteeCasesController
 
         if ($docketSequence === '') {
             $errors[] = 'Docket sequence number is required.';
-        } elseif (!preg_match('/^\d{1,10}$/D', $docketSequence) || (int) $docketSequence < 1) {
-            $errors[] = 'Docket sequence number must be a positive number with up to 10 digits.';
+        } elseif (!$this->isValidDocketSequence($docketSequence)) {
+            $errors[] = 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.';
         }
 
         if ($dateAssigned === '') {
@@ -583,7 +587,7 @@ class CommitteeCasesController
 
         // Duplicate docket check — only when the value is non-empty, valid,
         // and differs from the currently stored value for this case.
-        if ($docketSequence !== '' && preg_match('/^\d{1,10}$/D', $docketSequence) && (int) $docketSequence > 0) {
+        if ($this->isValidDocketSequence($docketSequence)) {
             if ($docketNumber !== $existingDocketNumber) {
                 $dupCheckStmt = $this->pdo->prepare(
                     "SELECT id FROM committee_cases WHERE docket_number = ? AND id != ? LIMIT 1"
@@ -699,6 +703,9 @@ class CommitteeCasesController
 
         // Ownership check: only the user who created the case may view it.
         $this->requireCaseOwnership($case, $userId);
+        $lastUsedDocketSequence = $this->lastUsedDocketSequence(
+            $this->docketYearFromNumber($case['docket_number'] ?? null)
+        );
 
         // Timeline actions, ordered by action_date ASC then created_at ASC.
         $actionsStmt = $this->pdo->prepare("
@@ -1878,7 +1885,7 @@ class CommitteeCasesController
     private function docketYearFromNumber(?string $docketNumber): int
     {
         if (is_string($docketNumber)
-            && preg_match('/^DKT-(\d+)-(\d+)$/i', trim($docketNumber), $matches)
+            && preg_match('/^DKT-([A-Za-z0-9]+)-(\d+)$/i', trim($docketNumber), $matches)
         ) {
             if (preg_match('/^(19|20|21)\d{2}$/', $matches[2])) {
                 return (int) $matches[2];
@@ -1889,6 +1896,65 @@ class CommitteeCasesController
         }
 
         return (int) date('Y');
+    }
+
+    private function isValidDocketSequence(string $sequence): bool
+    {
+        if (!preg_match('/^(?=.*\d)[A-Za-z0-9]{1,10}$/D', $sequence)) {
+            return false;
+        }
+
+        return !ctype_digit($sequence) || (int) $sequence > 0;
+    }
+
+    private function lastUsedDocketSequence(int $year): string
+    {
+        $lastUsedSequence = '';
+
+        $sequenceStmt = $this->pdo->prepare("
+            SELECT last_sequence
+            FROM committee_case_docket_sequences
+            WHERE docket_year = ?
+            LIMIT 1
+        ");
+        $sequenceStmt->execute([$year]);
+        $lastSequence = $sequenceStmt->fetchColumn();
+        if ($lastSequence !== false && (int) $lastSequence > 0) {
+            $lastUsedSequence = (string) (int) $lastSequence;
+        }
+
+        $casesStmt = $this->pdo->prepare("
+            SELECT docket_sequence, docket_number
+            FROM committee_cases
+            WHERE docket_year = ?
+               OR docket_number LIKE ?
+               OR docket_number LIKE ?
+        ");
+        $casesStmt->execute([
+            $year,
+            '%-' . $year,
+            'DKT-' . $year . '-%',
+        ]);
+
+        foreach ($casesStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $sequence = (string) ((int) ($row['docket_sequence'] ?? 0));
+            $number = trim((string) ($row['docket_number'] ?? ''));
+            if (preg_match('/^DKT-([A-Za-z0-9]+)-(\d+)$/i', $number, $matches)) {
+                if ((int) $matches[2] === $year) {
+                    $sequence = $matches[1];
+                } elseif ((int) $matches[1] === $year) {
+                    $sequence = $matches[2];
+                }
+            }
+
+            if ($sequence !== '0'
+                && ($lastUsedSequence === '' || strnatcasecmp($sequence, $lastUsedSequence) > 0)
+            ) {
+                $lastUsedSequence = $sequence;
+            }
+        }
+
+        return $lastUsedSequence;
     }
 
     /**

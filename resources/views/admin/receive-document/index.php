@@ -34,11 +34,11 @@ ob_start();
 <div class="space-y-6">
 
     <!-- Page Header ---------------------------------------------------------->
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-8 sm:px-8">
-            <div class="relative z-10">
-                <p class="text-sm font-medium text-blue-100">ADMIN / DIRECT INTAKE</p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-6 px-6 py-7 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-3xl">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">ADMIN / DIRECT INTAKE</p>
+                <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                     Receive Document
                 </h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
@@ -46,31 +46,32 @@ ob_start();
                     The same validation rules and document workflow apply.
                 </p>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
-            <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
     <!-- Form ----------------------------------------------------------------->
     <form method="POST" action="<?= BASE_URL ?>/admin/receive-document/submit"
           enctype="multipart/form-data" id="documentForm" novalidate>
 
-        <div class="space-y-6">
+        <div class="space-y-5">
 
             <!-- Tracking Number Preview ------------------------------------->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+            <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Tracking Number</h2>
                 <p class="mt-1 text-sm text-gray-500">Automatically generated tracking number for this document</p>
-                <div class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 border border-emerald-200">
-                    <p class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Tracking Number</p>
-                    <p class="mt-1 text-2xl font-bold text-emerald-900" id="trackingNumberPreview">
+                <div class="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-4">
+                    <p class="text-xs font-medium text-blue-700 uppercase tracking-wide">Tracking Number</p>
+                    <p class="mt-1 break-all text-2xl font-bold text-blue-900" id="trackingNumberPreview">
                         <?= htmlspecialchars($trackingNumberPreview) ?>
                     </p>
                 </div>
             </section>
 
             <!-- Receipt Information ----------------------------------------->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Receipt Information</h2>
                 <p class="mt-1 text-sm text-gray-500">Date and time the document was received</p>
 
@@ -93,14 +94,15 @@ ob_start();
                     </div>
                 </div>
             </section>
+            </div>
 
             <!-- Document Details -------------------------------------------->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Document Details</h2>
                 <p class="mt-1 text-sm text-gray-500">Basic information about the document</p>
 
-                <div class="mt-4 space-y-4">
-                    <div>
+                <div class="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+                    <div class="min-w-0">
                         <label for="subject_matter" class="block text-sm font-medium text-gray-700">
                             Subject Matter <span class="text-red-500">*</span>
                         </label>
@@ -110,7 +112,7 @@ ob_start();
                         <p class="mt-1 text-xs text-gray-500">Brief description or title of the document</p>
                     </div>
 
-                    <div>
+                    <div class="min-w-0">
                         <label for="document_type_id" class="block text-sm font-medium text-gray-700">
                             Document Type <span class="text-red-500">*</span>
                         </label>
@@ -136,7 +138,7 @@ ob_start();
             // comma-separated string used by the inline <script> below.
             $mfrTypeIdList = isset($mfrTypeIds) ? implode(',', array_map('intval', $mfrTypeIds)) : '';
             ?>
-            <section id="mfrReferenceSection" class="rounded-2xl border border-amber-200 bg-amber-50 p-6 hidden">
+            <section id="mfrReferenceSection" class="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm hidden sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">
                     Reference Case
                     <span class="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Required for Motion for Reconsideration</span>
@@ -217,7 +219,7 @@ ob_start();
             </script>
 
             <!-- Routing Option ---------------------------------------------->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Routing Option</h2>
                 <p class="mt-1 text-sm text-gray-500">
                     Select where this document should be forwarded (optional).
@@ -263,7 +265,7 @@ ob_start();
             </section>
 
             <!-- Resubmission Reference ------------------------------------->
-            <section id="resubmissionSection" class="rounded-2xl border border-indigo-200 bg-indigo-50 p-6 hidden">
+            <section id="resubmissionSection" class="rounded-2xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm hidden sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Resubmission</h2>
                 <p class="mt-1 text-sm text-gray-600">
                     Link this document to a prior document with Remanded, Deferred, or Withdrawn status.
@@ -309,7 +311,7 @@ ob_start();
             </section>
 
             <!-- Document Checklist ------------------------------------------>
-            <section id="checklistSection" class="rounded-2xl border border-gray-200 bg-white p-6 hidden">
+            <section id="checklistSection" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hidden sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Document Checklist</h2>
                 <p class="mt-1 text-sm text-gray-500">Select all applicable checklist items for this document type</p>
                 
@@ -347,12 +349,12 @@ ob_start();
             </section>
 
             <!-- Source Information ------------------------------------------>
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Source Information</h2>
                 <p class="mt-1 text-sm text-gray-500">Details about the document source</p>
 
-                <div class="mt-4 space-y-4">
-                    <div>
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div id="sourceTypeField" class="sm:col-span-2">
                         <label for="source_type_id" class="block text-sm font-medium text-gray-700">
                             Source Type <span class="text-red-500">*</span>
                         </label>
@@ -455,25 +457,8 @@ ob_start();
                                placeholder="Enter the client's name">
                     </div>
 
-                    <!-- Municipality Field (for Client) -->
-                    <div id="municipalityField" class="hidden">
-                        <label for="municipality_id" class="block text-sm font-medium text-gray-700">
-                            Municipality / City <span class="text-red-500">*</span>
-                        </label>
-                        <select name="municipality_id" id="municipality_id"
-                                class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
-                            <option value="">-- Select Municipality/City --</option>
-                            <?php foreach ($municities as $muni): ?>
-                                <option value="<?= (int) $muni['id'] ?>"
-                                        <?= old('municipality_id') == $muni['id'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($muni['name']) ?> <?= $muni['type'] === 'City' ? '(City)' : '' ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
                     <!-- Common Contact Fields -->
-                    <div id="contactFields" class="hidden space-y-4">
+                    <div id="contactFields" class="hidden contents">
                         <div>
                             <label for="source_contact_number" class="block text-sm font-medium text-gray-700">
                                 Contact Number
@@ -501,29 +486,46 @@ ob_start();
                         </div>
                     </div>
 
+                    <!-- Municipality Field (for Client) -->
+                    <div id="municipalityField" class="hidden">
+                        <label for="municipality_id" class="block text-sm font-medium text-gray-700">
+                            Municipality / City <span class="text-red-500">*</span>
+                        </label>
+                        <select name="municipality_id" id="municipality_id"
+                                class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                            <option value="">-- Select Municipality/City --</option>
+                            <?php foreach ($municities as $muni): ?>
+                                <option value="<?= (int) $muni['id'] ?>"
+                                        <?= old('municipality_id') == $muni['id'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($muni['name']) ?> <?= $muni['type'] === 'City' ? '(City)' : '' ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
                 </div>
             </section>
 
             <!-- Attachments -------------------------------------------------->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Attachments <span class="text-red-500">*</span></h2>
                 <p class="mt-1 text-sm text-gray-500">
                     Upload document files (PDF, DOC, DOCX, XLS, XLSX, images). Maximum 10 files, 25 MB each.
                 </p>
 
                 <div class="mt-4">
-                    <div class="flex items-center justify-center w-full">
+                    <div class="w-full min-w-0">
                         <label for="attachments" data-attachment-dropzone
-                               class="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 transition hover:bg-gray-100">
-                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                                <svg class="w-8 h-8 mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                               class="flex min-h-36 w-full min-w-0 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-3 py-5 text-center transition hover:border-primary hover:bg-blue-50/50 sm:min-h-40 sm:px-6">
+                            <div class="flex w-full min-w-0 flex-col items-center justify-center gap-1">
+                                <svg class="h-8 w-8 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                           d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                                 </svg>
-                                <p class="mb-1 text-sm text-gray-600">
+                                <p class="break-words text-center text-sm leading-5 text-gray-600">
                                     <span class="font-semibold">Click to upload</span> or drag and drop
                                 </p>
-                                <p class="text-xs text-gray-500">PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (MAX. 25 MB each)</p>
+                                <p class="max-w-full break-words text-center text-xs leading-5 text-gray-500">PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (MAX. 25 MB each)</p>
                             </div>
                             <input id="attachments" name="attachments[]" type="file" multiple
                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp"
@@ -535,7 +537,7 @@ ob_start();
             </section>
 
             <!-- Remarks ----------------------------------------------------->
-            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+            <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Remarks / Notes</h2>
                 <p class="mt-1 text-sm text-gray-500">Optional notes or remarks about this document</p>
 
@@ -547,13 +549,15 @@ ob_start();
             </section>
 
             <!-- Submit -------------------------------------------------------->
-            <section class="flex items-center justify-end gap-3">
+            <section class="flex flex-col-reverse gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <p class="text-xs text-gray-500">Fields marked <span class="font-semibold text-red-500">*</span> are required.</p>
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <a href="<?= BASE_URL ?>/admin/inbox"
-                   class="inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 focus:outline-none transition">
+                   class="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none">
                     Cancel
                 </a>
                 <button type="button" id="printTrackingSlip"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl border border-primary px-6 py-3 text-sm font-medium text-primary hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition">
+                        class="inline-flex items-center justify-center gap-2 rounded-xl border border-primary px-5 py-3 text-sm font-medium text-primary transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/>
@@ -561,13 +565,14 @@ ob_start();
                     Receipt / Print
                 </button>
                 <button type="submit" id="submitBtn"
-                        class="inline-flex items-center justify-center rounded-xl px-6 py-3 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none transition">
+                        class="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-medium text-white transition hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
                     <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     Submit Document
                 </button>
+                </div>
             </section>
 
         </div>
@@ -1141,6 +1146,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Source type change handler — identical behaviour to Receiving form
     sourceTypeSelect.addEventListener('change', function () {
         const sourceName = this.options[this.selectedIndex]?.getAttribute('data-source-name') ?? '';
+        document.getElementById('sourceTypeField').classList.toggle('sm:col-span-2', !this.value);
 
         document.getElementById('externalOfficeFields').classList.add('hidden');
         document.getElementById('hospitalFields').classList.add('hidden');
@@ -1209,9 +1215,9 @@ document.addEventListener('DOMContentLoaded', function () {
         Array.from(selected.files).forEach((file, index) => {
             const sz = (file.size / 1024 / 1024).toFixed(2);
             const item = document.createElement('div');
-            item.className = 'flex items-center justify-between p-3 border border-gray-200 rounded-lg bg-gray-50';
+            item.className = 'flex min-w-0 items-center justify-between gap-3 p-3 border border-gray-200 rounded-lg bg-gray-50';
             item.innerHTML = `
-                <div class="flex items-center space-x-3">
+                <div class="flex min-w-0 flex-1 items-center gap-3">
                     <svg class="h-8 w-8 text-blue-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>

@@ -484,26 +484,30 @@ function _typeLabel(string $type): string
                         <?php endif; ?>
                     </div>
 
-                    <?php if (!empty($document['filing_description'])): ?>
                     <div>
                         <p class="text-xs font-medium text-gray-500">Filing Description</p>
-                        <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap"><?= escape_trimmed_text($document['filing_description']) ?></p>
+                        <?php if (trim((string) ($document['filing_description'] ?? '')) !== ''): ?>
+                            <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap"><?= escape_trimmed_text($document['filing_description']) ?></p>
+                        <?php else: ?>
+                            <p class="mt-1 text-sm text-gray-400">—</p>
+                        <?php endif; ?>
                     </div>
-                    <?php endif; ?>
 
                     <!-- Tags -->
-                    <?php if (!empty($tags)): ?>
                     <div>
                         <p class="text-xs font-medium text-gray-500">Tags</p>
-                        <div class="mt-2 flex flex-wrap gap-1.5">
-                            <?php foreach ($tags as $tag): ?>
-                                <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
-                                    <?= htmlspecialchars($tag) ?>
-                                </span>
-                            <?php endforeach; ?>
-                        </div>
+                        <?php if (!empty($tags)): ?>
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                <?php foreach ($tags as $tag): ?>
+                                    <span class="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                                        <?= htmlspecialchars($tag) ?>
+                                    </span>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php else: ?>
+                            <p class="mt-1 text-sm text-gray-400">—</p>
+                        <?php endif; ?>
                     </div>
-                    <?php endif; ?>
 
                     <?php if (!empty($document['filed_by_username'])): ?>
                     <div>

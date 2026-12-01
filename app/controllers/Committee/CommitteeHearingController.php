@@ -78,6 +78,56 @@ class CommitteeHearingController
         $this->docService = new DocumentService();
     }
 
+    private function hearingReturnParams(array $source): array
+    {
+        $tab = (string) ($source['return_tab'] ?? 'all');
+        if (!isset(self::TABS[$tab])) {
+            $tab = 'all';
+        }
+
+        $params = [];
+        if ($tab !== 'all') {
+            $params['tab'] = $tab;
+        }
+
+        $search = trim((string) ($source['return_search'] ?? ''));
+        if ($search !== '') {
+            $params['search'] = $search;
+        }
+
+        $documentTypeId = max(0, (int) ($source['return_document_type_id'] ?? 0));
+        if ($documentTypeId > 0) {
+            $params['document_type_id'] = $documentTypeId;
+        }
+
+        $page = max(1, (int) ($source['return_page'] ?? 1));
+        if ($page > 1) {
+            $params['page'] = $page;
+        }
+
+        return $params;
+    }
+
+    private function committeeReportFormUrl(int $documentId, int $hearingId, array $source): string
+    {
+        $returnParams = $this->hearingReturnParams($source);
+
+        return 'committee/hearing/report?' . http_build_query([
+            'document_id'               => $documentId,
+            'hearing_id'                => $hearingId,
+            'return_tab'                => $returnParams['tab'] ?? 'all',
+            'return_search'             => $returnParams['search'] ?? '',
+            'return_document_type_id'   => $returnParams['document_type_id'] ?? 0,
+            'return_page'               => $returnParams['page'] ?? 1,
+        ]);
+    }
+
+    private function committeeHearingListUrl(array $returnParams): string
+    {
+        return BASE_URL . '/committee/hearing'
+            . ($returnParams ? '?' . http_build_query($returnParams) : '');
+    }
+
     // =========================================================================
     // 1. Index — tabbed hearing list
     // =========================================================================
@@ -359,6 +409,30 @@ class CommitteeHearingController
         $checklistStmt->execute([$documentId]);
         $checklistItems = $checklistStmt->fetchAll(PDO::FETCH_ASSOC);
 
+        $assignmentStmt = $this->pdo->prepare("
+            SELECT
+                da.*,
+                r.name AS role_name,
+                assigned_user.username AS assigned_to_username,
+                assigned_by.username AS assigned_by_username,
+                accepted_user.username AS accepted_by_username,
+                CONCAT(
+                    COALESCE(accepted_info.first_name, ''),
+                    ' ',
+                    COALESCE(accepted_info.last_name, '')
+                ) AS accepted_by_name
+            FROM document_assignments da
+            LEFT JOIN roles r ON da.assigned_to_role_id = r.id
+            LEFT JOIN user_accounts assigned_user ON da.assigned_to_user_id = assigned_user.id
+            LEFT JOIN user_accounts assigned_by ON da.assigned_by = assigned_by.id
+            LEFT JOIN user_accounts accepted_user ON da.accepted_by = accepted_user.id
+            LEFT JOIN user_info accepted_info ON accepted_user.id = accepted_info.user_account_id
+            WHERE da.document_id = ?
+            ORDER BY da.created_at ASC, da.id ASC
+        ");
+        $assignmentStmt->execute([$documentId]);
+        $assignments = $assignmentStmt->fetchAll(PDO::FETCH_ASSOC);
+
         // Keep the hearing page's existing event fields and load the shared
         // routed-document timeline separately for the full details partial.
         $evtStmt = $this->pdo->prepare("
@@ -402,8 +476,16 @@ class CommitteeHearingController
 
         $pageTitle = 'Committee Hearing — ' . htmlspecialchars($document['tracking_number']);
         $pageSubtitle = $document['tracking_number'];
-        $detailBackUrl = BASE_URL . '/committee/hearing?tab=scheduled';
-        $detailBackLabel = 'Back to Scheduled Hearings';
+        $returnParams = $this->hearingReturnParams($_GET);
+        $returnTab = $returnParams['tab'] ?? 'all';
+        $returnSearch = $returnParams['search'] ?? '';
+        $returnDocumentTypeId = $returnParams['document_type_id'] ?? 0;
+        $returnPage = $returnParams['page'] ?? 1;
+        $detailBackUrl = BASE_URL . '/committee/hearing'
+            . ($returnParams ? '?' . http_build_query($returnParams) : '');
+        $detailBackLabel = $returnTab === 'scheduled'
+            ? 'Back to Scheduled Hearings'
+            : 'Back to Hearings';
         $showMfrRelationship = false;
         $renderAsPartial = true;
         require __DIR__ . '/../../../resources/views/committee/hearing/show.php';
@@ -425,6 +507,15 @@ class CommitteeHearingController
         $agendaId   = (int) ($_POST['agenda_id']   ?? 0);
         $outcome    = trim($_POST['outcome']        ?? '');
         $remarks    = trim($_POST['remarks']        ?? '');
+        $returnParams = $this->hearingReturnParams($_POST);
+        $returnShowParams = [
+            'id' => $documentId,
+            'return_tab' => $returnParams['tab'] ?? 'all',
+            'return_search' => $returnParams['search'] ?? '',
+            'return_document_type_id' => $returnParams['document_type_id'] ?? 0,
+            'return_page' => $returnParams['page'] ?? 1,
+        ];
+        $returnShowUrl = 'committee/hearing/show?' . http_build_query($returnShowParams);
 
         if ($documentId <= 0 || $agendaId <= 0) {
             flash_set('error', 'Invalid request.');
@@ -436,7 +527,7 @@ class CommitteeHearingController
         if (!in_array($outcome, $validOutcomes, true)) {
             flash_set('errors', ['Please select a valid hearing outcome.']);
             flash_set('error', 'Please select a hearing outcome before submitting.');
-            redirect('committee/hearing/show?id=' . $documentId);
+            redirect($returnShowUrl);
         }
 
         // ── Verify document is still "On Going" ───────────────────────────────
@@ -464,7 +555,7 @@ class CommitteeHearingController
         $dupStmt->execute([$documentId, $agendaId]);
         if ($dupStmt->fetch()) {
             flash_set('error', 'A hearing outcome has already been recorded for this agenda.');
-            redirect('committee/hearing/show?id=' . $documentId);
+            redirect($returnShowUrl);
         }
 
         // ── Determine target document status ──────────────────────────────────
@@ -573,7 +664,7 @@ class CommitteeHearingController
                 'outcome'     => $outcome,
             ]);
             flash_set('error', 'A database error occurred while saving the hearing outcome. Please try again.');
-            redirect('committee/hearing/show?id=' . $documentId);
+            redirect($returnShowUrl);
         }
 
         old_clear();
@@ -581,7 +672,7 @@ class CommitteeHearingController
         // APPROVED → go directly to committee report form
         if ($outcome === 'APPROVED') {
             flash_set('success', 'Hearing outcome recorded: Approved. Please complete the Committee Report.');
-            redirect('committee/hearing/report?document_id=' . $documentId . '&hearing_id=' . $hearingId);
+            redirect($this->committeeReportFormUrl($documentId, $hearingId, $_POST));
         }
 
         // Tab map for redirect
@@ -620,7 +711,7 @@ class CommitteeHearingController
         $hearingStmt = $this->pdo->prepare("
             SELECT ch.*, ag.id AS agenda_id, ag.agenda_date, ag.agenda_time, ag.venue
             FROM committee_hearings ch
-            INNER JOIN agendas ag ON ag.id = ch.agenda_id
+            LEFT JOIN agendas ag ON ag.id = ch.agenda_id
             WHERE ch.id = ? AND ch.document_id = ? AND ch.outcome = 'APPROVED'
             LIMIT 1
         ");
@@ -644,7 +735,11 @@ class CommitteeHearingController
 
         // Load document
         $docStmt = $this->pdo->prepare("
-            SELECT d.*, dt.name AS document_type_name, ds.name AS status
+            SELECT d.*,
+                   dt.name AS document_type_name,
+                   dt.badge_color AS document_type_badge_color,
+                   ds.name AS status,
+                   ds.badge_color AS status_badge_color
             FROM documents d
             LEFT JOIN document_types    dt ON dt.id = d.document_type_id
             LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
@@ -658,23 +753,68 @@ class CommitteeHearingController
             flash_set('error', 'Document not found.');
             redirect('committee/hearing');
         }
+        if (empty($hearing['agenda_id'])
+            && ($document['document_type_name'] ?? '') !== 'Motion for Reconsideration'
+        ) {
+            flash_set('error', 'Hearing record not found or outcome is not Approved.');
+            redirect('committee/hearing');
+        }
 
-        // Committees from the agenda (preselect for report)
+        // Show every active committee, plus any existing assignment that is now inactive.
         $commStmt = $this->pdo->prepare("
             SELECT c.id, c.name
-            FROM agenda_committees ac
-            INNER JOIN committees c ON c.id = ac.committee_id
-            WHERE ac.agenda_id = ?
+            FROM committees c
+            WHERE (c.is_active = 1 AND c.is_deleted = 0)
+               OR EXISTS (
+                    SELECT 1 FROM agenda_committees ac
+                    WHERE ac.agenda_id = ? AND ac.committee_id = c.id
+               )
+               OR EXISTS (
+                    SELECT 1 FROM document_committees dc
+                    WHERE dc.document_id = ? AND dc.committee_id = c.id
+               )
             ORDER BY c.name ASC
         ");
-        $commStmt->execute([$hearing['agenda_id']]);
-        $agendaCommittees = $commStmt->fetchAll();
+        $commStmt->execute([$hearing['agenda_id'], $documentId]);
+        $agendaCommittees = $commStmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Report type is auto-derived from committee count
-        $reportType = count($agendaCommittees) > 1
+        // Pre-select committees assigned to the agenda and/or document.
+        $selectedStmt = $this->pdo->prepare("
+            SELECT committee_id
+            FROM agenda_committees
+            WHERE agenda_id = ?
+            UNION
+            SELECT committee_id
+            FROM document_committees
+            WHERE document_id = ?
+        ");
+        $selectedStmt->execute([$hearing['agenda_id'], $documentId]);
+        $agendaCommitteeIds = array_values(array_unique(array_map(
+            'intval',
+            array_column($selectedStmt->fetchAll(PDO::FETCH_ASSOC), 'committee_id')
+        )));
+
+        $old = old_get();
+        $effectiveCommitteeIds = isset($old['committee_ids'])
+            ? array_values(array_unique(array_map('intval', (array) $old['committee_ids'])))
+            : $agendaCommitteeIds;
+
+        // Report type is auto-derived from the effective selected committee count.
+        $reportType = count($effectiveCommitteeIds) > 1
             ? 'JOINT_COMMITTEE_REPORT'
             : 'COMMITTEE_REPORT';
 
+        $reportYear = (int) date('Y');
+        $lastUsedReportSequence = $this->lastUsedCommitteeReportSequence($reportYear);
+        $lastUsedReportNumber = $lastUsedReportSequence !== ''
+            ? $this->buildCommitteeReportNumber($lastUsedReportSequence, $reportYear)
+            : '';
+        $reportReturnParams = $this->hearingReturnParams($_GET);
+        $reportBackUrl = $this->committeeHearingListUrl($reportReturnParams);
+        $reportReturnTab = $reportReturnParams['tab'] ?? 'all';
+        $reportReturnSearch = $reportReturnParams['search'] ?? '';
+        $reportReturnDocumentTypeId = $reportReturnParams['document_type_id'] ?? 0;
+        $reportReturnPage = $reportReturnParams['page'] ?? 1;
         $pageTitle = 'Create Committee Report';
         require __DIR__ . '/../../../resources/views/committee/hearing/report.php';
     }
@@ -682,6 +822,45 @@ class CommitteeHearingController
     // =========================================================================
     // 5. Report Store — save committee report + attachments
     // =========================================================================
+
+    public function validateReportNumber(): void
+    {
+        $userId = auth_id();
+        header('Content-Type: application/json; charset=utf-8');
+
+        if ($userId === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $sequence = trim((string) ($_GET['sequence'] ?? ''));
+        if (!preg_match('/^(?=.*[0-9])[A-Za-z0-9]{1,10}$/', $sequence)
+            || (ctype_digit($sequence) && (int) $sequence < 1)
+        ) {
+            http_response_code(400);
+            echo json_encode([
+                'available' => false,
+                'message' => 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.',
+            ]);
+            return;
+        }
+
+        $reportNumber = $this->buildCommitteeReportNumber($sequence, (int) date('Y'));
+        $duplicateStmt = $this->pdo->prepare(
+            "SELECT id FROM committee_reports WHERE report_number = ? LIMIT 1"
+        );
+        $duplicateStmt->execute([$reportNumber]);
+        $available = !$duplicateStmt->fetch(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            'available' => $available,
+            'report_number' => $reportNumber,
+            'message' => $available
+                ? "Report number {$reportNumber} is available."
+                : "Report number \"{$reportNumber}\" is already in use.",
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
 
     public function reportStore(): void
     {
@@ -694,11 +873,15 @@ class CommitteeHearingController
         $documentId        = (int) ($_POST['document_id']       ?? 0);
         $hearingId         = (int) ($_POST['hearing_id']        ?? 0);
         $agendaId          = (int) ($_POST['agenda_id']         ?? 0);
-        $reportNumber      = trim($_POST['report_number']       ?? '');
+        $reportSequence    = trim((string) ($_POST['report_number'] ?? ''));
+        $reportNumber      = $this->buildCommitteeReportNumber($reportSequence, (int) date('Y'));
         $summaryOfFindings = trim($_POST['summary_of_findings'] ?? '');
-        $committeeIds      = array_filter(array_map('intval', (array) ($_POST['committee_ids'] ?? [])));
+        $committeeIds      = array_values(array_unique(array_filter(
+            array_map('intval', (array) ($_POST['committee_ids'] ?? []))
+        )));
+        $reportFormUrl = $this->committeeReportFormUrl($documentId, $hearingId, $_POST);
 
-        if ($documentId <= 0 || $hearingId <= 0 || $agendaId <= 0) {
+        if ($documentId <= 0 || $hearingId <= 0 || $agendaId < 0) {
             flash_set('error', 'Invalid request.');
             redirect('committee/hearing');
         }
@@ -706,10 +889,12 @@ class CommitteeHearingController
         // ── Validation ────────────────────────────────────────────────────────
         $errors = [];
 
-        if ($reportNumber === '') {
-            $errors[] = 'Committee Report Number is required.';
-        } elseif (mb_strlen($reportNumber) > 50) {
-            $errors[] = 'Committee Report Number must not exceed 50 characters.';
+        if ($reportSequence === '') {
+            $errors[] = 'Committee Report Number sequence is required.';
+        } elseif (!preg_match('/^(?=.*[0-9])[A-Za-z0-9]{1,10}$/', $reportSequence)
+            || (ctype_digit($reportSequence) && (int) $reportSequence < 1)
+        ) {
+            $errors[] = 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.';
         } else {
             $dupNum = $this->pdo->prepare(
                 "SELECT id FROM committee_reports WHERE report_number = ? LIMIT 1"
@@ -717,26 +902,6 @@ class CommitteeHearingController
             $dupNum->execute([$reportNumber]);
             if ($dupNum->fetch()) {
                 $errors[] = "Committee Report Number \"{$reportNumber}\" already exists. Please use a unique number.";
-            }
-        }
-
-        if (!empty($committeeIds) && $mode === 'existing') {
-            $committeePlaceholders = implode(',', array_fill(0, count($committeeIds), '?'));
-            $activeCommitteeStmt = $this->pdo->prepare("
-                SELECT c.id
-                FROM committees c
-                WHERE c.id IN ({$committeePlaceholders})
-                  AND c.is_active = 1
-                  AND c.is_deleted = 0
-            ");
-            $activeCommitteeStmt->execute($committeeIds);
-            $validCommitteeIds = array_map('intval', array_column(
-                $activeCommitteeStmt->fetchAll(PDO::FETCH_ASSOC),
-                'id'
-            ));
-
-            if (count($validCommitteeIds) !== count($committeeIds)) {
-                $errors[] = 'One or more selected committees are no longer active. Refresh the page and try again.';
             }
         }
 
@@ -766,18 +931,20 @@ class CommitteeHearingController
             flash_set('errors', $errors);
             flash_set('error', 'Please correct the errors below.');
             old_set([
-                'report_number'       => $reportNumber,
+                'report_number'       => $reportSequence,
                 'summary_of_findings' => $summaryOfFindings,
                 'committee_ids'       => $_POST['committee_ids'] ?? [],
             ]);
-            redirect('committee/hearing/report?document_id=' . $documentId . '&hearing_id=' . $hearingId);
+            redirect($reportFormUrl);
         }
 
         // ── Guard: verify hearing APPROVED + no existing report ───────────────
         $hearingStmt = $this->pdo->prepare("
-            SELECT ch.*, ag.id AS linked_agenda_id
+            SELECT ch.*, ag.id AS linked_agenda_id, dt.name AS document_type_name
             FROM committee_hearings ch
-            INNER JOIN agendas ag ON ag.id = ch.agenda_id
+            LEFT JOIN agendas ag ON ag.id = ch.agenda_id
+            INNER JOIN documents d ON d.id = ch.document_id
+            INNER JOIN document_types dt ON dt.id = d.document_type_id
             WHERE ch.id = ? AND ch.document_id = ? AND ch.outcome = 'APPROVED'
             LIMIT 1
         ");
@@ -788,6 +955,14 @@ class CommitteeHearingController
             flash_set('error', 'Hearing record not found or outcome is not Approved.');
             redirect('committee/hearing');
         }
+        $linkedAgendaId = (int) ($hearing['linked_agenda_id'] ?? 0);
+        if ($agendaId !== $linkedAgendaId
+            || ($linkedAgendaId === 0 && $hearing['document_type_name'] !== 'Motion for Reconsideration')
+        ) {
+            flash_set('error', 'Invalid request.');
+            redirect('committee/hearing');
+        }
+        $agendaId = $linkedAgendaId;
 
         $dupReport = $this->pdo->prepare(
             "SELECT id FROM committee_reports WHERE hearing_id = ? LIMIT 1"
@@ -810,13 +985,18 @@ class CommitteeHearingController
                         WHERE ac.agenda_id = ?
                           AND ac.committee_id = c.id
                     )
+                    OR EXISTS (
+                        SELECT 1 FROM document_committees dc
+                        WHERE dc.document_id = ?
+                          AND dc.committee_id = c.id
+                    )
                )"
         );
-        $cChk->execute([...$committeeIds, $agendaId]);
+        $cChk->execute([...$committeeIds, $agendaId, $documentId]);
         $validCIds = array_column($cChk->fetchAll(), 'id');
         if (count($validCIds) !== count($committeeIds)) {
             flash_set('error', 'One or more selected committees are invalid.');
-            redirect('committee/hearing/report?document_id=' . $documentId . '&hearing_id=' . $hearingId);
+            redirect($reportFormUrl);
         }
 
         // ── Derive report type ────────────────────────────────────────────────
@@ -830,7 +1010,7 @@ class CommitteeHearingController
                 $stagedFiles = $this->docService->stageFileUploads($uploadedFiles, $documentId);
             } catch (Throwable $e) {
                 flash_set('error', 'File upload failed: ' . $e->getMessage());
-                redirect('committee/hearing/report?document_id=' . $documentId . '&hearing_id=' . $hearingId);
+                redirect($reportFormUrl);
             }
         }
 
@@ -859,7 +1039,7 @@ class CommitteeHearingController
                 $reportType,
                 $reportNumber,
                 $summaryOfFindings,
-                $agendaId,
+                $agendaId ?: null,
                 $hearingId,
                 $userId,
             ]);
@@ -969,7 +1149,7 @@ class CommitteeHearingController
                 'hearing_id'  => $hearingId,
             ]);
             flash_set('error', 'A database error occurred while saving the Committee Report. Please try again.');
-            redirect('committee/hearing/report?document_id=' . $documentId . '&hearing_id=' . $hearingId);
+            redirect($reportFormUrl);
         }
 
         old_clear();
@@ -1530,7 +1710,11 @@ class CommitteeHearingController
                     ch.id, ch.outcome, ch.performed_at, ua_ch.username,
                     cr.id, cr.report_number, cr.report_type
             ) hearing_rows
-            ORDER BY COALESCE(outcome_date, agenda_date) DESC, document_id DESC
+            ORDER BY
+                CASE WHEN report_id IS NULL THEN 0 ELSE 1 END,
+                CASE WHEN hearing_outcome IS NULL THEN 0 ELSE 1 END,
+                COALESCE(outcome_date, agenda_date) DESC,
+                document_id DESC
             LIMIT ? OFFSET ?
         ");
         $listParams = [
@@ -1608,7 +1792,11 @@ class CommitteeHearingController
                 dt.name, dt.badge_color, ds.name, ds.badge_color,
                 ag.id, ag.agenda_date, ag.agenda_time, ag.venue,
                 cr.id, cr.report_number, cr.report_type
-            ORDER BY ag.agenda_date ASC, ag.agenda_time ASC, d.id ASC
+            ORDER BY
+                CASE WHEN cr.id IS NULL THEN 0 ELSE 1 END,
+                ag.agenda_date ASC,
+                ag.agenda_time ASC,
+                d.id ASC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute([$onGoingId, ...$searchParams, $perPage, $offset]);
@@ -1830,7 +2018,7 @@ class CommitteeHearingController
                 cr.id, cr.report_number, cr.report_type
             {$caseOutcomeQuery}
             {$mfrOutcomeQuery}
-            ORDER BY outcome_date DESC, document_id DESC
+            ORDER BY report_id ASC, outcome_date DESC, document_id DESC
             LIMIT ? OFFSET ?
         ");
         $caseOutcomeParams = $requireReadyStatus ? [] : [$outcome, ...$searchParams];
@@ -2162,6 +2350,12 @@ class CommitteeHearingController
             $activeCommitteeIds
         ));
 
+        $reportYear = (int) date('Y');
+        $lastUsedReportSequence = $this->lastUsedCommitteeReportSequence($reportYear);
+        $lastUsedReportNumber = $lastUsedReportSequence !== ''
+            ? $this->buildCommitteeReportNumber($lastUsedReportSequence, $reportYear)
+            : '';
+
         // $oldCommIds: on repopulation use the user's previous selection;
         // on first load fall back to $defaultCommIds (pre-selected from agendas).
         $oldCommIds = isset($old['committee_ids']) && ($old['share_mode'] ?? '') === 'new'
@@ -2204,7 +2398,10 @@ class CommitteeHearingController
         $documentIds       = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['document_ids']      ?? [])))));
         $mode              = trim($_POST['share_mode']           ?? '');   // 'existing' | 'new'
         $existingRptId     = (int) ($_POST['existing_report_id'] ?? 0);
-        $reportNumber      = trim($_POST['report_number']        ?? '');
+        $reportSequence    = trim((string) ($_POST['report_number'] ?? ''));
+        $reportNumber      = $mode === 'new'
+            ? $this->buildCommitteeReportNumber($reportSequence, (int) date('Y'))
+            : '';
         $summaryOfFindings = trim($_POST['summary_of_findings']  ?? '');
         $committeeInputKey = $mode === 'existing' ? 'existing_committee_ids' : 'committee_ids';
         $committeeIds      = array_values(array_unique(array_filter(
@@ -2249,10 +2446,12 @@ class CommitteeHearingController
                 $errors[] = 'Select at least one committee for this report.';
             }
         } else {
-            if ($reportNumber === '') {
+            if ($reportSequence === '') {
                 $errors[] = 'Report Number is required.';
-            } elseif (mb_strlen($reportNumber) > 50) {
-                $errors[] = 'Report Number must not exceed 50 characters.';
+            } elseif (!preg_match('/^(?=.*[0-9])[A-Za-z0-9]{1,10}$/', $reportSequence)
+                || (ctype_digit($reportSequence) && (int) $reportSequence < 1)
+            ) {
+                $errors[] = 'Use 1 to 10 letters and numbers, include at least one number, and enter a positive value if numeric-only.';
             } else {
                 $dupStmt = $this->pdo->prepare(
                     "SELECT id FROM committee_reports WHERE report_number = ? LIMIT 1"
@@ -2919,6 +3118,33 @@ class CommitteeHearingController
     // =========================================================================
     // Private helpers
     // =========================================================================
+
+    private function buildCommitteeReportNumber(string $sequence, int $year): string
+    {
+        return 'CR-' . $sequence . '-' . $year;
+    }
+
+    private function lastUsedCommitteeReportSequence(int $year): string
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT report_number
+            FROM committee_reports
+            WHERE report_number LIKE ?
+        ");
+        $stmt->execute(['CR-%-' . $year]);
+        $lastSequence = '';
+        $pattern = '/^CR-([A-Za-z0-9]{1,10})-' . preg_quote((string) $year, '/') . '$/i';
+
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $reportNumber) {
+            if (preg_match($pattern, (string) $reportNumber, $matches)
+                && ($lastSequence === '' || strnatcasecmp($matches[1], $lastSequence) > 0)
+            ) {
+                $lastSequence = $matches[1];
+            }
+        }
+
+        return $lastSequence;
+    }
 
     /**
      * Resolve a document_status row by name.

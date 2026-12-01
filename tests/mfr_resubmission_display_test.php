@@ -14,6 +14,14 @@ function renderResubmissionPartial(array $variables): string
     return (string) ob_get_clean();
 }
 
+function renderMfrPartial(array $variables): string
+{
+    extract($variables, EXTR_SKIP);
+    ob_start();
+    require __DIR__ . '/../resources/views/partials/mfr-relationship.php';
+    return (string) ob_get_clean();
+}
+
 function verifyResubmissionCheck(bool $condition, string $message): void
 {
     if (!$condition) {
@@ -38,8 +46,8 @@ $referenceHtml = renderResubmissionPartial([
 verifyResubmissionCheck(str_contains($referenceHtml, 'Resubmission'), 'Resubmitted document label is missing.');
 verifyResubmissionCheck(str_contains($referenceHtml, 'TRK-ORIGINAL-101'), 'Linked document tracking number is missing.');
 verifyResubmissionCheck(
-    str_contains($referenceHtml, '/receiving/routed-documents/show?id=101'),
-    'Linked document does not use the current detail route.'
+    str_contains($referenceHtml, '/plenary/resubmissions/show?id=101'),
+    'Linked document does not use the shared read-only history route.'
 );
 verifyResubmissionCheck(str_contains($referenceHtml, 'Original subject'), 'Linked document subject matter is missing.');
 verifyResubmissionCheck(str_contains($referenceHtml, 'Version 2'), 'Current submission version is missing.');
@@ -80,7 +88,33 @@ verifyResubmissionCheck(str_contains($relatedHtml, 'Original · Version 1'), 'Or
 verifyResubmissionCheck(str_contains($relatedHtml, 'Version 2'), 'Intermediate resubmission version is missing.');
 verifyResubmissionCheck(str_contains($relatedHtml, 'Version 3'), 'Current resubmission version is missing.');
 verifyResubmissionCheck(str_contains($relatedHtml, 'Current resubmission'), 'Current version details are missing.');
-verifyResubmissionCheck(str_contains($relatedHtml, '/admin/routed/show?id=202'), 'Related resubmission link is missing.');
+verifyResubmissionCheck(
+    str_contains($relatedHtml, '/plenary/resubmissions/show?id=202'),
+    'Related resubmission does not use the shared read-only history route.'
+);
+
+$mfrHtml = renderMfrPartial([
+    'mfrDetailRoute' => 'committee/inbox',
+    'mfrLink' => [
+        'ref_id' => 404,
+        'ref_tracking_number' => 'TRK-CASE-404',
+        'ref_document_type_name' => 'Administrative Cases',
+        'ref_subject_matter' => 'Case subject',
+    ],
+]);
+verifyResubmissionCheck(
+    str_contains($mfrHtml, '/plenary/resubmissions/show?id=404'),
+    'MFR linked document does not use the shared read-only history route.'
+);
+
+$routes = file_get_contents(__DIR__ . '/../routes/web.php');
+verifyResubmissionCheck(
+    $routes !== false
+        && preg_match("/'plenary\\/resubmissions\\/show'\\s*=>\\s*\\[(.*?)\\],/s", $routes, $routeMatch) === 1
+        && str_contains($routeMatch[1], "'AuthMiddleware'")
+        && str_contains($routeMatch[1], "'RoleMiddleware'"),
+    'Shared document history route must remain authenticated and role-checked.'
+);
 
 $emptyHtml = renderResubmissionPartial([]);
 verifyResubmissionCheck(trim($emptyHtml) === '', 'Partial should not render when there is no resubmission relationship.');
