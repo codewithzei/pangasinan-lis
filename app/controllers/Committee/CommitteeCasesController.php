@@ -1358,9 +1358,9 @@ class CommitteeCasesController
         // Only the case creator may create the report.
         $this->requireCaseOwnership($case, $userId);
 
-        // Case must be APPROVED.
-        if (($case['final_outcome'] ?? '') !== 'APPROVED') {
-            flash_set('error', 'Only Approved cases can have a Committee Report created.');
+        // A report may be created for any finalized case.
+        if (empty($case['final_outcome'])) {
+            flash_set('error', 'The case must be finalized before a Committee Report can be created.');
             redirect('committee/cases/show?id=' . $caseId);
         }
 
@@ -1433,9 +1433,9 @@ class CommitteeCasesController
         // Only the case creator may create the report.
         $this->requireCaseOwnership($case, $userId);
 
-        // Case must be APPROVED.
-        if (($case['final_outcome'] ?? '') !== 'APPROVED') {
-            flash_set('error', 'Only Approved cases can have a Committee Report created.');
+        // A report may be created for any finalized case.
+        if (empty($case['final_outcome'])) {
+            flash_set('error', 'The case must be finalized before a Committee Report can be created.');
             redirect('committee/cases/show?id=' . $caseId);
         }
 
@@ -1540,8 +1540,7 @@ class CommitteeCasesController
 
         // ── Look up required statuses ─────────────────────────────────────────
         try {
-            $reportCreatedStatus  = $this->requireDocumentStatus('Committee Report Created');
-            $hearingCompletedStatus = $this->requireDocumentStatus('Hearing Completed');
+            $reportCreatedStatus = $this->requireDocumentStatus('Committee Report Created');
         } catch (RuntimeException $e) {
             flash_set('error', $e->getMessage());
             redirect('committee/cases/report?case_id=' . $caseId);
@@ -1606,7 +1605,7 @@ class CommitteeCasesController
             ")->execute([
                 $documentId,
                 $userId,
-                $hearingCompletedStatus['id'],
+                $case['current_status_id'],
                 $reportCreatedStatus['id'],
                 "Committee Report #{$reportNumber} created (from case {$case['docket_number']}).",
                 json_encode([

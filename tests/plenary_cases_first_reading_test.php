@@ -690,6 +690,15 @@ if (!file_exists($referredViewPath)) {
     check('9.6 is_plenary_cases_referred condition checked', strpos($refHtml, 'is_plenary_cases_referred') !== false);
     check('9.7 adopt-cases button triggers openAdoptCasesModal', strpos($refHtml, "onclick=\"openAdoptCasesModal") !== false);
     check('9.8 Adopt-comm modal still present (not broken)', strpos($refHtml, 'adopt-comm-modal') !== false);
+    check('9.9 Cases adoption modal has live number validation',
+        strpos($refHtml, 'data-adoption-type="cases"') !== false
+            && strpos($refHtml, 'adopt-cases-resolution-number-status') !== false
+            && strpos($refHtml, 'adopt-cases-proposed-number-status') !== false
+            && strpos($refHtml, 'referred-to-committee/validate-number') !== false);
+    check('9.10 Cases Proposed Number uses sequence-only PPR/PPO formatting',
+        strpos($refHtml, 'adopt-cases-proposed-prefix') !== false
+            && strpos($refHtml, 'name="proposed_number_sequence"') !== false
+            && strpos($refHtml, 'placeholder="001"') !== false);
 }
 
 section('Group 10 — View: first-reading/index.php has Petitions tab');

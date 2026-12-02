@@ -707,19 +707,20 @@ class CommitteeHearingController
             redirect('committee/hearing');
         }
 
-        // Load hearing record (must be APPROVED)
+        // A report may be created for any recorded outcome except a reset hearing.
         $hearingStmt = $this->pdo->prepare("
             SELECT ch.*, ag.id AS agenda_id, ag.agenda_date, ag.agenda_time, ag.venue
             FROM committee_hearings ch
             LEFT JOIN agendas ag ON ag.id = ch.agenda_id
-            WHERE ch.id = ? AND ch.document_id = ? AND ch.outcome = 'APPROVED'
+            WHERE ch.id = ? AND ch.document_id = ?
+              AND ch.outcome IS NOT NULL AND ch.outcome <> 'RESET'
             LIMIT 1
         ");
         $hearingStmt->execute([$hearingId, $documentId]);
         $hearing = $hearingStmt->fetch();
 
         if (!$hearing) {
-            flash_set('error', 'Hearing record not found or outcome is not Approved.');
+            flash_set('error', 'Hearing record not found or is not eligible for a Committee Report.');
             redirect('committee/hearing');
         }
 
@@ -753,13 +754,6 @@ class CommitteeHearingController
             flash_set('error', 'Document not found.');
             redirect('committee/hearing');
         }
-        if (empty($hearing['agenda_id'])
-            && ($document['document_type_name'] ?? '') !== 'Motion for Reconsideration'
-        ) {
-            flash_set('error', 'Hearing record not found or outcome is not Approved.');
-            redirect('committee/hearing');
-        }
-
         // Show every active committee, plus any existing assignment that is now inactive.
         $commStmt = $this->pdo->prepare("
             SELECT c.id, c.name
@@ -938,27 +932,25 @@ class CommitteeHearingController
             redirect($reportFormUrl);
         }
 
-        // ── Guard: verify hearing APPROVED + no existing report ───────────────
+        // ── Guard: verify eligible hearing + no existing report ───────────────
         $hearingStmt = $this->pdo->prepare("
-            SELECT ch.*, ag.id AS linked_agenda_id, dt.name AS document_type_name
+            SELECT ch.*, ag.id AS linked_agenda_id, d.current_status_id
             FROM committee_hearings ch
             LEFT JOIN agendas ag ON ag.id = ch.agenda_id
             INNER JOIN documents d ON d.id = ch.document_id
-            INNER JOIN document_types dt ON dt.id = d.document_type_id
-            WHERE ch.id = ? AND ch.document_id = ? AND ch.outcome = 'APPROVED'
+            WHERE ch.id = ? AND ch.document_id = ?
+              AND ch.outcome IS NOT NULL AND ch.outcome <> 'RESET'
             LIMIT 1
         ");
         $hearingStmt->execute([$hearingId, $documentId]);
         $hearing = $hearingStmt->fetch();
 
         if (!$hearing) {
-            flash_set('error', 'Hearing record not found or outcome is not Approved.');
+            flash_set('error', 'Hearing record not found or is not eligible for a Committee Report.');
             redirect('committee/hearing');
         }
         $linkedAgendaId = (int) ($hearing['linked_agenda_id'] ?? 0);
-        if ($agendaId !== $linkedAgendaId
-            || ($linkedAgendaId === 0 && $hearing['document_type_name'] !== 'Motion for Reconsideration')
-        ) {
+        if ($agendaId !== $linkedAgendaId) {
             flash_set('error', 'Invalid request.');
             redirect('committee/hearing');
         }
@@ -1076,8 +1068,7 @@ class CommitteeHearingController
                 "UPDATE documents SET current_status_id = ?, updated_by = ? WHERE id = ?"
             )->execute([$reportStatus['id'], $userId, $documentId]);
 
-            // 7. Workflow event (from Hearing Completed → Committee Report Created)
-            $hearingCompletedStatus = $this->requireDocumentStatus('Hearing Completed');
+            // 7. Workflow event records the document's actual prior status.
             $this->pdo->prepare("
                 INSERT INTO document_events
                     (document_id, event_type, phase, performed_by,
@@ -1086,7 +1077,7 @@ class CommitteeHearingController
             ")->execute([
                 $documentId,
                 $userId,
-                $hearingCompletedStatus['id'],
+                $hearing['current_status_id'],
                 $reportStatus['id'],
                 "Committee Report #{$reportNumber} created.",
                 json_encode([
@@ -1339,7 +1330,6 @@ class CommitteeHearingController
 
                 SELECT d.id
                 FROM documents d
-                INNER JOIN document_types dt ON dt.id = d.document_type_id
                 INNER JOIN committee_hearings ch
                     ON ch.document_id = d.id
                    AND ch.id = (
@@ -1349,8 +1339,7 @@ class CommitteeHearingController
                    )
                    AND ch.agenda_id IS NULL
                    AND ch.outcome = 'APPROVED'
-                WHERE dt.name = 'Motion for Reconsideration'
-                  AND NOT EXISTS (
+                WHERE NOT EXISTS (
                       SELECT 1 FROM committee_cases cc
                       WHERE cc.document_id = d.id AND cc.final_outcome IS NOT NULL
                   )
@@ -1373,7 +1362,7 @@ class CommitteeHearingController
         $appStmt = $this->countLatestAgendaOutcome('APPROVED');
         $approved = (int) $appStmt->fetchColumn()
             + $this->countFinalCaseDocuments('APPROVED')
-            + $this->countAutoApprovedMfrDocuments();
+            + $this->countNoAgendaApprovedHearings();
 
         // "deferred" = outcome DEFERRED
         $defStmt = $this->countLatestAgendaOutcome('DEFERRED');
@@ -1408,19 +1397,17 @@ class CommitteeHearingController
         return (int) $stmt->fetchColumn();
     }
 
-    private function countAutoApprovedMfrDocuments(): int
+    private function countNoAgendaApprovedHearings(): int
     {
         $stmt = $this->pdo->query("
             SELECT COUNT(DISTINCT d.id)
             FROM documents d
-            INNER JOIN document_types dt ON dt.id = d.document_type_id
             INNER JOIN committee_hearings ch
                 ON ch.document_id = d.id
                AND ch.id = (SELECT MAX(ch2.id) FROM committee_hearings ch2 WHERE ch2.document_id = d.id)
                AND ch.agenda_id IS NULL
                AND ch.outcome = 'APPROVED'
-            WHERE dt.name = 'Motion for Reconsideration'
-              AND NOT EXISTS (
+            WHERE NOT EXISTS (
                   SELECT 1 FROM committee_cases cc
                   WHERE cc.document_id = d.id AND cc.final_outcome IS NOT NULL
               )
@@ -1433,6 +1420,20 @@ class CommitteeHearingController
         $readyStatusFilter = $requireReadyStatus
             ? "AND ds.name = 'Ready for Agenda'"
             : '';
+        $noAgendaExclusion = $outcome === 'APPROVED' ? "
+            AND NOT EXISTS (
+                SELECT 1
+                FROM committee_hearings approved_without_agenda
+                WHERE approved_without_agenda.document_id = d.id
+                  AND approved_without_agenda.id = (
+                      SELECT MAX(ch2.id)
+                      FROM committee_hearings ch2
+                      WHERE ch2.document_id = d.id
+                  )
+                  AND approved_without_agenda.agenda_id IS NULL
+                  AND approved_without_agenda.outcome = 'APPROVED'
+            )
+        " : '';
         $stmt = $this->pdo->prepare("
             SELECT COUNT(DISTINCT d.id)
             FROM documents d
@@ -1445,7 +1446,7 @@ class CommitteeHearingController
                 AND ch.id = (SELECT MAX(ch2.id) FROM committee_hearings ch2 WHERE ch2.agenda_id = ag.id)
                 AND ch.outcome = ?
             LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
-            WHERE 1=1 {$readyStatusFilter}
+            WHERE 1=1 {$readyStatusFilter} {$noAgendaExclusion}
               AND NOT EXISTS (
                   SELECT 1 FROM committee_cases cc
                   WHERE cc.document_id = d.id AND cc.final_outcome IS NOT NULL
@@ -1502,7 +1503,7 @@ class CommitteeHearingController
     }
 
     /**
-     * "All" tab: agenda hearings, auto-approved MFRs, and finalized case outcomes.
+     * "All" tab: agenda hearings, agenda-free approved hearings, and finalized case outcomes.
      * A finalized Cases record takes precedence when a document also has an agenda.
      */
     private function queryAllTab(
@@ -1534,7 +1535,6 @@ class CommitteeHearingController
 
                 SELECT d.id
                 FROM documents d
-                INNER JOIN document_types dt ON dt.id = d.document_type_id
                 INNER JOIN committee_hearings ch
                     ON ch.document_id = d.id
                    AND ch.id = (
@@ -1544,7 +1544,7 @@ class CommitteeHearingController
                    )
                    AND ch.agenda_id IS NULL
                    AND ch.outcome = 'APPROVED'
-                WHERE dt.name = 'Motion for Reconsideration'
+                WHERE 1=1
                   {$searchWhere}
                   AND NOT EXISTS (
                       SELECT 1 FROM committee_cases cc
@@ -1600,15 +1600,17 @@ class CommitteeHearingController
                       SELECT 1 FROM committee_cases cc
                       WHERE cc.document_id = d.id AND cc.final_outcome IS NOT NULL
                   )
-                  AND NOT (
-                      dt.name = 'Motion for Reconsideration'
-                      AND EXISTS (
-                          SELECT 1
-                          FROM committee_hearings auto_approved
-                          WHERE auto_approved.document_id = d.id
-                            AND auto_approved.agenda_id IS NULL
-                            AND auto_approved.outcome = 'APPROVED'
-                      )
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM committee_hearings auto_approved
+                      WHERE auto_approved.document_id = d.id
+                        AND auto_approved.id = (
+                            SELECT MAX(ch2.id)
+                            FROM committee_hearings ch2
+                            WHERE ch2.document_id = d.id
+                        )
+                        AND auto_approved.agenda_id IS NULL
+                        AND auto_approved.outcome = 'APPROVED'
                   )
                   {$searchWhere}
                 GROUP BY
@@ -1698,7 +1700,7 @@ class CommitteeHearingController
                 LEFT JOIN user_accounts ua_ch ON ua_ch.id = ch.performed_by
                 LEFT JOIN committee_report_documents crd ON crd.document_id = d.id
                 LEFT JOIN committee_reports cr ON cr.id = crd.committee_report_id
-                WHERE dt.name = 'Motion for Reconsideration'
+                WHERE 1=1
                   {$searchWhere}
                   AND NOT EXISTS (
                       SELECT 1 FROM committee_cases cc
@@ -1818,6 +1820,20 @@ class CommitteeHearingController
         $readyStatusFilter = $requireReadyStatus
             ? "AND ds.name = 'Ready for Agenda'"
             : '';
+        $noAgendaExclusion = $outcome === 'APPROVED' ? "
+            AND NOT EXISTS (
+                SELECT 1
+                FROM committee_hearings approved_without_agenda
+                WHERE approved_without_agenda.document_id = d.id
+                  AND approved_without_agenda.id = (
+                      SELECT MAX(ch2.id)
+                      FROM committee_hearings ch2
+                      WHERE ch2.document_id = d.id
+                  )
+                  AND approved_without_agenda.agenda_id IS NULL
+                  AND approved_without_agenda.outcome = 'APPROVED'
+            )
+        " : '';
         $countStmt = $this->pdo->prepare("
             SELECT COUNT(DISTINCT d.id)
             FROM documents d
@@ -1830,7 +1846,7 @@ class CommitteeHearingController
                 AND ch.outcome    = ?
                 AND ch.id = (SELECT MAX(ch2.id) FROM committee_hearings ch2 WHERE ch2.agenda_id = ag.id)
             LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
-            WHERE 1=1 {$readyStatusFilter} {$searchWhere}
+            WHERE 1=1 {$readyStatusFilter} {$searchWhere} {$noAgendaExclusion}
               AND NOT EXISTS (
                   SELECT 1 FROM committee_cases cc
                   WHERE cc.document_id = d.id AND cc.final_outcome IS NOT NULL
@@ -1840,24 +1856,23 @@ class CommitteeHearingController
         $total = (int) $countStmt->fetchColumn();
 
         if ($outcome === 'APPROVED') {
-            $mfrCountStmt = $this->pdo->prepare("
+            $noAgendaCountStmt = $this->pdo->prepare("
                 SELECT COUNT(DISTINCT d.id)
                 FROM documents d
-                INNER JOIN document_types dt ON dt.id = d.document_type_id
                 INNER JOIN committee_hearings ch
                     ON ch.document_id = d.id
                    AND ch.id = (SELECT MAX(ch2.id) FROM committee_hearings ch2 WHERE ch2.document_id = d.id)
                    AND ch.agenda_id IS NULL
                    AND ch.outcome = 'APPROVED'
-                WHERE dt.name = 'Motion for Reconsideration'
+                WHERE 1=1
                   {$searchWhere}
                   AND NOT EXISTS (
                       SELECT 1 FROM committee_cases cc
                       WHERE cc.document_id = d.id AND cc.final_outcome IS NOT NULL
                   )
             ");
-            $mfrCountStmt->execute($searchParams);
-            $total += (int) $mfrCountStmt->fetchColumn();
+            $noAgendaCountStmt->execute($searchParams);
+            $total += (int) $noAgendaCountStmt->fetchColumn();
         }
 
         if (!$requireReadyStatus) {
@@ -1911,7 +1926,7 @@ class CommitteeHearingController
               {$searchWhere}
         ";
 
-        $mfrOutcomeQuery = $outcome === 'APPROVED' ? "
+        $noAgendaApprovedOutcomeQuery = $outcome === 'APPROVED' ? "
             UNION ALL
 
             SELECT
@@ -1951,7 +1966,7 @@ class CommitteeHearingController
             LEFT JOIN user_accounts ua_ch ON ua_ch.id = ch.performed_by
             LEFT JOIN committee_report_documents crd ON crd.document_id = d.id
             LEFT JOIN committee_reports cr ON cr.id = crd.committee_report_id
-            WHERE dt.name = 'Motion for Reconsideration'
+            WHERE 1=1
               {$searchWhere}
               AND NOT EXISTS (
                   SELECT 1 FROM committee_cases cc
@@ -2005,7 +2020,7 @@ class CommitteeHearingController
             LEFT  JOIN user_accounts ua_ch    ON ua_ch.id      = ch.performed_by
             LEFT  JOIN committee_report_documents crd ON crd.document_id = d.id
             LEFT  JOIN committee_reports cr ON cr.id = crd.committee_report_id
-            WHERE 1=1 {$readyStatusFilter} {$searchWhere}
+            WHERE 1=1 {$readyStatusFilter} {$searchWhere} {$noAgendaExclusion}
               AND NOT EXISTS (
                   SELECT 1 FROM committee_cases cc
                   WHERE cc.document_id = d.id AND cc.final_outcome IS NOT NULL
@@ -2017,16 +2032,16 @@ class CommitteeHearingController
                 ch.id, ch.outcome, ch.performed_at, ua_ch.username,
                 cr.id, cr.report_number, cr.report_type
             {$caseOutcomeQuery}
-            {$mfrOutcomeQuery}
+            {$noAgendaApprovedOutcomeQuery}
             ORDER BY report_id ASC, outcome_date DESC, document_id DESC
             LIMIT ? OFFSET ?
         ");
         $caseOutcomeParams = $requireReadyStatus ? [] : [$outcome, ...$searchParams];
-        $mfrOutcomeParams = $outcome === 'APPROVED' ? $searchParams : [];
+        $noAgendaOutcomeParams = $outcome === 'APPROVED' ? $searchParams : [];
         $listParams = [
             $outcome, ...$searchParams,
             ...$caseOutcomeParams,
-            ...$mfrOutcomeParams,
+            ...$noAgendaOutcomeParams,
             $perPage, $offset,
         ];
         foreach ($listParams as $index => $param) {
@@ -2164,7 +2179,7 @@ class CommitteeHearingController
             LEFT JOIN committee_cases cc
                 ON cc.document_id = d.id
                AND cc.id = (SELECT MAX(cc2.id) FROM committee_cases cc2 WHERE cc2.document_id = d.id)
-            LEFT JOIN document_types    dt ON dt.id = d.document_type_id
+            LEFT JOIN document_types dt ON dt.id = d.document_type_id
             LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
             WHERE d.id IN ({$ph})
               AND (
@@ -2178,8 +2193,7 @@ class CommitteeHearingController
                                 AND ch.outcome <> 'RESET'
                             )
                             OR (
-                                dt.name = 'Motion for Reconsideration'
-                                AND ch.agenda_id IS NULL
+                                ch.agenda_id IS NULL
                                 AND ch.outcome = 'APPROVED'
                             )
                         )
@@ -2201,8 +2215,8 @@ class CommitteeHearingController
         $validatedIds = array_column($selectedDocuments, 'document_id');
 
         // ── Build per-document committee mapping ──────────────────────────────
-        // Hearing documents use agenda_committees; cases and agenda-free MFR
-        // auto-approvals use document_committees.
+        // Hearing documents use agenda_committees; cases and agenda-free
+        // hearings use document_committees.
         //
         // We do a single query for all validated document IDs to avoid N+1 queries.
         // The result is keyed by document_id so the view can warn when a document
@@ -2239,7 +2253,7 @@ class CommitteeHearingController
                     ON dc.document_id = d.id
                    AND (
                        cc.final_outcome IS NOT NULL
-                       OR (dt.name = 'Motion for Reconsideration' AND ch.agenda_id IS NULL)
+                       OR ch.agenda_id IS NULL
                    )
                 INNER JOIN committees c
                     ON c.id = COALESCE(ac.committee_id, dc.committee_id)
@@ -2513,7 +2527,6 @@ class CommitteeHearingController
             LEFT JOIN committee_cases cc
                 ON cc.document_id = d.id
                AND cc.id = (SELECT MAX(cc2.id) FROM committee_cases cc2 WHERE cc2.document_id = d.id)
-            LEFT JOIN document_types dt ON dt.id = d.document_type_id
             WHERE d.id IN ({$ph})
               AND (
                     (cc.final_outcome IS NOT NULL AND cc.assigned_by = ?)
@@ -2526,8 +2539,7 @@ class CommitteeHearingController
                                 AND ch.outcome <> 'RESET'
                             )
                             OR (
-                                dt.name = 'Motion for Reconsideration'
-                                AND ch.agenda_id IS NULL
+                                ch.agenda_id IS NULL
                                 AND ch.outcome = 'APPROVED'
                             )
                         )

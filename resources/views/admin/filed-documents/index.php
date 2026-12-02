@@ -79,7 +79,7 @@ $prevIsPublic    = !empty($_POST['is_public']);
                         <p class="text-sm text-gray-500">To Be Filed</p>
                         <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($toBeFiledCount) ?></p>
                     </div>
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-primary">
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
@@ -128,7 +128,7 @@ $prevIsPublic    = !empty($_POST['is_public']);
     <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 md:px-6">
             <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-primary">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -352,21 +352,20 @@ $prevIsPublic    = !empty($_POST['is_public']);
 
         <!-- Table -->
         <div class="hidden overflow-x-auto xl:block">
-            <table class="w-full min-w-[1200px] text-left text-sm">
+            <table class="w-full min-w-[1200px] table-fixed text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-5 py-3 font-bold">Approved No.</th>
-                        <th class="px-5 py-3 font-bold">Subject &amp; Type</th>
-                        <th class="px-5 py-3 font-bold">Authors / Sponsors</th>
-                        <th class="px-5 py-3 font-bold">Tags</th>
-                        <th class="whitespace-nowrap px-5 py-3 font-bold">Date Approved</th>
-                        <th class="px-5 py-3 text-right font-bold">Actions</th>
+                        <th class="w-[16%] px-5 py-3 font-bold">Approved No.</th>
+                        <th class="w-[30%] px-5 py-3 font-bold">Subject &amp; Type</th>
+                        <th class="w-[16%] px-5 py-3 font-bold">Tags</th>
+                        <th class="w-[14%] whitespace-nowrap px-5 py-3 font-bold">Date Approved</th>
+                        <th class="w-[24%] px-5 py-3 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($filedDocuments)): ?>
                         <tr>
-                            <td colspan="6" class="px-5 py-16 text-center">
+                            <td colspan="5" class="px-5 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -388,7 +387,7 @@ $prevIsPublic    = !empty($_POST['is_public']);
 
                                 <!-- Approved No. -->
                                 <td class="px-5 py-4">
-                                    <div class="font-semibold text-gray-900 text-sm">
+                                    <div class="break-words font-semibold text-gray-900 text-sm">
                                         <?= htmlspecialchars($fd['approved_number'] ?? $fd['tracking_number']) ?>
                                     </div>
                                     <?php if (!empty($fd['approved_number'])): ?>
@@ -424,56 +423,12 @@ $prevIsPublic    = !empty($_POST['is_public']);
                                     </span>
                                 </td>
 
-                                <!-- Authors/Sponsors -->
-                                <td class="max-w-[220px] px-5 py-4">
-                                    <?php if (!empty($fd['authors']) || !empty($fd['authors_all']) || !empty($fd['co_authors_all'])): ?>
-                                        <div class="space-y-2">
-                                            <?php foreach (['AUTHOR', 'CO_AUTHOR'] as $role): ?>
-                                                <?php
-                                                $roleAuthors = array_values(array_filter(
-                                                    $fd['authors'],
-                                                    static fn(array $author): bool => $author['author_role'] === $role
-                                                ));
-                                                $allSelected = !empty($fd[$role === 'AUTHOR' ? 'authors_all' : 'co_authors_all'])
-                                                    || (!empty($roleAuthors) && !empty($roleAuthors[0]['is_all_selected']));
-                                                ?>
-                                                <?php if ($allSelected || !empty($roleAuthors)): ?>
-                                                    <?php if ($allSelected): ?>
-                                                        <div class="flex flex-wrap items-center gap-1.5">
-                                                            <span class="text-[10px] font-medium uppercase tracking-wide text-gray-400">
-                                                                <?= $role === 'CO_AUTHOR' ? 'Co-author' : 'Author' ?>
-                                                            </span>
-                                                            <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-blue-700">
-                                                                All
-                                                            </span>
-                                                        </div>
-                                                    <?php else: ?>
-                                                        <div>
-                                                            <p class="text-[10px] font-medium uppercase tracking-wide text-gray-400">
-                                                                <?= $role === 'CO_AUTHOR' ? 'Co-author' : 'Author' ?>
-                                                            </p>
-                                                            <p class="mt-0.5 break-words text-xs leading-5 text-gray-700">
-                                                                <?= implode(', ', array_map(
-                                                                    static fn(array $author): string => htmlspecialchars($author['full_name']),
-                                                                    $roleAuthors
-                                                                )) ?>
-                                                            </p>
-                                                        </div>
-                                                    <?php endif; ?>
-                                                <?php endif; ?>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400">—</span>
-                                    <?php endif; ?>
-                                </td>
-
                                 <!-- Tags -->
                                 <td class="px-5 py-4 max-w-[160px]">
                                     <?php if (!empty($fd['tags'])): ?>
                                         <div class="flex flex-wrap gap-1">
                                             <?php foreach (array_slice($fd['tags'], 0, 3) as $tag): ?>
-                                                <span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
+                                                <span class="inline-flex break-words rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
                                                     <?= htmlspecialchars($tag) ?>
                                                 </span>
                                             <?php endforeach; ?>
@@ -484,7 +439,7 @@ $prevIsPublic    = !empty($_POST['is_public']);
                                             <?php endif; ?>
                                         </div>
                                     <?php else: ?>
-                                        <span class="text-xs text-gray-400">—</span>
+                                        <span class="text-xs text-gray-500">Not set</span>
                                     <?php endif; ?>
                                 </td>
 
@@ -589,41 +544,6 @@ $prevIsPublic    = !empty($_POST['is_public']);
 
                         <div class="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
                             <div class="min-w-0">
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Authors / Sponsors</p>
-                                <?php if (!empty($fd['authors']) || !empty($fd['authors_all']) || !empty($fd['co_authors_all'])): ?>
-                                    <div class="mt-1 space-y-1">
-                                        <?php foreach (['AUTHOR', 'CO_AUTHOR'] as $role): ?>
-                                            <?php
-                                            $roleAuthors = array_values(array_filter(
-                                                $fd['authors'],
-                                                static fn(array $author): bool => $author['author_role'] === $role
-                                            ));
-                                            $allSelected = !empty($fd[$role === 'AUTHOR' ? 'authors_all' : 'co_authors_all'])
-                                                || (!empty($roleAuthors) && !empty($roleAuthors[0]['is_all_selected']));
-                                            ?>
-                                            <?php if ($allSelected || !empty($roleAuthors)): ?>
-                                                <?php if ($allSelected): ?>
-                                                    <p class="flex flex-wrap items-center gap-2 text-sm text-gray-600">
-                                                        <span class="text-xs font-medium text-gray-500"><?= $role === 'CO_AUTHOR' ? 'Co-author' : 'Author' ?></span>
-                                                        <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-blue-700">All</span>
-                                                    </p>
-                                                <?php else: ?>
-                                                    <p class="break-words text-sm leading-5 text-gray-600">
-                                                        <span class="text-xs font-medium text-gray-500"><?= $role === 'CO_AUTHOR' ? 'Co-author' : 'Author' ?>:</span>
-                                                        <?= implode(', ', array_map(
-                                                            static fn(array $author): string => htmlspecialchars($author['full_name']),
-                                                            $roleAuthors
-                                                        )) ?>
-                                                    </p>
-                                                <?php endif; ?>
-                                            <?php endif; ?>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php else: ?>
-                                    <p class="mt-1 text-sm text-gray-400">—</p>
-                                <?php endif; ?>
-                            </div>
-                            <div class="min-w-0">
                                 <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Tags</p>
                                 <?php if (!empty($fd['tags'])): ?>
                                     <div class="mt-1 flex flex-wrap gap-1">
@@ -639,7 +559,7 @@ $prevIsPublic    = !empty($_POST['is_public']);
                                         <?php endif; ?>
                                     </div>
                                 <?php else: ?>
-                                    <p class="mt-1 text-sm text-gray-400">—</p>
+                                    <p class="mt-1 text-sm text-gray-500">Not set</p>
                                 <?php endif; ?>
                             </div>
                             <div>

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../app/config/database.php';
+require_once __DIR__ . '/../app/controllers/Committee/CommitteeCommunicationsController.php';
 
 $pdo = (new Database())->connect();
 $communicationStmt = $pdo->query("
@@ -44,6 +45,21 @@ if ($userId <= 0) {
 
 $pdo->beginTransaction();
 try {
+    $controllerReflection = new ReflectionClass(CommitteeCommunicationsController::class);
+    $controller = $controllerReflection->newInstanceWithoutConstructor();
+    $pdoProperty = $controllerReflection->getProperty('pdo');
+    $pdoProperty->setValue($controller, $pdo);
+    $formatAgendaNumber = $controllerReflection->getMethod('formatAgendaNumber');
+    $isAgendaNumberTaken = $controllerReflection->getMethod('isAgendaNumberTaken');
+
+    $expectedAgendaNumber = 'AG-001-' . date('Y');
+    if ($formatAgendaNumber->invoke($controller, '1') !== $expectedAgendaNumber) {
+        throw new RuntimeException('Agenda sequence formatting did not produce AG-001-YYYY.');
+    }
+    if ($formatAgendaNumber->invoke($controller, '12a') !== 'AG-12a-' . date('Y')) {
+        throw new RuntimeException('Alphanumeric agenda sequences were not preserved.');
+    }
+
     $cycleNumberStmt = $pdo->prepare("
         SELECT COALESCE(MAX(cycle_number), 0) + 1
         FROM committee_cycles
@@ -79,7 +95,7 @@ try {
     ")->execute([
         (int) $communication['document_id'],
         $cycleId,
-        'AGENDA-CYCLE-TEST',
+        $formatAgendaNumber->invoke($controller, '9100000000'),
         'Regression Test',
         date('Y-m-d'),
         '10:00:00',
@@ -87,6 +103,12 @@ try {
         $userId ?: null,
     ]);
     $agendaId = (int) $pdo->lastInsertId();
+    $storedAgendaNumber = (string) $pdo->query(
+        'SELECT agenda_number FROM agendas WHERE id = ' . $agendaId . ' LIMIT 1'
+    )->fetchColumn();
+    if (!$isAgendaNumberTaken->invoke($controller, $storedAgendaNumber)) {
+        throw new RuntimeException('The saved agenda number was not detected as a duplicate.');
+    }
 
     $verifyStmt = $pdo->prepare("
         SELECT a.cycle_id, c.document_id
@@ -105,6 +127,9 @@ try {
     }
 
     $pdo->rollBack();
+    echo 'PASS: agenda numbers use the AG-001-YYYY sequence format.' . PHP_EOL;
+    echo 'PASS: alphanumeric agenda sequences are preserved.' . PHP_EOL;
+    echo 'PASS: an existing agenda number is detected as already in use.' . PHP_EOL;
     echo 'PASS: agenda insert references the Communication committee cycle.' . PHP_EOL;
     echo 'PASS: regression transaction rolled back without changing the Communication.' . PHP_EOL;
 } catch (Throwable $e) {

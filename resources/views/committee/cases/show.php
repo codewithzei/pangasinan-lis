@@ -392,7 +392,7 @@ ob_start();
                             <label for="docket_sequence" class="block text-sm font-medium text-gray-700">
                                 Docket Number <span class="text-red-500">*</span>
                             </label>
-                            <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                            <div class="mt-1 flex items-center gap-2 font-sans text-sm">
                                 <span class="shrink-0 text-gray-600">DKT -</span>
                                 <input type="text" id="docket_sequence" name="docket_sequence" required maxlength="10"
                                        inputmode="text" pattern="[A-Za-z0-9]{1,10}"

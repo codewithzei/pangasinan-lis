@@ -1,5 +1,5 @@
 <div id="documentAttachmentPreview"
-     class="fixed inset-0 z-[120] hidden items-center justify-center bg-white p-0"
+     class="fixed inset-0 z-[30] hidden items-center justify-center bg-white p-0"
      role="dialog"
      aria-modal="true"
      aria-labelledby="attachmentPreviewTitle">
@@ -33,12 +33,9 @@
                             </div>
                         </div>
                         <div class="hidden shrink-0 items-center gap-3 pr-2 sm:flex">
-                            <img src="<?= BASE_URL ?>/public/assets/images/branding/logo.png"
-                                 alt=""
-                                 class="h-12 w-12 object-contain">
-                            <div class="hidden text-right text-white/90 lg:block">
-                                <p class="text-xs font-semibold">Pangasinan Legis+</p>
-                                <p class="mt-0.5 text-[10px] text-blue-100">Legislative Information System</p>
+                            <div class="text-right text-white/90">
+                                <p class="text-xs font-semibold">Document viewer</p>
+                                <p class="mt-0.5 text-[10px] text-blue-100">Navigate, zoom, or download this file</p>
                             </div>
                         </div>
                     </div>

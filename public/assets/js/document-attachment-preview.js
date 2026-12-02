@@ -47,6 +47,9 @@
     var pdfFitScale = 1;
     var pdfZoom = 1;
     var previewToken = 0;
+    var previewHistoryEntry = false;
+    var previewHistoryKey = '__plisAttachmentPreview';
+    var legacyPreviewQueryKeys = ['_attachmentPreview', '_attachmentPreviewUrl', '_attachmentPreviewName', '_attachmentPreviewDownload'];
 
     function getExtension(url) {
         var path = url.split('?')[0].split('#')[0];
@@ -81,7 +84,9 @@
         recordDetailsContainer = modal.querySelector('[data-preview-record-details]');
 
         modal.querySelectorAll('[data-preview-close]').forEach(function (element) {
-            element.addEventListener('click', closeModal);
+            element.addEventListener('click', function () {
+                closeModal(false);
+            });
         });
         modal.querySelector('[data-pdf-previous]').addEventListener('click', function () {
             if (pdfDocument && pdfPageNumber > 1) {
@@ -232,8 +237,51 @@
         return titleDetail ? titleDetail.value : '';
     }
 
-    function closeModal() {
+    function getPreviewFromHistory() {
+        var state = window.history.state;
+        var preview = state && typeof state === 'object' ? state[previewHistoryKey] : null;
+        if (!preview || !preview.url) return null;
+        return preview;
+    }
+
+    function pushPreviewHistory(previewUrl, filename, downloadUrl) {
+        var state = window.history.state;
+        var nextState = state && typeof state === 'object' ? Object.assign({}, state) : {};
+        nextState[previewHistoryKey] = {
+            url: previewUrl,
+            name: filename || 'Attachment',
+            downloadUrl: downloadUrl || previewUrl
+        };
+        if (previewHistoryEntry) {
+            window.history.replaceState(nextState, '', window.location.href);
+        } else {
+            window.history.pushState(nextState, '', window.location.href);
+        }
+        previewHistoryEntry = true;
+    }
+
+    function clearLegacyPreviewQuery() {
+        var url = new URL(window.location.href);
+        var changed = false;
+        legacyPreviewQueryKeys.forEach(function (key) {
+            if (url.searchParams.has(key)) {
+                url.searchParams.delete(key);
+                changed = true;
+            }
+        });
+        if (changed) {
+            window.history.replaceState(window.history.state, '', url.toString());
+        }
+    }
+
+    function closeModal(fromHistory) {
         if (!modal) return;
+        if (!fromHistory && previewHistoryEntry) {
+            previewHistoryEntry = false;
+            window.history.back();
+            return;
+        }
+        previewHistoryEntry = false;
         previewToken += 1;
         destroyPdfPreview();
         destroyDocxPageViewer();
@@ -242,6 +290,20 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
         content.replaceChildren();
+    }
+
+    function openPreview(previewUrl, filename, downloadUrl, addHistory) {
+        createModal();
+        if (!modal) return;
+        if (addHistory) pushPreviewHistory(previewUrl, filename, downloadUrl);
+
+        var recordTitle = renderRecordDetails();
+        title.textContent = recordTitle || filename || 'Attachment Preview';
+        downloadLink.href = downloadUrl || previewUrl;
+        downloadLink.setAttribute('download', '');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        renderPreview(previewUrl, filename);
     }
 
     function destroyPdfPreview() {
@@ -1262,22 +1324,30 @@
         if (!link || !isAttachmentLink(link)) return;
 
         event.preventDefault();
-        createModal();
-        if (!modal) return;
-
         var previewUrl = link.getAttribute('data-preview-url') || link.href;
         var filename = link.getAttribute('data-preview-name')
             || link.getAttribute('download')
             || decodeURIComponent((link.href.split('?')[0].split('#')[0].split('/').pop() || '').replace(/\+/g, ' '));
-
-        var recordTitle = renderRecordDetails();
-        title.textContent = recordTitle || filename || 'Attachment Preview';
-        downloadLink.href = link.getAttribute('data-download-url') || link.href;
-        downloadLink.setAttribute('download', '');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        renderPreview(previewUrl, filename);
+        openPreview(previewUrl, filename, link.getAttribute('data-download-url') || link.href, true);
     });
+
+    window.addEventListener('popstate', function () {
+        clearLegacyPreviewQuery();
+        var preview = getPreviewFromHistory();
+        if (preview) {
+            previewHistoryEntry = true;
+            openPreview(preview.url, preview.name, preview.downloadUrl, false);
+        } else if (modal && !modal.classList.contains('hidden')) {
+            closeModal(true);
+        }
+    });
+
+    clearLegacyPreviewQuery();
+    var initialPreview = getPreviewFromHistory();
+    if (initialPreview) {
+        openPreview(initialPreview.url, initialPreview.name, initialPreview.downloadUrl, false);
+        previewHistoryEntry = true;
+    }
 
     window.documentAttachmentPreviewBase = previewBaseUrl;
 }());

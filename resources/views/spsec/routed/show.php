@@ -182,6 +182,8 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                 </div>
             </section>
 
+            <?php require __DIR__ . '/../../partials/document-workflow-details.php'; ?>
+
             <!-- Source Information ────────────────────────────────────────────── -->
             <section class="rounded-2xl border border-gray-200 bg-white p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Source Information</h2>
@@ -302,12 +304,8 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <div class="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-gray-200 bg-gray-50/50 p-4">
-                        <svg class="h-5 w-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        </svg>
-                        <p class="text-sm text-gray-400 italic">No authors have been assigned to this document.</p>
+                    <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50/50 p-4">
+                        <p class="text-sm text-gray-500">No authors have been assigned to this document.</p>
                     </div>
                 <?php endif; ?>
             </section>
@@ -326,7 +324,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                         <?php endforeach; ?>
                     </ul>
                 <?php else: ?>
-                    <div class="mt-3 border-t border-gray-100 pt-3">
+                    <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50/50 p-4">
                         <p class="text-sm text-gray-500">No committees have been assigned to this document.</p>
                     </div>
                 <?php endif; ?>

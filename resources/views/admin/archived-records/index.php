@@ -333,18 +333,17 @@ ob_start();
             <table class="w-full table-fixed text-left text-sm">
                 <thead class="border-b border-gray-100 bg-gray-50">
                     <tr class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        <th class="w-[15%] px-4 py-4">Approved No.</th>
+                        <th class="w-[12%] px-4 py-4">Approved No.</th>
                         <th class="w-[30%] px-4 py-4">Subject &amp; Type</th>
-                        <th class="w-[19%] px-4 py-4">Authors / Sponsors</th>
-                        <th class="w-[14%] px-4 py-4">Tags</th>
-                        <th class="w-[11%] px-4 py-4">Date Approved</th>
-                        <th class="w-[11%] px-4 py-4 text-right">Actions</th>
+                        <th class="w-[22%] px-4 py-4">Tags</th>
+                        <th class="w-[16%] px-4 py-4">Date Approved</th>
+                        <th class="w-[20%] px-4 py-4 text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($records)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-16 text-center">
+                            <td colspan="5" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
@@ -366,8 +365,6 @@ ob_start();
                             <?php
                             $badgeColor  = $row['document_type_badge_color'] ?? '#2563EB';
                             $tagList     = $row['tags'] ? array_filter(array_map('trim', explode(',', $row['tags']))) : [];
-                            $authors     = $row['authors_summary'] ?? null;
-                            $coauthors   = $row['coauthors_summary'] ?? null;
                             $attachCount = (int) ($row['attachment_count'] ?? 0);
                             ?>
                             <tr class="hover:bg-gray-50/60 transition-colors">
@@ -410,32 +407,6 @@ ob_start();
                                     </span>
                                 </td>
 
-                                <!-- Authors / Sponsors -->
-                                <td class="px-6 py-4">
-                                    <?php if ($authors || $coauthors): ?>
-                                        <div class="space-y-2">
-                                            <?php foreach ([
-                                                ['label' => 'Author', 'names' => $authors],
-                                                ['label' => 'Co-author', 'names' => $coauthors],
-                                            ] as $authorGroup): ?>
-                                                <?php if ($authorGroup['names']): ?>
-                                                    <div>
-                                                        <p class="text-[10px] font-medium uppercase tracking-wide text-gray-400">
-                                                            <?= $authorGroup['label'] ?>
-                                                        </p>
-                                                        <p class="mt-0.5 break-words text-xs leading-5 text-gray-700"
-                                                           title="<?= htmlspecialchars($authorGroup['names']) ?>">
-                                                            <?= htmlspecialchars($authorGroup['names']) ?>
-                                                        </p>
-                                                    </div>
-                                                <?php endif; ?>
-                                            <?php endforeach; ?>
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400 italic">No authors</span>
-                                    <?php endif; ?>
-                                </td>
-
                                 <!-- Tags -->
                                 <td class="px-6 py-4">
                                     <?php if (!empty($tagList)): ?>
@@ -451,8 +422,6 @@ ob_start();
                                                 </span>
                                             <?php endif; ?>
                                         </div>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400 italic">—</span>
                                     <?php endif; ?>
                                 </td>
 
@@ -516,8 +485,6 @@ ob_start();
                     <?php
                     $badgeColor = $row['document_type_badge_color'] ?? '#2563EB';
                     $tagList = $row['tags'] ? array_filter(array_map('trim', explode(',', $row['tags']))) : [];
-                    $authors = $row['authors_summary'] ?? null;
-                    $coauthors = $row['coauthors_summary'] ?? null;
                     $attachCount = (int) ($row['attachment_count'] ?? 0);
                     ?>
                     <article class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
@@ -562,47 +529,25 @@ ob_start();
                             </span>
                         </div>
 
+                        <?php if (!empty($tagList)): ?>
                         <div class="mt-3 space-y-2 border-t border-gray-100 pt-3">
                             <div>
-                                <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Authors / Sponsors</p>
-                                <?php if ($authors || $coauthors): ?>
-                                    <div class="mt-1 space-y-2">
-                                        <?php foreach ([
-                                            ['label' => 'Author', 'names' => $authors],
-                                            ['label' => 'Co-author', 'names' => $coauthors],
-                                        ] as $authorGroup): ?>
-                                            <?php if ($authorGroup['names']): ?>
-                                                <div>
-                                                    <p class="text-[10px] font-medium uppercase tracking-wide text-gray-400"><?= $authorGroup['label'] ?></p>
-                                                    <p class="mt-0.5 break-words text-xs leading-5 text-gray-700"><?= htmlspecialchars($authorGroup['names']) ?></p>
-                                                </div>
-                                            <?php endif; ?>
-                                        <?php endforeach; ?>
-                                    </div>
-                                <?php else: ?>
-                                    <p class="mt-0.5 break-words text-xs text-gray-700"><span class="italic text-gray-400">No authors</span></p>
-                                <?php endif; ?>
-                            </div>
-                            <div>
                                 <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Tags</p>
-                                <?php if (!empty($tagList)): ?>
-                                    <div class="mt-1 flex flex-wrap gap-1">
-                                        <?php foreach (array_slice($tagList, 0, 3) as $tag): ?>
-                                            <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
-                                                <?= htmlspecialchars($tag) ?>
-                                            </span>
-                                        <?php endforeach; ?>
-                                        <?php if (count($tagList) > 3): ?>
-                                            <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-600">
-                                                +<?= count($tagList) - 3 ?>
-                                            </span>
-                                        <?php endif; ?>
-                                    </div>
-                                <?php else: ?>
-                                    <p class="mt-0.5 text-xs italic text-gray-400">No tags</p>
-                                <?php endif; ?>
+                                <div class="mt-1 flex flex-wrap gap-1">
+                                    <?php foreach (array_slice($tagList, 0, 3) as $tag): ?>
+                                        <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                                            <?= htmlspecialchars($tag) ?>
+                                        </span>
+                                    <?php endforeach; ?>
+                                    <?php if (count($tagList) > 3): ?>
+                                        <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-600">
+                                            +<?= count($tagList) - 3 ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
                             </div>
                         </div>
+                        <?php endif; ?>
 
                         <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-3">
                             <a href="<?= BASE_URL ?>/admin/archived-records/show?id=<?= (int) $row['id'] ?>"
@@ -712,10 +657,14 @@ ob_start();
                             Approved Number <span class="text-red-500">*</span>
                         </label>
                         <input type="text" id="create_approved_no" name="approved_no"
+                               maxlength="100" autocomplete="off"
                                placeholder="e.g. Resolution No. 2024-001"
+                               data-validation-url="<?= htmlspecialchars(BASE_URL . '/admin/archived-records/validate-number', ENT_QUOTES, 'UTF-8') ?>"
+                               aria-describedby="create_approved_no_status"
                                class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800
                                       placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                                required>
+                        <p id="create_approved_no_status" class="mt-1 text-xs" role="status" aria-live="polite"></p>
                     </div>
                     <div>
                         <label for="create_date_approved" class="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -1332,6 +1281,85 @@ archiveAttachmentDropzone.addEventListener('drop', (event) => {
 
 const archiveCreateForm = document.querySelector('#createModal form[action$="/store"]');
 if (archiveCreateForm) {
+    const approvedNo = archiveCreateForm.querySelector('#create_approved_no');
+    const approvedNoStatus = archiveCreateForm.querySelector('#create_approved_no_status');
+    let validationTimer = null;
+    let validationSequence = 0;
+    let submitAfterValidation = false;
+
+    async function validateApprovedNo() {
+        const requestSequence = ++validationSequence;
+        const number = approvedNo.value.trim();
+        if (!number || number.length > 100) return false;
+
+        approvedNo.setCustomValidity('');
+        approvedNoStatus.className = 'mt-1 text-xs text-gray-500';
+        approvedNoStatus.textContent = 'Checking number...';
+
+        const params = new URLSearchParams({ number: number });
+        let response;
+        let result;
+        try {
+            response = await fetch(approvedNo.dataset.validationUrl + '?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            });
+            result = await response.json();
+        } catch (error) {
+            if (requestSequence !== validationSequence) return false;
+            throw error;
+        }
+        if (requestSequence !== validationSequence) return false;
+
+        const available = response.ok && result.available === true;
+        const message = result.message || 'Unable to verify this number.';
+        approvedNo.setCustomValidity(available ? '' : message);
+        approvedNoStatus.className = available
+            ? 'mt-1 text-xs text-green-700'
+            : 'mt-1 text-xs text-red-600';
+        approvedNoStatus.textContent = message;
+        return available;
+    }
+
+    approvedNo.addEventListener('input', function () {
+        validationSequence++;
+        approvedNo.setCustomValidity('');
+        approvedNoStatus.textContent = '';
+        window.clearTimeout(validationTimer);
+        if (approvedNo.value.trim()) {
+            validationTimer = window.setTimeout(function () {
+                validateApprovedNo().catch(function () {
+                    approvedNo.setCustomValidity('Unable to verify this number. Please try again.');
+                    approvedNoStatus.className = 'mt-1 text-xs text-red-600';
+                    approvedNoStatus.textContent = approvedNo.validationMessage;
+                });
+            }, 350);
+        }
+    });
+
+    archiveCreateForm.addEventListener('submit', function (event) {
+        if (submitAfterValidation) {
+            submitAfterValidation = false;
+            return;
+        }
+
+        event.preventDefault();
+        if (!archiveCreateForm.reportValidity()) return;
+        window.clearTimeout(validationTimer);
+        validateApprovedNo().then(function (available) {
+            if (!available || !archiveCreateForm.reportValidity()) {
+                approvedNo.focus();
+                return;
+            }
+            submitAfterValidation = true;
+            archiveCreateForm.requestSubmit();
+        }).catch(function () {
+            approvedNo.setCustomValidity('Unable to verify this number. Please try again.');
+            approvedNoStatus.className = 'mt-1 text-xs text-red-600';
+            approvedNoStatus.textContent = approvedNo.validationMessage;
+            approvedNo.reportValidity();
+        });
+    });
+
     archiveCreateForm.addEventListener('submit', () => {
         const postFields = archiveCreateForm.querySelector('[data-archive-post]');
         postFields.replaceChildren();

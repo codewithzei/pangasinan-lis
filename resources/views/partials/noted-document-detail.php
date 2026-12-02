@@ -217,18 +217,14 @@ $phaseLabel = $phaseLabels[$document['current_phase'] ?? ''] ?? ($document['curr
                                 <?php endif; ?>
                             </p>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                        <div class="flex shrink-0">
                             <a href="<?= htmlspecialchars($attachmentUrl) ?>"
                                data-attachment-preview
                                data-preview-url="<?= htmlspecialchars($attachmentUrl) ?>"
                                data-preview-name="<?= htmlspecialchars($attachmentName) ?>"
                                data-download-url="<?= htmlspecialchars($attachmentUrl) ?>"
-                               class="inline-flex justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover">
+                               class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 hover:border-primary hover:text-primary">
                                 Preview
-                            </a>
-                            <a href="<?= htmlspecialchars($attachmentUrl) ?>" download
-                               class="inline-flex justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50">
-                                Download
                             </a>
                         </div>
                     </div>

@@ -43,18 +43,23 @@
                         <!-- APPROVED fields -->
                         <div id="srApprovedSection" class="hidden space-y-4 rounded-xl bg-gray-50 border border-gray-200 p-4">
                             <h3 class="text-sm font-semibold text-gray-700">Approval Details</h3>
-                            <div>
-                                <label class="block text-xs font-medium text-gray-600 mb-1" for="approved_no">Resolution/Ordinance No. <span class="text-red-500">*</span></label>
-                                <input type="text" id="approved_no" name="approved_no"
-                                       value="<?= htmlspecialchars($old['approved_no'] ?? '') ?>"
-                                       placeholder="e.g. SP Res. No. 001-2026 or SP Ordinance No. 001-2026"
-                                       class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-gray-600 mb-1" for="date_finalized">Date Approved <span class="text-red-500">*</span></label>
-                                <input type="date" id="date_finalized" name="date_finalized"
-                                       value="<?= htmlspecialchars($old['date_finalized'] ?? '') ?>"
-                                       class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1" for="approved_no">Resolution/Ordinance No. <span class="text-red-500">*</span></label>
+                                    <input type="text" id="approved_no" name="approved_no"
+                                           value="<?= htmlspecialchars($old['approved_no'] ?? '') ?>"
+                                           maxlength="100"
+                                           placeholder="e.g. SP Res. No. 001-2026 or SP Ordinance No. 001-2026"
+                                           data-validation-url="<?= htmlspecialchars(BASE_URL . '/plenary/second-reading/validate-number', ENT_QUOTES, 'UTF-8') ?>"
+                                           class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                    <p id="approved_no_validation" class="mt-1 text-xs" role="status" aria-live="polite"></p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-600 mb-1" for="date_finalized">Date Approved <span class="text-red-500">*</span></label>
+                                    <input type="date" id="date_finalized" name="date_finalized"
+                                           value="<?= htmlspecialchars($old['date_finalized'] ?? '') ?>"
+                                           class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-gray-600 mb-1" for="approved_subject_matter">Subject Matter (Approved)</label>
@@ -71,9 +76,21 @@
                                        accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp"
                                        class="sr-only">
                                 <div data-approval-file-zone role="button" tabindex="0"
-                                     class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white px-5 py-5 text-center hover:border-primary hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/40">
-                                    <p class="text-sm font-medium text-gray-700">Drag &amp; drop files here, or browse</p>
-                                    <p class="mt-1 text-xs text-gray-400">Required · up to 10 files · max 25 MB each</p>
+                                     aria-label="Choose approval attachments or drag and drop files"
+                                     aria-describedby="approvalFilesHelp"
+                                     class="flex min-h-36 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-3 py-5 text-center transition hover:border-primary hover:bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-40 sm:px-6">
+                                    <div class="flex w-full min-w-0 flex-col items-center justify-center gap-1">
+                                        <svg class="h-8 w-8 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                        </svg>
+                                        <p class="break-words text-center text-sm leading-5 text-gray-600">
+                                            <span class="font-semibold">Click to upload</span> or drag and drop
+                                        </p>
+                                        <p id="approvalFilesHelp" class="max-w-full break-words text-center text-xs leading-5 text-gray-500">
+                                            Required · PDF, DOC, DOCX, XLS, XLSX, images · up to 10 files · max 25 MB each
+                                        </p>
+                                    </div>
                                 </div>
                                 <ul data-approval-file-list class="mt-2 hidden space-y-2" aria-live="polite"></ul>
                                 <p data-approval-file-error class="mt-1 hidden text-xs text-red-600" role="alert"></p>

@@ -391,6 +391,145 @@ class AdminRoutedDocumentController
         $committeesStmt->execute([$documentId]);
         $committees = $committeesStmt->fetchAll();
 
+        // Read-only Plenary processing details.
+        $plenaryDetailsStmt = $this->pdo->prepare("
+            SELECT pdd.*, ds.name AS plenary_status_name, ds.badge_color AS plenary_status_badge_color
+            FROM plenary_document_details pdd
+            LEFT JOIN document_statuses ds ON ds.id = pdd.status_id
+            WHERE pdd.document_id = ?
+            LIMIT 1
+        ");
+        $plenaryDetailsStmt->execute([$documentId]);
+        $plenaryDetails = $plenaryDetailsStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        $plenaryReadingsStmt = $this->pdo->prepare("
+            SELECT pr.reading_number, pr.action, pr.reading_date,
+                   pr.remarks, pr.performed_at
+            FROM plenary_readings pr
+            WHERE pr.document_id = ?
+            ORDER BY pr.reading_number ASC, pr.performed_at ASC, pr.id ASC
+        ");
+        $plenaryReadingsStmt->execute([$documentId]);
+        $plenaryReadings = $plenaryReadingsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Read-only Committee workflow details.
+        $committeeHearingsStmt = $this->pdo->prepare("
+            SELECT ch.*, a.agenda_number, a.agenda_date, a.agenda_time, a.venue,
+                   cb.username AS performed_by_username
+            FROM committee_hearings ch
+            LEFT JOIN agendas a ON a.id = ch.agenda_id
+            LEFT JOIN user_accounts cb ON cb.id = ch.performed_by
+            WHERE ch.document_id = ?
+            ORDER BY ch.performed_at DESC, ch.id DESC
+        ");
+        $committeeHearingsStmt->execute([$documentId]);
+        $committeeHearings = $committeeHearingsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $committeeCasesStmt = $this->pdo->prepare("
+            SELECT cc.*,
+                   cb.username AS assigned_by_username
+            FROM committee_cases cc
+            LEFT JOIN user_accounts cb ON cb.id = cc.assigned_by
+            WHERE cc.document_id = ?
+            LIMIT 1
+        ");
+        $committeeCasesStmt->execute([$documentId]);
+        $committeeCase = $committeeCasesStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        $committeeCommunicationsStmt = $this->pdo->prepare("
+            SELECT cc.*, ch.outcome AS hearing_outcome,
+                   ch.remarks AS hearing_remarks,
+                   cr.report_number, cr.report_type
+            FROM committee_communications cc
+            LEFT JOIN committee_hearings ch ON ch.id = cc.hearing_id
+            LEFT JOIN committee_reports cr ON cr.id = cc.report_id
+            WHERE cc.document_id = ?
+            LIMIT 1
+        ");
+        $committeeCommunicationsStmt->execute([$documentId]);
+        $committeeCommunication = $committeeCommunicationsStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        $committeeReportsStmt = $this->pdo->prepare("
+            SELECT cr.report_type, cr.report_number, cr.summary_of_findings,
+                   cr.created_at, cr.returned_to_plenary_at,
+                   creator.username AS created_by_username
+            FROM committee_report_documents crd
+            INNER JOIN committee_reports cr ON cr.id = crd.committee_report_id
+            LEFT JOIN user_accounts creator ON creator.id = cr.created_by
+            WHERE crd.document_id = ?
+            ORDER BY cr.created_at DESC, cr.id DESC
+        ");
+        $committeeReportsStmt->execute([$documentId]);
+        $committeeReports = $committeeReportsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $committeeEndorsementsStmt = $this->pdo->prepare("
+            SELECT e.id AS endorsement_id, e.endorsement_number, e.requested_at, e.submitted_at, e.remarks,
+                   cy.cycle_number, oo.name AS office_name, os.name AS opinion_status,
+                   es.id AS submission_id, es.opinion_type, es.submitted_at AS opinion_submitted_at,
+                   es.remarks AS submission_remarks
+            FROM committee_cycle_endorsements e
+            INNER JOIN committee_cycles cy ON cy.id = e.cycle_id
+            LEFT JOIN opinion_offices oo ON oo.id = e.opinion_office_id
+            LEFT JOIN opinion_statuses os ON os.id = e.opinion_status_id
+            LEFT JOIN committee_endorsement_submissions es ON es.endorsement_id = e.id
+            WHERE cy.document_id = ?
+            ORDER BY cy.cycle_number ASC, e.endorsement_number ASC, e.id ASC
+        ");
+        $committeeEndorsementsStmt->execute([$documentId]);
+        $committeeEndorsements = $committeeEndorsementsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $committeeEndorsementFilesStmt = $this->pdo->prepare("
+            SELECT e.id AS endorsement_id, 'OPINION' AS file_type,
+                   da.id AS attachment_id, da.file_name, da.stored_path, da.file_size
+            FROM committee_cycle_endorsements e
+            INNER JOIN committee_cycles cy ON cy.id = e.cycle_id
+            INNER JOIN committee_endorsement_submissions es ON es.endorsement_id = e.id
+            INNER JOIN document_attachments da
+                ON da.id = es.opinion_file_attachment_id AND da.document_id = cy.document_id
+            WHERE cy.document_id = ?
+
+            UNION
+
+            SELECT e.id AS endorsement_id, 'COMPLIANCE' AS file_type,
+                   da.id AS attachment_id, da.file_name, da.stored_path, da.file_size
+            FROM committee_cycle_endorsements e
+            INNER JOIN committee_cycles cy ON cy.id = e.cycle_id
+            INNER JOIN committee_endorsement_submissions es ON es.endorsement_id = e.id
+            INNER JOIN document_attachments da
+                ON da.id = es.compliance_file_attachment_id AND da.document_id = cy.document_id
+            WHERE cy.document_id = ?
+
+            UNION
+
+            SELECT e.id AS endorsement_id, cesf.file_type,
+                   da.id AS attachment_id, da.file_name, da.stored_path, da.file_size
+            FROM committee_cycle_endorsements e
+            INNER JOIN committee_cycles cy ON cy.id = e.cycle_id
+            INNER JOIN committee_endorsement_submissions es ON es.endorsement_id = e.id
+            INNER JOIN committee_endorsement_submission_files cesf ON cesf.submission_id = es.id
+            INNER JOIN document_attachments da
+                ON da.id = cesf.attachment_id AND da.document_id = cy.document_id
+            WHERE cy.document_id = ?
+
+            ORDER BY endorsement_id, file_type, attachment_id
+        ");
+        $committeeEndorsementFilesStmt->execute([$documentId, $documentId, $documentId]);
+        $committeeEndorsementFiles = [];
+        foreach ($committeeEndorsementFilesStmt->fetchAll(PDO::FETCH_ASSOC) as $file) {
+            $committeeEndorsementFiles[(int) $file['endorsement_id']][strtolower($file['file_type'])][] = $file;
+        }
+
+        $committeeCaseActionsStmt = $this->pdo->prepare("
+            SELECT cca.action_type, cca.action_date, cca.description, cca.notes,
+                   cca.created_at
+            FROM committee_case_actions cca
+            INNER JOIN committee_cases cc ON cc.id = cca.case_id
+            WHERE cc.document_id = ?
+            ORDER BY cca.action_date ASC, cca.id ASC
+        ");
+        $committeeCaseActionsStmt->execute([$documentId]);
+        $committeeCaseActions = $committeeCaseActionsStmt->fetchAll(PDO::FETCH_ASSOC);
+
         // Attachments
         $attachmentsStmt = $this->pdo->prepare("
             SELECT

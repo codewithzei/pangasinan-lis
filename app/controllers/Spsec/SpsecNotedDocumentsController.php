@@ -91,7 +91,6 @@ class SpsecNotedDocumentsController
             INNER JOIN document_types dt ON dt.id = d.document_type_id
                                         AND dt.is_deleted = 0
             {$notedRoutes}
-            LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
             WHERE {$whereSql}
         ");
         $countStmt->execute($params);
@@ -110,19 +109,15 @@ class SpsecNotedDocumentsController
                 d.date_received,
                 dt.name AS document_type_name,
                 dt.badge_color AS document_type_badge_color,
-                ds.name AS status,
-                ds.badge_color AS status_badge_color,
                 nr.created_at AS noted_at,
-                (
-                    SELECT COUNT(*)
-                    FROM document_attachments da
-                    WHERE da.document_id = d.id
-                ) AS attachment_count
+                noted_by.username AS noted_by_username,
+                CONCAT(COALESCE(noted_by_info.first_name, ''), ' ', COALESCE(noted_by_info.last_name, '')) AS noted_by_fullname
             FROM documents d
             INNER JOIN document_types dt ON dt.id = d.document_type_id
                                         AND dt.is_deleted = 0
             {$notedRoutes}
-            LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+            LEFT JOIN user_accounts noted_by ON noted_by.id = nr.routed_by
+            LEFT JOIN user_info noted_by_info ON noted_by_info.user_account_id = noted_by.id
             WHERE {$whereSql}
             ORDER BY nr.created_at DESC, nr.id DESC
             LIMIT ? OFFSET ?
@@ -151,6 +146,7 @@ class SpsecNotedDocumentsController
         $notedBaseUrl   = BASE_URL . '/spsec/noted-documents';
         $documentViewUrl = BASE_URL . '/spsec/noted-documents/show?id=';
         $showStatusFilter = false;
+        $showAdminNotedColumns = true;
 
         ob_start();
         require __DIR__ . '/../../../resources/views/admin/noted-documents/index.php';

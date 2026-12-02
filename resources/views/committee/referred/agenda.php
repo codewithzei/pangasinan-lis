@@ -105,12 +105,13 @@ ob_start();
                             <label for="agendaNumber" class="block text-sm font-semibold text-gray-700 mb-1">
                                 Agenda Number <span class="text-red-500">*</span>
                             </label>
-                            <div class="flex items-center gap-2 font-mono text-sm">
+                            <div class="flex items-center gap-2 font-sans text-sm">
                                 <span class="shrink-0 text-gray-600">AG -</span>
                                 <input type="text" name="agenda_sequence" id="agendaNumber"
                                        value="<?= old('agenda_sequence') ?>"
-                                       maxlength="10" inputmode="numeric" pattern="[0-9]{1,10}"
+                                       maxlength="10" inputmode="text" pattern="[A-Za-z0-9]{1,10}"
                                        required autocomplete="off"
+                                       data-validation-url="<?= htmlspecialchars(BASE_URL . '/committee/referred/agenda/validate-number', ENT_QUOTES, 'UTF-8') ?>"
                                        class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2
                                               font-sans text-sm focus:border-emerald-500 focus:outline-none
                                               focus:ring-2 focus:ring-emerald-500/20"
@@ -118,10 +119,11 @@ ob_start();
                                 <span class="shrink-0 text-gray-600">- <?= (int) date('Y') ?></span>
                             </div>
                             <p id="agendaNumberError" class="mt-1 hidden text-xs font-medium text-red-600">
-                                Agenda number sequence is required and must contain digits only.
+                                Agenda number sequence must contain 1 to 10 letters or digits.
                             </p>
+                            <p id="agendaNumberStatus" class="mt-1 text-xs" role="status" aria-live="polite"></p>
                             <p class="mt-1.5 text-xs text-gray-400">
-                                Enter the sequence number only. <span class="font-mono">AG</span> and the current year are added automatically.
+                                Enter the sequence only (up to 10 letters or digits). <span class="font-mono">AG</span> and the current year are added automatically.
                             </p>
                         </div>
                         <div>
@@ -323,6 +325,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const saveBtn        = document.getElementById('saveAgendaBtn');
     const agendaNumberInput = document.getElementById('agendaNumber');
     const agendaNumberErr   = document.getElementById('agendaNumberError');
+    const agendaNumberStatus = document.getElementById('agendaNumberStatus');
     const dateInput      = document.getElementById('agendaDate');
     const timeInput      = document.getElementById('agendaTime');
     const dateErr        = document.getElementById('dateError');
@@ -331,6 +334,51 @@ document.addEventListener('DOMContentLoaded', function () {
     const chairpersonErr = document.getElementById('chairpersonError');
     const spSearch       = document.getElementById('spSearch');
     const spList         = document.getElementById('spMemberList');
+    let numberValidationSequence = 0;
+    let numberValidationTimer = null;
+
+    function showAgendaNumberStatus(message, available) {
+        agendaNumberStatus.className = 'mt-1 text-xs ' + (available ? 'text-green-700' : 'text-red-600');
+        agendaNumberStatus.textContent = message;
+    }
+
+    async function validateAgendaNumber() {
+        const requestSequence = ++numberValidationSequence;
+        const sequence = agendaNumberInput.value.trim();
+        if (!/^[A-Za-z0-9]{1,10}$/.test(sequence)) {
+            agendaNumberInput.setCustomValidity('Enter an agenda sequence containing 1 to 10 letters or digits.');
+            showAgendaNumberStatus('Enter an agenda sequence containing 1 to 10 letters or digits.', false);
+            return false;
+        }
+
+        agendaNumberInput.setCustomValidity('');
+        agendaNumberStatus.className = 'mt-1 text-xs text-gray-500';
+        agendaNumberStatus.textContent = 'Checking agenda number...';
+
+        const params = new URLSearchParams({
+            document_id: form.querySelector('input[name="document_id"]').value,
+            cycle_id: form.querySelector('input[name="cycle_id"]').value,
+            sequence: sequence
+        });
+        let response;
+        let result;
+        try {
+            response = await fetch(agendaNumberInput.dataset.validationUrl + '?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            });
+            result = await response.json();
+        } catch (error) {
+            if (requestSequence !== numberValidationSequence) return false;
+            throw error;
+        }
+
+        if (requestSequence !== numberValidationSequence) return false;
+        const available = response.ok && result.available === true;
+        const message = result.message || 'Unable to verify this agenda number.';
+        agendaNumberInput.setCustomValidity(available ? '' : message);
+        showAgendaNumberStatus(message, available);
+        return available;
+    }
 
     // SP member live filter
     if (spSearch && spList) {
@@ -346,47 +394,75 @@ document.addEventListener('DOMContentLoaded', function () {
     // Form validation
     if (form && saveBtn) {
         form.addEventListener('submit', function (e) {
+            e.preventDefault();
             let valid = true;
 
-            if (!agendaNumberInput || !/^\d{1,10}$/.test(agendaNumberInput.value.trim())) {
-                e.preventDefault(); valid = false;
+            if (!agendaNumberInput || !/^[A-Za-z0-9]{1,10}$/.test(agendaNumberInput.value.trim())) {
+                valid = false;
                 if (agendaNumberErr) agendaNumberErr.classList.remove('hidden');
             }
 
             if (!dateInput || !dateInput.value) {
-                e.preventDefault(); valid = false;
+                valid = false;
                 if (dateErr) dateErr.classList.remove('hidden');
             }
             if (!timeInput || !timeInput.value) {
-                e.preventDefault(); valid = false;
+                valid = false;
                 if (timeErr) timeErr.classList.remove('hidden');
             }
             const checkedCommittees  = document.querySelectorAll('.committee-checkbox:checked').length;
             const checkedChairpersons= document.querySelectorAll('.chairperson-checkbox:checked').length;
 
             if (checkedCommittees === 0) {
-                e.preventDefault(); valid = false;
+                valid = false;
                 if (committeeErr) committeeErr.classList.remove('hidden');
             }
             if (checkedChairpersons === 0) {
-                e.preventDefault(); valid = false;
+                valid = false;
                 if (chairpersonErr) chairpersonErr.classList.remove('hidden');
             }
 
             if (valid) {
-                saveBtn.disabled = true;
-                saveBtn.innerHTML =
-                    '<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">' +
-                    '<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>' +
-                    '<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>' +
-                    '</svg><span class="ml-2">Saving…</span>';
+                window.clearTimeout(numberValidationTimer);
+                validateAgendaNumber().then(function (available) {
+                    if (!available) return;
+                    saveBtn.disabled = true;
+                    saveBtn.innerHTML =
+                        '<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">' +
+                        '<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>' +
+                        '<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>' +
+                        '</svg><span class="ml-2">Saving…</span>';
+                    form.submit();
+                }).catch(function () {
+                    agendaNumberInput.setCustomValidity('Unable to verify this agenda number. Please try again.');
+                    showAgendaNumberStatus(agendaNumberInput.validationMessage, false);
+                });
             }
         });
     }
 
     // Clear error on interaction
     if (agendaNumberInput && agendaNumberErr) {
-        agendaNumberInput.addEventListener('input', () => agendaNumberErr.classList.add('hidden'));
+        agendaNumberInput.addEventListener('input', function () {
+            numberValidationSequence++;
+            agendaNumberInput.setCustomValidity('');
+            agendaNumberErr.classList.add('hidden');
+            agendaNumberStatus.textContent = '';
+            window.clearTimeout(numberValidationTimer);
+
+            const sequence = agendaNumberInput.value.trim();
+            if (!sequence) return;
+            if (!/^[A-Za-z0-9]{1,10}$/.test(sequence)) {
+                agendaNumberErr.classList.remove('hidden');
+                return;
+            }
+            numberValidationTimer = window.setTimeout(function () {
+                validateAgendaNumber().catch(function () {
+                    agendaNumberInput.setCustomValidity('Unable to verify this agenda number. Please try again.');
+                    showAgendaNumberStatus(agendaNumberInput.validationMessage, false);
+                });
+            }, 350);
+        });
     }
     if (dateInput && dateErr)  dateInput.addEventListener('change', () => dateErr.classList.add('hidden'));
     if (timeInput && timeErr)  timeInput.addEventListener('change', () => timeErr.classList.add('hidden'));

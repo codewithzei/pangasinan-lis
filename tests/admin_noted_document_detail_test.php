@@ -75,4 +75,22 @@ verifyAdminNotedDetail(
     'The Admin Noted detail must render its own read-only page and return to Admin Noted Documents.'
 );
 
+$attachments = [[
+    'file_name' => 'sample.pdf',
+    'stored_path' => 'uploads/documents/sample.pdf',
+    'file_size' => 1024,
+    'phase' => 'ADMIN',
+    'created_at' => '2026-12-02 12:00:00',
+]];
+ob_start();
+require __DIR__ . '/../resources/views/admin/noted-documents/show.php';
+$attachmentHtml = (string) ob_get_clean();
+verifyAdminNotedDetail(
+    str_contains($attachmentHtml, 'data-attachment-preview')
+        && str_contains($attachmentHtml, 'border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700')
+        && preg_match('/>\s*Preview\s*<\/a>/', $attachmentHtml) === 1
+        && preg_match('/<a\b[^>]*\sdownload(?:\s|>)/', $attachmentHtml) !== 1,
+    'Admin Noted attachments must offer a neutral outlined Preview action without a separate Download button.'
+);
+
 echo 'Admin noted document detail checks passed.' . PHP_EOL;

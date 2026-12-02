@@ -350,7 +350,9 @@ ob_start();
                 </p>
 
                 <form method="POST" action="<?= BASE_URL ?>/plenary/comm-first-reading/store"
-                      class="space-y-6" enctype="multipart/form-data" id="comm-fr-form">
+                      class="space-y-6" enctype="multipart/form-data" id="comm-fr-form"
+                      data-document-id="<?= $documentId ?>"
+                      data-number-validation-url="<?= BASE_URL ?>/plenary/comm-first-reading/validate-number">
                     <input type="hidden" name="document_id" value="<?= $documentId ?>">
 
                     <!-- Reading Date -->
@@ -450,19 +452,28 @@ ob_start();
                                        class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm
                                               text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none
                                               focus:ring-2 focus:ring-primary/20">
+                                <p id="resolution_number_status" class="mt-1 min-h-4 text-xs text-gray-500" aria-live="polite"></p>
                             </div>
                             <div>
-                                <label for="proposed_number_approved" class="block text-sm font-medium text-gray-700 mb-1">
+                                <label for="proposed_number_sequence" class="block text-sm font-medium text-gray-700 mb-1">
                                     Proposed Number
                                     <span class="text-xs font-normal text-gray-400">(optional)</span>
                                 </label>
-                                <input type="text" id="proposed_number_approved" name="proposed_number"
-                                       value="<?= htmlspecialchars($old['proposed_number'] ?? '') ?>"
-                                       maxlength="100"
-                                       placeholder="e.g. SP Res. No. 2026-001"
-                                       class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm
-                                              text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none
-                                              focus:ring-2 focus:ring-primary/20">
+                                <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                                    <span class="shrink-0 font-sans text-gray-600"><span id="proposed_number_prefix">PPR</span> -</span>
+                                    <input type="text" id="proposed_number_sequence" name="proposed_number_sequence"
+                                           value="<?= htmlspecialchars($old['proposed_number_sequence'] ?? '') ?>"
+                                           maxlength="90" inputmode="text"
+                                           disabled
+                                           aria-label="Proposed Number sequence"
+                                           placeholder="001"
+                                           autocomplete="off"
+                                           class="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 font-sans text-sm
+                                                  text-gray-800 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                                    <span class="shrink-0 font-sans text-gray-600">- <?= date('Y') ?></span>
+                                </div>
+                                <p class="mt-1 text-xs text-gray-500">Enter the sequence (e.g. 001). Letters may also be used; the prefix and current year are added automatically.</p>
+                                <p id="proposed_number_status" class="mt-1 min-h-4 text-xs text-gray-500" aria-live="polite"></p>
                             </div>
                         </div>
                         <div>
@@ -611,6 +622,103 @@ ob_start();
         'REFER_TO_COMMITTEE': document.getElementById('section-refer'),
     };
     var resolutionFileInput = document.getElementById('resolution_files');
+    var commFrForm = document.getElementById('comm-fr-form');
+    var resolutionNumberInput = document.getElementById('resolution_number');
+    var proposedNumberSequenceInput = document.getElementById('proposed_number_sequence');
+    var proposedNumberPrefix = document.getElementById('proposed_number_prefix');
+    var numberValidationUrl = commFrForm ? commFrForm.dataset.numberValidationUrl : '';
+    var numberValidationRequests = { resolution_number: 0, proposed_number: 0 };
+    var numberValidationTimers = {};
+
+    function setNumberStatus(field, message, state) {
+        var status = document.getElementById(field + '_status');
+        if (!status) { return; }
+        status.textContent = message;
+        status.classList.remove('text-gray-500', 'text-emerald-700', 'text-red-700');
+        status.classList.add(state === 'valid' ? 'text-emerald-700' : (state === 'invalid' ? 'text-red-700' : 'text-gray-500'));
+    }
+
+    function getFinalOutputType() {
+        var selectedType = document.querySelector('input[name="final_output_type"]:checked');
+        return selectedType ? selectedType.value : 'RESOLUTION';
+    }
+
+    function updateProposedNumberPrefix() {
+        if (!proposedNumberPrefix || !proposedNumberSequenceInput) {
+            return;
+        }
+        var prefix = getFinalOutputType() === 'ORDINANCE' ? 'PPO' : 'PPR';
+        proposedNumberPrefix.textContent = prefix;
+
+        var sequence = proposedNumberSequenceInput.value.trim();
+        if (sequence !== '' && !proposedNumberSequenceInput.disabled) {
+            scheduleNumberValidation('proposed_number');
+        } else if (sequence === '') {
+            proposedNumberSequenceInput.setCustomValidity('');
+            setNumberStatus('proposed_number', '', 'pending');
+        }
+    }
+
+    function validateNumber(field) {
+        window.clearTimeout(numberValidationTimers[field]);
+        var input = field === 'resolution_number' ? resolutionNumberInput : proposedNumberSequenceInput;
+        var value = input ? input.value.trim() : '';
+        if (!input || value === '') {
+            return Promise.resolve(true);
+        }
+
+        var params = new URLSearchParams({
+            document_id: commFrForm.dataset.documentId,
+            field: field
+        });
+        if (field === 'resolution_number') {
+            params.set('number', value);
+        } else {
+            params.set('sequence', value);
+            params.set('final_output_type', getFinalOutputType());
+        }
+
+        var requestId = ++numberValidationRequests[field];
+        input.setCustomValidity('');
+        setNumberStatus(field, 'Checking number availability…', 'pending');
+        return fetch(numberValidationUrl + '?' + params.toString(), {
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' }
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                return { response: response, data: data };
+            });
+        }).then(function (result) {
+            if (requestId !== numberValidationRequests[field]) { return false; }
+            if (!result.response.ok) {
+                throw new Error(result.data.message || 'Number validation failed.');
+            }
+            input.setCustomValidity(result.data.available ? '' : result.data.message);
+            setNumberStatus(field, result.data.message, result.data.available ? 'valid' : 'invalid');
+            return result.data.available;
+        }).catch(function (error) {
+            if (requestId !== numberValidationRequests[field]) { return false; }
+            var message = error.message || 'Unable to validate this number. Try again.';
+            input.setCustomValidity(message);
+            setNumberStatus(field, message, 'invalid');
+            return false;
+        });
+    }
+
+    function scheduleNumberValidation(field) {
+        var input = field === 'resolution_number' ? resolutionNumberInput : proposedNumberSequenceInput;
+        if (!input) { return; }
+        numberValidationRequests[field]++;
+        window.clearTimeout(numberValidationTimers[field]);
+        input.setCustomValidity('');
+        if (input.value.trim() === '') {
+            setNumberStatus(field, '', 'pending');
+            return;
+        }
+        numberValidationTimers[field] = window.setTimeout(function () {
+            validateNumber(field);
+        }, 300);
+    }
 
     function updateDecision(value) {
         Object.keys(sections).forEach(function (key) {
@@ -638,6 +746,29 @@ ob_start();
         if (approvedSubjectMatter) {
             approvedSubjectMatter.required = value === 'APPROVED';
         }
+        if (resolutionNumberInput) {
+            resolutionNumberInput.required = value === 'APPROVED';
+            resolutionNumberInput.setAttribute('aria-required', value === 'APPROVED' ? 'true' : 'false');
+            if (value !== 'APPROVED') {
+                numberValidationRequests.resolution_number++;
+                window.clearTimeout(numberValidationTimers.resolution_number);
+                resolutionNumberInput.setCustomValidity('');
+                setNumberStatus('resolution_number', '', 'pending');
+            }
+        }
+        document.querySelectorAll('input[name="final_output_type"]').forEach(function (input) {
+            input.required = value === 'APPROVED';
+        });
+        if (proposedNumberSequenceInput) {
+            proposedNumberSequenceInput.disabled = value !== 'APPROVED';
+            if (value !== 'APPROVED') {
+                numberValidationRequests.proposed_number++;
+                window.clearTimeout(numberValidationTimers.proposed_number);
+                proposedNumberSequenceInput.setCustomValidity('');
+                setNumberStatus('proposed_number', '', 'pending');
+            }
+        }
+        updateProposedNumberPrefix();
         if (resolutionFileInput) {
             resolutionFileInput.required = value === 'APPROVED';
             resolutionFileInput.setAttribute('aria-required', value === 'APPROVED' ? 'true' : 'false');
@@ -648,6 +779,17 @@ ob_start();
 
     var selected = document.querySelector('input[name="comm_fr_decision"]:checked');
     if (selected) { updateDecision(selected.value); }
+    if (resolutionNumberInput) {
+        resolutionNumberInput.addEventListener('input', function () {
+            scheduleNumberValidation('resolution_number');
+        });
+    }
+    if (proposedNumberSequenceInput) {
+        proposedNumberSequenceInput.addEventListener('input', updateProposedNumberPrefix);
+    }
+    document.querySelectorAll('input[name="final_output_type"]').forEach(function (input) {
+        input.addEventListener('change', updateProposedNumberPrefix);
+    });
 
     // ── Drag-and-drop / multi-file upload ────────────────────────────────────
 
@@ -831,7 +973,11 @@ ob_start();
     });
 
     // Prevent the form from submitting when no files have been selected for APPROVED
-    document.getElementById('comm-fr-form').addEventListener('submit', function (e) {
+    commFrForm.addEventListener('submit', function (e) {
+        if (commFrForm.dataset.numberValidationPassed === 'true') {
+            delete commFrForm.dataset.numberValidationPassed;
+            return;
+        }
         var decision = document.querySelector('input[name="comm_fr_decision"]:checked');
         // Keep the actual multipart form input synchronized with the accumulated file list.
         if (dt.files.length === 0 && fileInput.files.length > 0) {
@@ -843,6 +989,20 @@ ob_start();
             e.preventDefault();
             showError('Please attach at least one final output file before submitting.');
             dropZone.focus();
+            return;
+        }
+        if (decision && decision.value === 'APPROVED') {
+            e.preventDefault();
+            Promise.all([
+                validateNumber('resolution_number'),
+                proposedNumberSequenceInput.value.trim() === ''
+                    ? Promise.resolve(true)
+                    : validateNumber('proposed_number')
+            ]).then(function (results) {
+                if (!results.every(Boolean)) { return; }
+                commFrForm.dataset.numberValidationPassed = 'true';
+                commFrForm.requestSubmit();
+            });
         }
     });
 

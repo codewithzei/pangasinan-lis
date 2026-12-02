@@ -115,7 +115,6 @@ class SpsecCommunicationsController
             SELECT COUNT(DISTINCT d.id) AS total
             FROM documents d
             {$baseJoinCount}
-            LEFT JOIN document_statuses        ds ON ds.id = d.current_status_id
             LEFT JOIN communication_categories cc ON cc.id = d.communication_category_id
             WHERE 1=1 {$extraWhere}
         ";
@@ -141,9 +140,6 @@ class SpsecCommunicationsController
                 d.time_received,
                 d.communication_category_id,
                 cc.name              AS communication_category_name,
-                ds.id                AS status_id,
-                ds.name              AS status,
-                ds.badge_color       AS status_badge_color,
                 nr.id                AS route_id,
                 nr.created_at        AS noted_at,
                 nr.remarks           AS route_remarks,
@@ -153,7 +149,6 @@ class SpsecCommunicationsController
             FROM documents d
             {$baseJoinDetail}
             LEFT JOIN document_types           dt  ON dt.id  = d.document_type_id
-            LEFT JOIN document_statuses        ds  ON ds.id  = d.current_status_id
             LEFT JOIN communication_categories cc  ON cc.id  = d.communication_category_id
             LEFT JOIN user_accounts            rb  ON rb.id  = nr.routed_by
             LEFT JOIN user_info                rbi ON rbi.user_account_id = rb.id

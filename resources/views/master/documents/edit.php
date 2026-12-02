@@ -70,7 +70,7 @@ $renderRelatedEditors = static function (string $title, array $tables) use (
         'committee_cycles' => 'Committee cycles',
         'committee_cycle_committees' => 'Committees assigned to cycles',
         'committee_cycle_endorsements' => 'Opinion office endorsements',
-        'committee_endorsement_submissions' => 'Opinion and compliance submission details',
+        'committee_endorsement_submissions' => 'Recorded committee opinion',
         'committee_opinion_resolutions' => 'Committee opinion resolutions',
         'agendas' => 'Committee agendas',
         'agenda_committees' => 'Committees assigned to agendas',
@@ -91,7 +91,7 @@ $renderRelatedEditors = static function (string $title, array $tables) use (
             <?= $h($title) ?> · correct existing records
         </summary>
         <div class="space-y-5 border-t border-amber-200 p-4">
-            <p class="text-sm text-amber-900">Edit the saved Plenary or Committee values below. Each record saves separately and is added to the document correction history. Document-level workflow status and public visibility remain protected; file contents cannot be changed here.</p>
+            <p class="text-sm text-amber-900">Edit the saved Plenary or Committee values below. Each record saves separately and is added to the document correction history. Document-level workflow status and public visibility remain protected.</p>
             <?php foreach ($tables as $table): ?>
                 <?php $records = $relatedEditableRecords[$table] ?? []; ?>
                 <?php if ($records === []) continue; ?>
@@ -212,10 +212,10 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
         'final_output_type' => 'Final output type',
         'adopted_at' => 'Adopted at',
         'opinion_office_id' => 'Opinion / compliance office',
-        'remarks' => 'Remarks',
-        'opinion_type' => 'Opinion',
-        'opinion_file_attachment_id' => 'Opinion file',
-        'compliance_file_attachment_id' => 'Compliance file',
+        'remarks' => 'Submission remarks',
+        'opinion_type' => 'Recorded opinion outcome',
+        'opinion_file_attachment_id' => 'Signed opinion document',
+        'compliance_file_attachment_id' => 'Compliance / response document',
         'agenda_number' => 'Agenda number',
         'agenda_type' => 'Agenda type',
         'agenda_date' => 'Agenda date',
@@ -242,7 +242,7 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
         return;
     }
     ?>
-    <details class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <details open class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4">
             <span>
                 <span class="block font-semibold text-gray-900"><?= $h($title) ?></span>
@@ -250,7 +250,7 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
             </span>
             <span class="shrink-0 rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600"><?= $count ?> <?= $count === 1 ? 'record' : 'records' ?></span>
         </summary>
-        <div class="space-y-4 border-t border-gray-100 p-4 sm:p-5">
+        <div class="space-y-4 border-t border-gray-100 bg-gray-50/50 p-4 sm:p-5">
             <?php foreach ($tables as $table): ?>
                 <?php foreach (($relatedEditableRecords[$table] ?? []) as $record): ?>
                     <?php
@@ -262,7 +262,7 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
                             ($record['resolution_number'] ?: $record['proposed_number'] ?: 'Legislative number not set'),
                         'committee_cycle_endorsements' => ($record['office_name'] ?? 'Office not set')
                             . ' · Opinion ' . (int)($record['endorsement_number'] ?? 0),
-                        'committee_endorsement_submissions' => 'Opinion / compliance record #' . (int)$record['id'],
+                        'committee_endorsement_submissions' => ucfirst(strtolower((string)($record['opinion_type'] ?? ''))) . ' opinion · Submission #' . (int)$record['id'],
                         'agendas' => 'Agenda ' . ($record['agenda_number'] ?: 'number not set')
                             . (!empty($record['agenda_date']) ? ' · ' . $record['agenda_date'] : ''),
                         'agenda_committees', 'committee_report_committees' =>
@@ -273,15 +273,15 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
                     };
                     $fields = $relatedFieldSchemas[$table] ?? [];
                     ?>
-                    <details class="rounded-xl border border-gray-200">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+                    <details class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 bg-gray-50/80 px-4 py-3.5 transition hover:bg-gray-50">
                             <span>
                                 <span class="block text-sm font-semibold text-gray-800"><?= $h($tableLabels[$table] ?? 'Legislative record') ?></span>
                                 <span class="mt-0.5 block text-xs text-gray-500"><?= $h($summary) ?></span>
                             </span>
-                            <span class="text-sm font-medium text-primary">Edit record</span>
+                            <span class="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-primary">Edit fields</span>
                         </summary>
-                        <form method="POST" action="<?= BASE_URL ?>/master/documents/update-related" class="border-t border-gray-100 p-4">
+                        <form method="POST" enctype="multipart/form-data" action="<?= BASE_URL ?>/master/documents/update-related" class="border-t border-gray-100 p-4">
                             <input type="hidden" name="document_id" value="<?= (int)$document['id'] ?>">
                             <input type="hidden" name="table" value="<?= $h($table) ?>">
                             <input type="hidden" name="record_id" value="<?= (int)$record['id'] ?>">
@@ -322,10 +322,81 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
                                         ? '0.' . str_repeat('0', max(0, (int)$scaleMatch[1] - 1)) . '1'
                                         : (preg_match('/^(tinyint|smallint|mediumint|int|bigint|decimal)/', $type) ? '1' : 'any');
                                     ?>
+                                    <?php if (in_array($field, ['opinion_file_attachment_id', 'compliance_file_attachment_id'], true)): ?>
+                                        <?php
+                                        $existingAttachment = null;
+                                        foreach (($options ?? []) as $attachmentOption) {
+                                            if ((string)$attachmentOption['id'] === (string)$value) {
+                                                $existingAttachment = $attachmentOption;
+                                                break;
+                                            }
+                                        }
+                                        $attachmentPath = $existingAttachment
+                                            ? (preg_replace('#^(?:public/)+#i', '', ltrim((string)$existingAttachment['stored_path'], '/\\')) ?? '')
+                                            : '';
+                                        $attachmentUrl = BASE_URL . '/public/' . $attachmentPath;
+                                        $isComplianceField = $field === 'compliance_file_attachment_id';
+                                        $showComplianceField = !$isComplianceField
+                                            || strtoupper((string)($record['opinion_type'] ?? '')) === 'UNFAVORABLE';
+                                        $requiresUpload = $required || $isComplianceField;
+                                        ?>
+                                        <div class="md:col-span-2" data-legislative-file-field <?= $isComplianceField ? 'data-compliance-file-field' : '' ?> <?= $showComplianceField ? '' : 'hidden' ?>>
+                                            <span class="block text-sm font-semibold text-gray-800">
+                                                <?= $h($fieldLabels[$field] ?? ucwords(str_replace('_', ' ', $field))) ?>
+                                                <?php if ($isComplianceField): ?>
+                                                    <span class="text-red-500" data-required-marker <?= $showComplianceField ? '' : 'hidden' ?>>*</span>
+                                                <?php elseif ($required): ?>
+                                                    <span class="text-red-500">*</span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <?php if ($isComplianceField): ?>
+                                                <p class="mt-1 text-xs text-gray-500">Only required when the recorded opinion is Unfavorable.</p>
+                                            <?php endif; ?>
+                                            <input type="hidden" name="fields[<?= $h($field) ?>]" value="<?= $h($value) ?>" data-attachment-id>
+                                            <div class="mt-2 flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3" data-existing-attachment <?= $existingAttachment ? '' : 'hidden' ?>>
+                                                <?php if ($existingAttachment): ?>
+                                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-sm">
+                                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3.75h6.5L19 9.25v11A1.75 1.75 0 0117.25 22h-10.5A1.75 1.75 0 015 20.25V5.5A1.75 1.75 0 016.75 3.75H7zM13 4v5.5h5.5M8 14h8m-8 3h8"/>
+                                                        </svg>
+                                                    </span>
+                                                    <div class="min-w-0 flex-1">
+                                                        <a href="<?= $h($attachmentUrl) ?>" target="_blank" rel="noopener"
+                                                           class="block truncate text-sm font-semibold text-primary hover:underline"
+                                                           data-existing-attachment-link>
+                                                            <?= $h($existingAttachment['name']) ?>
+                                                        </a>
+                                                        <span class="mt-0.5 block text-xs text-gray-500">
+                                                            <?= number_format((int)$existingAttachment['file_size'] / 1024, 0) ?> KB
+                                                            · <?= $h(str_replace('_', ' ', strtolower((string)$existingAttachment['attachment_type']))) ?>
+                                                        </span>
+                                                    </div>
+                                                    <button type="button" data-remove-attachment
+                                                            class="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50">
+                                                        Remove
+                                                    </button>
+                                                <?php endif; ?>
+                                            </div>
+                                            <p class="mt-2 text-xs font-medium text-amber-700" data-removed-attachment hidden>File removed from this record. Choose a replacement if required.</p>
+                                            <div class="mt-3 flex flex-wrap items-center gap-3">
+                                                <label class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">
+                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14"/>
+                                                    </svg>
+                                                    <span data-file-action><?= $existingAttachment ? 'Replace file' : 'Add file' ?></span>
+                                                    <input type="file" name="files[<?= $h($field) ?>]" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp"
+                                                           class="sr-only" data-attachment-file data-required="<?= $requiresUpload ? '1' : '0' ?>">
+                                                </label>
+                                                <span class="text-xs text-gray-500" data-selected-file
+                                                      data-default-text="<?= $existingAttachment ? 'Leave blank to keep the current file · Up to 25 MB' : 'PDF, Word, Excel, or image · Up to 25 MB' ?>"
+                                                      aria-live="polite"><?= $existingAttachment ? 'Leave blank to keep the current file · Up to 25 MB' : 'PDF, Word, Excel, or image · Up to 25 MB' ?></span>
+                                            </div>
+                                        </div>
+                                    <?php else: ?>
                                     <label class="block text-sm font-medium text-gray-700 <?= $isText ? 'md:col-span-2' : '' ?>">
-                                        <?= $h($fieldLabels[$field] ?? ucwords(str_replace('_', ' ', $field))) ?>
+                                        <?= $h($fieldLabels[$field] ?? ucwords(str_replace('_', ' ', $field))) ?><?= $required ? ' *' : '' ?>
                                         <?php if (is_array($options) || $enumOptions !== []): ?>
-                                            <select name="fields[<?= $h($field) ?>]" <?= $required ? 'required' : '' ?> class="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                            <select name="fields[<?= $h($field) ?>]" <?= $required ? 'required' : '' ?><?= $field === 'opinion_type' ? ' data-opinion-type-select' : '' ?> class="mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                                                 <?php if (($column['Null'] ?? 'NO') === 'YES'): ?>
                                                     <option value="">Not specified</option>
                                                 <?php endif; ?>
@@ -347,11 +418,12 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
                                             <input type="<?= $h($inputType) ?>" name="fields[<?= $h($field) ?>]" value="<?= $h($value) ?>" <?= $required ? 'required' : '' ?><?= $maxLength !== null ? ' maxlength="' . $maxLength . '"' : '' ?><?= $inputType === 'number' ? ' step="' . $numberStep . '"' : '' ?> class="mt-1.5 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                                         <?php endif; ?>
                                     </label>
+                                    <?php endif; ?>
                                 <?php endforeach; ?>
                             </div>
                             <div class="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
-                                <span class="text-xs text-gray-500">This saves only the fields above and records the correction.</span>
-                                <button type="submit" class="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark">Save correction</button>
+                                <span class="text-xs text-gray-500">Only the corrected fields are saved and logged.</span>
+                                <button type="submit" class="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">Save correction</button>
                             </div>
                         </form>
                     </details>
@@ -362,19 +434,26 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
     <?php
 };
 ?>
-<div class="space-y-6">
+<div class="detail-page flex flex-col gap-6">
     <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative flex flex-col gap-6 px-6 py-7 sm:flex-row sm:items-end sm:justify-between sm:px-8">
-            <div class="relative z-10 max-w-3xl">
+        <div class="relative z-10 flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= BASE_URL ?>/master/documents"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back to Document Registry">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <div class="min-w-0 flex-1">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">Super Admin · Document Registry</p>
                 <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Correction Workspace</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100"><?= $h($document['tracking_number']) ?> · Correct accidental spelling or selection errors while preserving workflow history.</p>
             </div>
-            <div class="relative z-10 flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <span class="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white">
                     <?= $h($document['status_name'] ?? 'Status unavailable') ?>
                 </span>
-                <a href="<?= BASE_URL ?>/master/documents" class="inline-flex justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow-sm transition hover:bg-blue-50">Back to registry</a>
             </div>
             <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
             <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
@@ -382,19 +461,23 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
     </section>
 
     <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+        <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white px-4 py-3.5 shadow-sm">
+            <span class="absolute inset-x-0 top-0 h-1 bg-primary"></span>
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Tracking number</p>
             <p class="mt-1 text-sm font-semibold text-gray-900"><?= $h($document['tracking_number']) ?></p>
         </div>
-        <div class="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+        <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white px-4 py-3.5 shadow-sm">
+            <span class="absolute inset-x-0 top-0 h-1 bg-indigo-500"></span>
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Document type</p>
             <p class="mt-1 text-sm font-semibold text-gray-900"><?= $h($document['document_type_name'] ?? 'Not assigned') ?></p>
         </div>
-        <div class="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+        <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white px-4 py-3.5 shadow-sm">
+            <span class="absolute inset-x-0 top-0 h-1 bg-amber-500"></span>
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Current division</p>
             <p class="mt-1 text-sm font-semibold text-gray-900"><?= $h(str_replace('_', ' ', $document['current_phase'])) ?></p>
         </div>
-        <div class="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+        <div class="relative overflow-hidden rounded-xl border border-gray-200 bg-white px-4 py-3.5 shadow-sm">
+            <span class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></span>
             <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Date received</p>
             <p class="mt-1 text-sm font-semibold text-gray-900"><?= $h($document['date_received']) ?></p>
         </div>
@@ -437,7 +520,7 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
                 </label>
                 <label class="block text-sm font-medium text-gray-700 md:col-span-2">
                     Subject matter <span class="text-red-500">*</span>
-                    <textarea name="subject_matter" rows="3" required class="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $h($formData['subject_matter']) ?></textarea>
+                    <textarea name="subject_matter" rows="3" maxlength="65535" required class="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $h($formData['subject_matter']) ?></textarea>
                 </label>
                 <label class="block text-sm font-medium text-gray-700">
                     Date received <span class="text-red-500">*</span>
@@ -450,12 +533,13 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
             </div>
         </section>
 
-        <section class="rounded-2xl border border-gray-200 bg-white p-6">
-            <div class="mb-5">
+        <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div class="border-b border-gray-100 bg-gray-50/80 px-6 py-5">
+                <p class="text-xs font-semibold uppercase tracking-wide text-primary">Submitting party</p>
                 <h2 class="text-lg font-semibold text-gray-900">Source information</h2>
                 <p class="mt-1 text-sm text-gray-500">Update the submitting source and contact details if they were recorded incorrectly.</p>
             </div>
-            <div class="grid gap-5 md:grid-cols-2">
+            <div class="grid gap-5 p-6 md:grid-cols-2">
                 <label class="block text-sm font-medium text-gray-700 md:col-span-2">
                     Source type <span class="text-red-500">*</span>
                     <select name="source_type_id" id="source_type_id" required class="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
@@ -538,15 +622,15 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
                     </label>
                     <label class="block text-sm font-medium text-gray-700 md:col-span-2">
                         Source address
-                        <textarea name="source_address" id="source_address" rows="2" class="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $h($formData['source_address']) ?></textarea>
+                        <textarea name="source_address" id="source_address" rows="2" maxlength="65535" class="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $h($formData['source_address']) ?></textarea>
                     </label>
                 </div>
                 <label class="block text-sm font-medium text-gray-700 md:col-span-2">
                     Remarks
-                    <textarea name="remarks" rows="3" class="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $h($formData['remarks']) ?></textarea>
+                    <textarea name="remarks" rows="3" maxlength="65535" class="mt-1.5 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $h($formData['remarks']) ?></textarea>
                 </label>
             </div>
-            <div class="mt-6 flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:justify-end">
+            <div class="flex flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50/60 px-6 py-4 sm:flex-row sm:justify-end">
                 <a href="<?= BASE_URL ?>/master/documents" class="rounded-xl border border-gray-200 px-5 py-2.5 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</a>
                 <button type="submit" class="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">Save document corrections</button>
             </div>
@@ -554,9 +638,19 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
     </form>
 
     <section class="space-y-4">
-        <div>
-            <h2 class="text-xl font-bold text-gray-900">Legislative details</h2>
-            <p class="mt-1 text-sm text-gray-500">Open a record only when it needs correction. Each save affects the selected fields only.</p>
+        <div class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div class="flex items-start gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6v12m-5-9h10M7 15h10M5 3.75h14A1.25 1.25 0 0120.25 5v14A1.25 1.25 0 0119 20.25H5A1.25 1.25 0 013.75 19V5A1.25 1.25 0 015 3.75z"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">Legislative details</h2>
+                    <p class="mt-1 text-sm text-gray-500">Review only editable record fields. Workflow decisions stay protected; each correction is recorded.</p>
+                </div>
+            </div>
+            <span class="self-start rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 sm:self-center">Correction mode</span>
         </div>
         <div class="grid gap-4 xl:grid-cols-2">
             <?php $renderLegislativeEditors('Plenary', [
@@ -593,6 +687,77 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
             <p class="rounded-xl border border-gray-200 bg-white px-5 py-4 text-sm text-gray-500">No Plenary or Committee legislative records are linked to this document yet.</p>
         <?php endif; ?>
     </section>
+    <script>
+        document.querySelectorAll('[data-legislative-file-field]').forEach((field) => {
+            const attachmentId = field.querySelector('[data-attachment-id]');
+            const existingAttachment = field.querySelector('[data-existing-attachment]');
+            const removedMessage = field.querySelector('[data-removed-attachment]');
+            const fileInput = field.querySelector('[data-attachment-file]');
+            const selectedFile = field.querySelector('[data-selected-file]');
+            const fileAction = field.querySelector('[data-file-action]');
+            const removeButton = field.querySelector('[data-remove-attachment]');
+            const isRequired = fileInput.dataset.required === '1';
+            const defaultText = selectedFile.dataset.defaultText;
+
+            fileInput.required = attachmentId.value === '' && isRequired;
+
+            if (removeButton) {
+                removeButton.addEventListener('click', () => {
+                    attachmentId.value = '';
+                    existingAttachment.hidden = true;
+                    removedMessage.hidden = false;
+                    fileAction.textContent = 'Add file';
+                    fileInput.required = isRequired && fileInput.files.length === 0;
+                });
+            }
+
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length > 0) {
+                    if (fileInput.files[0].size > 25 * 1024 * 1024) {
+                        fileInput.setCustomValidity('The selected file must be 25 MB or smaller.');
+                        fileInput.reportValidity();
+                        fileInput.value = '';
+                        selectedFile.textContent = defaultText;
+                        return;
+                    }
+                    fileInput.setCustomValidity('');
+                    selectedFile.textContent = fileInput.files[0].name;
+                    fileAction.textContent = 'Change selected file';
+                    fileInput.required = false;
+                } else {
+                    fileInput.setCustomValidity('');
+                    selectedFile.textContent = defaultText;
+                    fileAction.textContent = attachmentId.value === '' ? 'Add file' : 'Replace file';
+                    fileInput.required = attachmentId.value === '' && isRequired;
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-opinion-type-select]').forEach((select) => {
+            const form = select.closest('form');
+            const complianceField = form.querySelector('[data-compliance-file-field]');
+            if (!complianceField) {
+                return;
+            }
+
+            const updateComplianceField = () => {
+                const isUnfavorable = select.value === 'UNFAVORABLE';
+                complianceField.hidden = !isUnfavorable;
+                complianceField.querySelector('[data-required-marker]').hidden = !isUnfavorable;
+                complianceField.querySelectorAll('input, button').forEach((control) => {
+                    control.disabled = !isUnfavorable;
+                });
+                const fileInput = complianceField.querySelector('[data-attachment-file]');
+                const attachmentId = complianceField.querySelector('[data-attachment-id]');
+                fileInput.required = isUnfavorable
+                    && attachmentId.value === ''
+                    && fileInput.dataset.required === '1';
+            };
+
+            select.addEventListener('change', updateComplianceField);
+            updateComplianceField();
+        });
+    </script>
 
     <?php require __DIR__ . '/../../partials/document-action-timeline.php'; ?>
 

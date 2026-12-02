@@ -467,9 +467,14 @@ function arFormatFileSize(int $bytes): string {
                         </label>
                         <input type="text" id="edit_approved_no" name="approved_no"
                                value="<?= htmlspecialchars($record['approved_no']) ?>"
+                               maxlength="100" autocomplete="off"
+                               data-validation-url="<?= htmlspecialchars(BASE_URL . '/admin/archived-records/validate-number', ENT_QUOTES, 'UTF-8') ?>"
+                               data-exclude-id="<?= (int) $record['id'] ?>"
+                               aria-describedby="edit_approved_no_status"
                                class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800
                                       focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                                required>
+                        <p id="edit_approved_no_status" class="mt-1 text-xs" role="status" aria-live="polite"></p>
                     </div>
                     <div>
                         <label for="edit_date_approved" class="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -1112,6 +1117,88 @@ document.addEventListener('click', (event) => {
 
 const editArchiveForm = document.querySelector('#editModal form[action$="/update"]');
 if (editArchiveForm) {
+    const approvedNo = editArchiveForm.querySelector('#edit_approved_no');
+    const approvedNoStatus = editArchiveForm.querySelector('#edit_approved_no_status');
+    let validationTimer = null;
+    let validationSequence = 0;
+    let submitAfterValidation = false;
+
+    async function validateApprovedNo() {
+        const requestSequence = ++validationSequence;
+        const number = approvedNo.value.trim();
+        if (!number || number.length > 100) return false;
+
+        approvedNo.setCustomValidity('');
+        approvedNoStatus.className = 'mt-1 text-xs text-gray-500';
+        approvedNoStatus.textContent = 'Checking number...';
+
+        const params = new URLSearchParams({
+            number: number,
+            exclude_id: approvedNo.dataset.excludeId
+        });
+        let response;
+        let result;
+        try {
+            response = await fetch(approvedNo.dataset.validationUrl + '?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            });
+            result = await response.json();
+        } catch (error) {
+            if (requestSequence !== validationSequence) return false;
+            throw error;
+        }
+        if (requestSequence !== validationSequence) return false;
+
+        const available = response.ok && result.available === true;
+        const message = result.message || 'Unable to verify this number.';
+        approvedNo.setCustomValidity(available ? '' : message);
+        approvedNoStatus.className = available
+            ? 'mt-1 text-xs text-green-700'
+            : 'mt-1 text-xs text-red-600';
+        approvedNoStatus.textContent = message;
+        return available;
+    }
+
+    approvedNo.addEventListener('input', function () {
+        validationSequence++;
+        approvedNo.setCustomValidity('');
+        approvedNoStatus.textContent = '';
+        window.clearTimeout(validationTimer);
+        if (approvedNo.value.trim()) {
+            validationTimer = window.setTimeout(function () {
+                validateApprovedNo().catch(function () {
+                    approvedNo.setCustomValidity('Unable to verify this number. Please try again.');
+                    approvedNoStatus.className = 'mt-1 text-xs text-red-600';
+                    approvedNoStatus.textContent = approvedNo.validationMessage;
+                });
+            }, 350);
+        }
+    });
+
+    editArchiveForm.addEventListener('submit', function (event) {
+        if (submitAfterValidation) {
+            submitAfterValidation = false;
+            return;
+        }
+
+        event.preventDefault();
+        if (!editArchiveForm.reportValidity()) return;
+        window.clearTimeout(validationTimer);
+        validateApprovedNo().then(function (available) {
+            if (!available || !editArchiveForm.reportValidity()) {
+                approvedNo.focus();
+                return;
+            }
+            submitAfterValidation = true;
+            editArchiveForm.requestSubmit();
+        }).catch(function () {
+            approvedNo.setCustomValidity('Unable to verify this number. Please try again.');
+            approvedNoStatus.className = 'mt-1 text-xs text-red-600';
+            approvedNoStatus.textContent = approvedNo.validationMessage;
+            approvedNo.reportValidity();
+        });
+    });
+
     editArchiveForm.addEventListener('submit', () => {
         const postFields = editArchiveForm.querySelector('[data-edit-archive-post]');
         postFields.replaceChildren();

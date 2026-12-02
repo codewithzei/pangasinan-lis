@@ -568,6 +568,15 @@ try {
                 && str_contains($controllerSrc, 'document_id NOT IN ({$lineagePlaceholders})')
                 && str_contains($controllerSrc, 'GET_LOCK')
                 && str_contains($controllerSrc, 'already used by an unrelated document'));
+
+        $routesSrc = (string) file_get_contents(__DIR__ . '/../routes/web.php');
+        $plenaryViewSrc = (string) file_get_contents(__DIR__ . '/../resources/views/plenary/inbox/show.php');
+        check('5.4: Live Proposed Number validation uses the same lineage duplicate check',
+            str_contains($controllerSrc, 'public function validateProposedNumber()')
+                && str_contains($controllerSrc, '$this->hasUnrelatedProposedNumber($documentId, $proposedNumber)')
+                && str_contains($routesSrc, "'plenary/inbox/proposed-number-validation'")
+                && str_contains($plenaryViewSrc, 'data-proposed-number-input')
+                && str_contains($plenaryViewSrc, 'setTimeout(validateProposedNumber, 350)'));
     } else {
         echo "  [SKIP] For Encoding status not seeded — skipping group 5." . PHP_EOL;
     }

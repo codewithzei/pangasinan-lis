@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../config/database.php';
  * Routes handled:
  *   GET   admin/archived-records           → index()        list + search/filter
  *   GET   admin/archived-records/show      → show()         detail view
+ *   GET   admin/archived-records/validate-number → validateApprovedNumber()
  *   POST  admin/archived-records/store     → store()        create new record
  *   POST  admin/archived-records/update    → update()       edit existing record
  *   POST  admin/archived-records/destroy   → destroy()      soft-delete
@@ -161,23 +162,7 @@ class ArchivedRecordsController
                 dt.badge_color                                   AS document_type_badge_color,
                 ar.document_type_id,
                 (SELECT COUNT(*) FROM archived_records_attachments
-                 WHERE archived_record_id = ar.id)               AS attachment_count,
-                (SELECT GROUP_CONCAT(
-                    COALESCE(CONCAT_WS(' ', sm.first_name, sm.last_name), ara.custom_author_name)
-                    ORDER BY ara.sort_order SEPARATOR ', ')
-                 FROM archived_records_authors ara
-                 LEFT JOIN sp_members sm ON ara.sp_member_id = sm.sp_member_id
-                 WHERE ara.archived_record_id = ar.id
-                   AND ara.author_role = 'AUTHOR'
-                )                                                AS authors_summary,
-                (SELECT GROUP_CONCAT(
-                    COALESCE(CONCAT_WS(' ', sm.first_name, sm.last_name), ara.custom_author_name)
-                    ORDER BY ara.sort_order SEPARATOR ', ')
-                 FROM archived_records_authors ara
-                 LEFT JOIN sp_members sm ON ara.sp_member_id = sm.sp_member_id
-                 WHERE ara.archived_record_id = ar.id
-                   AND ara.author_role = 'CO_AUTHOR'
-                )                                                AS coauthors_summary
+                 WHERE archived_record_id = ar.id)               AS attachment_count
             FROM archived_records ar
             LEFT JOIN document_types dt ON ar.document_type_id = dt.id
             WHERE {$whereClause}
@@ -372,6 +357,43 @@ class ArchivedRecordsController
     // =========================================================================
     // 3. Store (create)
     // =========================================================================
+
+    public function validateApprovedNumber(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        if (auth_id() === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $numberParam = $_GET['number'] ?? null;
+        $number = is_string($numberParam) ? trim($numberParam) : '';
+        $excludeIdParam = $_GET['exclude_id'] ?? null;
+        $validatedExcludeId = $excludeIdParam === null
+            ? 0
+            : (is_scalar($excludeIdParam) ? filter_var($excludeIdParam, FILTER_VALIDATE_INT) : false);
+        $excludeId = $validatedExcludeId === false ? -1 : (int) $validatedExcludeId;
+
+        if ($number === '' || mb_strlen($number) > 100 || $excludeId < 0) {
+            http_response_code(400);
+            echo json_encode([
+                'available' => false,
+                'message' => 'Enter an approved number up to 100 characters.',
+            ]);
+            return;
+        }
+
+        $available = !$this->isApprovedNumberTaken($number, $excludeId > 0 ? $excludeId : null);
+
+        echo json_encode([
+            'available' => $available,
+            'message' => $available
+                ? "{$number} is available."
+                : "Approved number \"{$number}\" already exists.",
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
 
     public function store(): void
     {
@@ -824,16 +846,7 @@ class ArchivedRecordsController
         } elseif (mb_strlen($data['approved_no']) > 100) {
             $errors[] = 'Approved number must be 100 characters or fewer.';
         } else {
-            // Unique check
-            $sql    = "SELECT id FROM archived_records WHERE approved_no = ? AND is_deleted = 0";
-            $params = [$data['approved_no']];
-            if ($excludeId !== null) {
-                $sql    .= " AND id != ?";
-                $params[] = $excludeId;
-            }
-            $check = $this->pdo->prepare($sql);
-            $check->execute($params);
-            if ($check->fetch()) {
+            if ($this->isApprovedNumberTaken($data['approved_no'], $excludeId)) {
                 $errors[] = "Approved number \"{$data['approved_no']}\" already exists.";
             }
         }
@@ -964,6 +977,31 @@ class ArchivedRecordsController
         }
 
         return $errors;
+    }
+
+    private function isApprovedNumberTaken(string $number, ?int $excludeId = null): bool
+    {
+        $sql = "SELECT 1 FROM archived_records WHERE approved_no = ? AND is_deleted = 0";
+        $params = [$number];
+        if ($excludeId !== null) {
+            $sql .= " AND id != ?";
+            $params[] = $excludeId;
+        }
+
+        $archivedCheck = $this->pdo->prepare($sql . " LIMIT 1");
+        $archivedCheck->execute($params);
+        if ($archivedCheck->fetch()) {
+            return true;
+        }
+
+        $filedCheck = $this->pdo->prepare("
+            SELECT 1
+            FROM document_approvals
+            WHERE approved_number = ?
+            LIMIT 1
+        ");
+        $filedCheck->execute([$number]);
+        return (bool) $filedCheck->fetch();
     }
 
     /** Roll back only when a transaction is still open. */

@@ -702,6 +702,74 @@ class CommitteeCommunicationsController
         require __DIR__ . '/../../../resources/views/committee/communications/agenda.php';
     }
 
+    public function validateAgendaNumber(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $userId = auth_id();
+        if ($userId === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $commIdParam = $_GET['comm_id'] ?? null;
+        $commId = is_scalar($commIdParam)
+            ? (int) filter_var($commIdParam, FILTER_VALIDATE_INT)
+            : 0;
+        $sequenceParam = $_GET['sequence'] ?? null;
+        $sequence = is_string($sequenceParam) ? trim($sequenceParam) : '';
+        if ($commId <= 0 || !preg_match('/^[A-Za-z0-9]{1,10}$/D', $sequence)) {
+            http_response_code(400);
+            echo json_encode([
+                'available' => false,
+                'message' => 'Enter an agenda sequence containing 1 to 10 letters or digits.',
+            ]);
+            return;
+        }
+
+        $comm = $this->loadCommWithDocument($commId);
+        if (!$comm) {
+            http_response_code(404);
+            echo json_encode(['available' => false, 'message' => 'Communication record not found.']);
+            return;
+        }
+        if ((int) ($comm['assigned_by'] ?? 0) !== $userId) {
+            http_response_code(403);
+            echo json_encode([
+                'available' => false,
+                'message' => 'You do not have ownership of this Communication record.',
+            ]);
+            return;
+        }
+        if ($this->isMotionForReconsideration($comm)) {
+            http_response_code(409);
+            echo json_encode([
+                'available' => false,
+                'message' => 'Motion for Reconsideration records do not use agenda scheduling.',
+            ]);
+            return;
+        }
+        if (!empty($comm['agenda_id'])) {
+            http_response_code(409);
+            echo json_encode([
+                'available' => false,
+                'message' => 'An agenda has already been scheduled for this communication.',
+            ]);
+            return;
+        }
+
+        $agendaNumber = $this->formatAgendaNumber($sequence);
+        $available = !$this->isAgendaNumberTaken($agendaNumber);
+        echo json_encode([
+            'available' => $available,
+            'number' => $agendaNumber,
+            'message' => $available
+                ? "{$agendaNumber} is available."
+                : "{$agendaNumber} is already in use.",
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     // =========================================================================
     // 5. Agenda Store  POST committee/communications/agenda
     // =========================================================================
@@ -733,7 +801,10 @@ class CommitteeCommunicationsController
         $documentId = (int) $comm['document_id'];
 
         // ── Collect inputs ────────────────────────────────────────────────────
-        $agendaNumber    = trim($_POST['agenda_number']    ?? '');
+        $agendaSequence  = trim($_POST['agenda_sequence']  ?? '');
+        $agendaNumber    = preg_match('/^[A-Za-z0-9]{1,10}$/D', $agendaSequence)
+            ? $this->formatAgendaNumber($agendaSequence)
+            : '';
         $agendaType      = trim($_POST['agenda_type']      ?? '');
         $agendaDate      = trim($_POST['agenda_date']      ?? '');
         $agendaTime      = trim($_POST['agenda_time']      ?? '');
@@ -745,10 +816,12 @@ class CommitteeCommunicationsController
         // ── Validation ────────────────────────────────────────────────────────
         $errors = [];
 
-        if ($agendaNumber === '') {
-            $errors[] = 'Agenda number is required.';
-        } elseif (mb_strlen($agendaNumber) > 50) {
-            $errors[] = 'Agenda number must not exceed 50 characters.';
+        if ($agendaSequence === '') {
+            $errors[] = 'Agenda number sequence is required.';
+        } elseif (!preg_match('/^[A-Za-z0-9]{1,10}$/D', $agendaSequence)) {
+            $errors[] = 'Agenda number sequence must contain 1 to 10 letters or digits.';
+        } elseif ($this->isAgendaNumberTaken($agendaNumber)) {
+            $errors[] = "Agenda Number \"{$agendaNumber}\" is already in use.";
         }
 
         if ($agendaType === '') {
@@ -852,6 +925,9 @@ class CommitteeCommunicationsController
             }
             if (!empty($lockedComm['agenda_id'])) {
                 throw new RuntimeException('An agenda has already been scheduled for this communication.');
+            }
+            if ($this->isAgendaNumberTaken($agendaNumber)) {
+                throw new RuntimeException("Agenda Number \"{$agendaNumber}\" is already in use.");
             }
 
             // 1. Username
@@ -1637,6 +1713,28 @@ class CommitteeCommunicationsController
     // =========================================================================
     // Private helpers
     // =========================================================================
+
+    private function formatAgendaNumber(string $sequence): string
+    {
+        $formattedSequence = ctype_digit($sequence)
+            ? str_pad($sequence, 3, '0', STR_PAD_LEFT)
+            : $sequence;
+
+        return sprintf(
+            'AG-%s-%04d',
+            $formattedSequence,
+            (int) date('Y')
+        );
+    }
+
+    private function isAgendaNumberTaken(string $agendaNumber): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id FROM agendas WHERE agenda_number = ? LIMIT 1'
+        );
+        $stmt->execute([$agendaNumber]);
+        return (bool) $stmt->fetchColumn();
+    }
 
     /** Require a logged-in user; redirect to login on failure. */
     private function requireAuth(): int

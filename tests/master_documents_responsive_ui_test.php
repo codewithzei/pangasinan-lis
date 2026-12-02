@@ -5,9 +5,16 @@ $view = (string) file_get_contents($root . '/resources/views/master/documents/in
 $controller = (string) file_get_contents($root . '/app/controllers/Master/DocumentRegistryController.php');
 
 $checks = [
+    'summary cards follow the routed documents card style' => str_contains($view, 'relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm')
+        && str_contains($view, 'All system documents')
+        && str_contains($view, 'Documents I Modified'),
     'document registry table uses the shared responsive card layout' => str_contains($view, "require __DIR__ . '/../../partials/responsive-inbox-table.php';")
         && str_contains($view, '<table class="inbox-responsive-table w-full text-left text-sm">')
         && str_contains($view, "['Tracking Number', 'Subject Matter / Type', 'Status', 'Division', 'Date Routed', 'Routed By', 'Actions']"),
+    'responsive document cards use the routed page action and status badge styles' => !str_contains($view, '#master-document-registry-list .inbox-responsive-table')
+        && str_contains($view, 'rounded-full px-2.5 py-1 text-xs font-semibold')
+        && str_contains($view, 'h-1.5 w-1.5 rounded-full')
+        && str_contains($view, '<span>Review</span>'),
     'mobile controls preserve search and modified-by-me filter state' => str_contains($view, 'id="master-documents-filter-sheet"')
         && str_contains($view, 'data-inbox-filter-target="#master-documents-filter-sheet"')
         && str_contains($view, 'name="search" value="<?= htmlspecialchars($search, ENT_QUOTES, \'UTF-8\') ?>"')

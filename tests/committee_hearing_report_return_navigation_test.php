@@ -59,10 +59,12 @@ $checks = [
         && str_contains($reportView, '$reportBackUrl')
         && str_contains($hearingIndex, 'hearingReportUrl(')
         && str_contains($hearingShow, '$createReportParams'),
-    'MFR create-report actions open the report form with hearing context' =>
+    'agenda-free recorded hearings can create reports regardless of document type' =>
         substr_count($hearingIndex, "hearingReportUrl((int) \$doc['document_id'], (int) \$doc['hearing_id']") === 4
         && str_contains($hearingController, 'LEFT JOIN agendas ag ON ag.id = ch.agenda_id')
-        && str_contains($hearingController, "document_type_name'] !== 'Motion for Reconsideration'")
+        && str_contains($hearingController, "ch.agenda_id IS NULL")
+        && str_contains($hearingController, "ch.outcome IS NOT NULL AND ch.outcome <> 'RESET'")
+        && !str_contains($hearingController, "dt.name = 'Motion for Reconsideration'\n                                AND ch.agenda_id IS NULL")
         && str_contains($hearingController, '$agendaId ?: null'),
 ];
 

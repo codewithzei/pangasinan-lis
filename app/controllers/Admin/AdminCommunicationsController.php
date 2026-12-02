@@ -42,7 +42,6 @@ class AdminCommunicationsController
 
         // Filters
         $search       = trim($_GET['search']   ?? '');
-        $filterStatus = trim($_GET['status']   ?? '');
         $filterCat    = trim($_GET['category'] ?? '');
 
         $filterConditions = [];
@@ -103,11 +102,6 @@ class AdminCommunicationsController
             $filterParams[]     = "%{$search}%";
         }
 
-        if ($filterStatus !== '') {
-            $filterConditions[] = 'ds.id = ?';
-            $filterParams[]     = $filterStatus;
-        }
-
         if ($filterCat !== '') {
             $filterConditions[] = 'cc.id = ?';
             $filterParams[]     = $filterCat;
@@ -122,7 +116,6 @@ class AdminCommunicationsController
             SELECT COUNT(DISTINCT d.id) AS total
             FROM documents d
             {$baseJoinCount}
-            LEFT JOIN document_statuses        ds ON ds.id = d.current_status_id
             LEFT JOIN communication_categories cc ON cc.id = d.communication_category_id
             WHERE 1=1 {$extraWhere}
         ";
@@ -145,9 +138,6 @@ class AdminCommunicationsController
                 d.time_received,
                 d.communication_category_id,
                 cc.name              AS communication_category_name,
-                ds.id                AS status_id,
-                ds.name              AS status,
-                ds.badge_color       AS status_badge_color,
                 nr.id                AS route_id,
                 nr.created_at        AS noted_at,
                 nr.remarks           AS route_remarks,
@@ -157,7 +147,6 @@ class AdminCommunicationsController
             FROM documents d
             {$baseJoinDetail}
             LEFT JOIN document_types           dt  ON dt.id  = d.document_type_id
-            LEFT JOIN document_statuses        ds  ON ds.id  = d.current_status_id
             LEFT JOIN communication_categories cc  ON cc.id  = d.communication_category_id
             LEFT JOIN user_accounts            rb  ON rb.id  = nr.routed_by
             LEFT JOIN user_info                rbi ON rbi.user_account_id = rb.id
@@ -169,14 +158,6 @@ class AdminCommunicationsController
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([...$filterParams, $perPage, $offset]);
         $documents = $stmt->fetchAll();
-
-        // Dropdown filter options
-        $documentStatuses = $this->pdo->query("
-            SELECT id, name
-            FROM document_statuses
-            WHERE is_active = 1 AND is_deleted = 0
-            ORDER BY name ASC
-        ")->fetchAll();
 
         $communicationCategories = $this->pdo->query("
             SELECT id, name

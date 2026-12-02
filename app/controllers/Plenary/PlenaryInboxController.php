@@ -566,6 +566,56 @@ class PlenaryInboxController
         require __DIR__ . '/../../../resources/views/plenary/inbox/show.php';
     }
 
+    public function validateProposedNumber(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $userId = auth_id();
+        if ($userId === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $documentIdParam = $_GET['document_id'] ?? null;
+        $documentId = is_scalar($documentIdParam)
+            ? (int) filter_var($documentIdParam, FILTER_VALIDATE_INT)
+            : 0;
+        $proposedNumberParam = $_GET['proposed_number'] ?? null;
+        $proposedNumber = is_string($proposedNumberParam) ? trim($proposedNumberParam) : '';
+        if ($documentId <= 0 || $proposedNumber === '' || mb_strlen($proposedNumber) > 50) {
+            http_response_code(400);
+            echo json_encode(['available' => false, 'message' => 'Enter a valid Proposed Number.']);
+            return;
+        }
+
+        $plenaryRoleId = $this->requirePlenaryRoleId();
+        $assignmentStmt = $this->pdo->prepare("
+            SELECT 1
+            FROM document_assignments
+            WHERE document_id = ?
+              AND assigned_to_role_id = ?
+              AND decision = 'ACCEPTED'
+              AND completed_at IS NULL
+              AND (accepted_by = ? OR assigned_to_user_id = ?)
+            LIMIT 1
+        ");
+        $assignmentStmt->execute([$documentId, $plenaryRoleId, $userId, $userId]);
+        if (!$assignmentStmt->fetchColumn()) {
+            http_response_code(403);
+            echo json_encode(['available' => false, 'message' => 'You do not have access to process this document.']);
+            return;
+        }
+
+        $available = !$this->hasUnrelatedProposedNumber($documentId, $proposedNumber);
+        echo json_encode([
+            'available' => $available,
+            'message' => $available
+                ? 'Proposed Number is available.'
+                : 'This Proposed Number is already used by an unrelated document.',
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     // =========================================================================
     // 3. Accept action (POST plenary/inbox/accept)
     // =========================================================================
@@ -1323,30 +1373,18 @@ class PlenaryInboxController
             }
         }
 
-        if (!$isCommunication && $proposedNumber !== '') {
-            $lineageDocumentIds = $this->docService->getResubmissionLineageDocumentIds($documentId);
-            $lineagePlaceholders = implode(',', array_fill(0, count($lineageDocumentIds), '?'));
-
-            $duplicateStmt = $this->pdo->prepare("
-                SELECT document_id
-                FROM plenary_document_details
-                WHERE LOWER(TRIM(proposed_number)) = LOWER(TRIM(?))
-                  AND document_id NOT IN ({$lineagePlaceholders})
-                LIMIT 1
-            ");
-            $duplicateStmt->execute([$proposedNumber, ...$lineageDocumentIds]);
-            if ($duplicateStmt->fetch()) {
-                $this->releaseProposedNumberLock();
-                if ($this->pdo->inTransaction()) {
-                    $this->pdo->rollBack();
-                }
-                flash_set(
-                    'errors',
-                    ['Proposed Number "' . htmlspecialchars($proposedNumber) . '" is already used by an unrelated document.']
-                );
-                old_set($_POST);
-                redirect('plenary/inbox/show?id=' . $documentId);
+        if (!$isCommunication && $proposedNumber !== ''
+            && $this->hasUnrelatedProposedNumber($documentId, $proposedNumber)) {
+            $this->releaseProposedNumberLock();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
             }
+            flash_set(
+                'errors',
+                ['Proposed Number "' . htmlspecialchars($proposedNumber) . '" is already used by an unrelated document.']
+            );
+            old_set($_POST);
+            redirect('plenary/inbox/show?id=' . $documentId);
         }
 
         if ($updateStandardSequence) {
@@ -2225,6 +2263,26 @@ class PlenaryInboxController
             }
             $this->processingLockNames[] = $lockName;
         }
+    }
+
+    private function hasUnrelatedProposedNumber(int $documentId, string $proposedNumber): bool
+    {
+        $lineageDocumentIds = $this->docService->getResubmissionLineageDocumentIds($documentId);
+        if (empty($lineageDocumentIds)) {
+            $lineageDocumentIds = [$documentId];
+        }
+        $lineagePlaceholders = implode(',', array_fill(0, count($lineageDocumentIds), '?'));
+
+        $duplicateStmt = $this->pdo->prepare("
+            SELECT document_id
+            FROM plenary_document_details
+            WHERE LOWER(TRIM(proposed_number)) = LOWER(TRIM(?))
+              AND document_id NOT IN ({$lineagePlaceholders})
+            LIMIT 1
+        ");
+        $duplicateStmt->execute([$proposedNumber, ...$lineageDocumentIds]);
+
+        return (bool) $duplicateStmt->fetch();
     }
 
     private function releaseProposedNumberLock(): void

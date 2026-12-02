@@ -7,10 +7,8 @@ $pageSubtitle            = $pageSubtitle            ?? '';
 $totalNoted              = $totalNoted              ?? 0;
 $totalRows               = $totalRows               ?? 0;
 $search                  = $search                  ?? '';
-$filterStatus            = $filterStatus            ?? '';
 $filterCat               = $filterCat               ?? '';
 $documents               = $documents               ?? [];
-$documentStatuses        = $documentStatuses        ?? [];
 $communicationCategories = $communicationCategories ?? [];
 $totalPages              = $totalPages              ?? 1;
 $page                    = $page                    ?? 1;
@@ -51,7 +49,7 @@ $page                    = $page                    ?? 1;
             </div>
             <p class="text-xs text-gray-500">Noted documents and available categories</p>
         </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
             <!-- Total Noted -->
             <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -69,26 +67,6 @@ $page                    = $page                    ?? 1;
                     </div>
                 </div>
                 <p class="mt-3 text-[11px] text-gray-400">Documents marked as Noted by Admin</p>
-            </article>
-
-            <!-- Filtered count -->
-            <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <span class="absolute inset-x-0 top-0 h-1 bg-blue-500"></span>
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-sm text-gray-500">Filtered Results</p>
-                        <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($totalRows) ?></p>
-                    </div>
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
-                                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13
-                                     13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293
-                                     6.707A1 1 0 013 6V4z"/>
-                        </svg>
-                    </div>
-                </div>
-                <p class="mt-3 text-[11px] text-gray-400">Records matching the current filters</p>
             </article>
 
             <!-- Categories -->
@@ -146,19 +124,10 @@ $page                    = $page                    ?? 1;
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <select name="status" aria-label="Filter by status"
-                        class="w-40 min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                    <option value="">All statuses</option>
-                    <?php foreach ($documentStatuses as $statusOption): ?>
-                        <option value="<?= (int) $statusOption['id'] ?>" <?= (string) $filterStatus === (string) $statusOption['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($statusOption['name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
                 <button type="submit" class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                     Filter
                 </button>
-                <?php if ($search !== '' || $filterCat !== '' || $filterStatus !== ''): ?>
+                <?php if ($search !== '' || $filterCat !== ''): ?>
                     <a href="<?= BASE_URL ?>/admin/communications"
                        class="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition text-center">
                         Clear
@@ -169,7 +138,6 @@ $page                    = $page                    ?? 1;
             <div class="flex min-w-0 items-center gap-2 xl:hidden">
                 <form method="GET" action="<?= BASE_URL ?>/admin/communications" class="relative min-w-0 flex-1">
                     <input type="hidden" name="category" value="<?= htmlspecialchars($filterCat) ?>">
-                    <input type="hidden" name="status" value="<?= htmlspecialchars($filterStatus) ?>">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -185,7 +153,7 @@ $page                    = $page                    ?? 1;
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
                     </svg>
-                    <?php if ($filterCat !== '' || $filterStatus !== ''): ?>
+                    <?php if ($filterCat !== ''): ?>
                         <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
                     <?php endif; ?>
                 </button>
@@ -211,20 +179,10 @@ $page                    = $page                    ?? 1;
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <label for="communications-status-filter" class="mb-1 block text-xs font-medium text-gray-600">Status</label>
-                <select id="communications-status-filter" name="status"
-                        class="mb-4 w-full rounded-lg border border-gray-200 px-3 py-3 text-sm">
-                    <option value="">All statuses</option>
-                    <?php foreach ($documentStatuses as $statusOption): ?>
-                        <option value="<?= (int) $statusOption['id'] ?>" <?= (string) $filterStatus === (string) $statusOption['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($statusOption['name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
                 <button type="submit" class="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white">
                     Apply Filter
                 </button>
-                <?php if ($search !== '' || $filterCat !== '' || $filterStatus !== ''): ?>
+                <?php if ($search !== '' || $filterCat !== ''): ?>
                     <a href="<?= BASE_URL ?>/admin/communications"
                        class="mt-2 block w-full rounded-lg border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700">
                         Clear filters
@@ -239,11 +197,9 @@ $page                    = $page                    ?? 1;
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="px-6 py-3 font-bold">Document Type</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
                         <th class="px-6 py-3 font-bold">Communication Category</th>
                         <th class="px-6 py-3 font-bold">Date Noted</th>
-                        <th class="px-6 py-3 font-bold">Current Status</th>
                         <th class="px-6 py-3 font-bold">Noted By</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
@@ -251,7 +207,7 @@ $page                    = $page                    ?? 1;
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($documents)): ?>
                         <tr>
-                            <td colspan="8" class="px-6 py-16 text-center">
+                            <td colspan="6" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center
                                             rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -263,7 +219,7 @@ $page                    = $page                    ?? 1;
                                 </div>
                                 <p class="mt-4 text-sm font-medium text-gray-700">No communications found.</p>
                                 <p class="mt-1 text-xs text-gray-500">
-                                    <?= ($search !== '' || $filterCat !== '' || $filterStatus !== '')
+                                    <?= ($search !== '' || $filterCat !== '')
                                         ? 'Try adjusting your search criteria or clearing filters.'
                                         : 'Communication documents marked as Noted will appear here.' ?>
                                 </p>
@@ -271,8 +227,6 @@ $page                    = $page                    ?? 1;
                         </tr>
                     <?php else: ?>
                         <?php foreach ($documents as $doc): ?>
-                            <?php $statusColor = !empty($doc['status_badge_color'])
-                                ? $doc['status_badge_color'] : '#6B7280'; ?>
                             <tr class="hover:bg-gray-50/50 transition">
 
                                 <!-- Tracking number -->
@@ -285,20 +239,18 @@ $page                    = $page                    ?? 1;
                                     </div>
                                 </td>
 
-                                <!-- Subject matter -->
+                                <!-- Subject matter + document type -->
                                 <td class="px-6 py-4">
                                     <div class="break-words text-sm font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['subject_matter']) ?>
                                     </div>
-                                </td>
-
-                                <!-- Document type -->
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>1a;
-                                                 color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>;">
-                                        <?= htmlspecialchars($doc['document_type_name'] ?? '—') ?>
-                                    </span>
+                                    <div class="mt-1">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                              style="background-color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>1a;
+                                                     color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>;">
+                                            <?= htmlspecialchars($doc['document_type_name'] ?? '—') ?>
+                                        </span>
+                                    </div>
                                 </td>
 
                                 <!-- Communication category -->
@@ -327,15 +279,6 @@ $page                    = $page                    ?? 1;
                                     <div class="text-xs text-gray-500">
                                         <?= htmlspecialchars(date('g:i A', strtotime($doc['noted_at']))) ?>
                                     </div>
-                                </td>
-
-                                <!-- Status -->
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                        <?= htmlspecialchars($doc['status'] ?? '—') ?>
-                                    </span>
                                 </td>
 
                                 <!-- Noted by -->
@@ -379,15 +322,13 @@ $page                    = $page                    ?? 1;
                 <div class="px-5 py-12 text-center">
                     <p class="text-sm font-medium text-gray-700">No communications found.</p>
                     <p class="mt-1 text-xs text-gray-500">
-                        <?= ($search !== '' || $filterCat !== '' || $filterStatus !== '')
+                        <?= ($search !== '' || $filterCat !== '')
                             ? 'Try adjusting your search or filters.'
                             : 'Communication documents marked as Noted will appear here.' ?>
                     </p>
                 </div>
             <?php else: ?>
                 <?php foreach ($documents as $doc): ?>
-                    <?php $statusColor = !empty($doc['status_badge_color'])
-                        ? $doc['status_badge_color'] : '#6B7280'; ?>
                     <article class="px-5 py-5">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
@@ -420,14 +361,6 @@ $page                    = $page                    ?? 1;
                                     <?= htmlspecialchars(date('M j, Y', strtotime($doc['noted_at']))) ?>
                                     <span class="text-xs text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($doc['noted_at']))) ?></span>
                                 </p>
-                            </div>
-                            <div>
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Current Status</p>
-                                <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                      style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                    <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                    <?= htmlspecialchars($doc['status'] ?? '—') ?>
-                                </span>
                             </div>
                             <div class="min-w-0">
                                 <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Noted By</p>
@@ -463,15 +396,13 @@ $page                    = $page                    ?? 1;
                 <div class="px-5 py-12 text-center">
                     <p class="text-sm font-medium text-gray-700">No communications found.</p>
                     <p class="mt-1 text-xs text-gray-500">
-                        <?= ($search !== '' || $filterCat !== '' || $filterStatus !== '')
+                        <?= ($search !== '' || $filterCat !== '')
                             ? 'Try adjusting your search or filters.'
                             : 'Communication documents marked as Noted will appear here.' ?>
                     </p>
                 </div>
             <?php else: ?>
                 <?php foreach ($documents as $doc): ?>
-                    <?php $statusColor = !empty($doc['status_badge_color'])
-                        ? $doc['status_badge_color'] : '#6B7280'; ?>
                     <article class="px-5 py-5">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
@@ -504,14 +435,6 @@ $page                    = $page                    ?? 1;
                                     <?= htmlspecialchars(date('M j, Y', strtotime($doc['noted_at']))) ?>
                                     <span class="text-xs text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($doc['noted_at']))) ?></span>
                                 </p>
-                            </div>
-                            <div>
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Current Status</p>
-                                <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                      style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                    <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                    <?= htmlspecialchars($doc['status'] ?? '—') ?>
-                                </span>
                             </div>
                             <div class="min-w-0">
                                 <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Noted By</p>
@@ -555,7 +478,6 @@ $page                    = $page                    ?? 1;
                 $qArgs = [];
                 if ($search !== '')       $qArgs['search']   = $search;
                 if ($filterCat !== '')    $qArgs['category'] = $filterCat;
-                if ($filterStatus !== '') $qArgs['status']   = $filterStatus;
                 $qs = !empty($qArgs) ? '&' . http_build_query($qArgs) : '';
                 ?>
                 <?php if ($page > 1): ?>

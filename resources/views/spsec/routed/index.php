@@ -168,8 +168,8 @@ function formatCurrentLocation(array $doc): string
         <?php
         $responsiveInboxId = 'spsec-routed-list';
         $responsiveInboxLabels = [
-            'Tracking Number', 'Subject Matter', 'Routed To', 'Current Phase',
-            'Date Routed', 'Current Status', 'Routed By', 'Action',
+            'Tracking Number', 'Subject Matter / Type', 'Status', 'Division',
+            'Date Routed', 'Routed To', 'Action',
         ];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
@@ -335,19 +335,18 @@ function formatCurrentLocation(array $doc): string
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="px-6 py-3 font-bold">Routed To</th>
-                        <th class="px-6 py-3 font-bold">Current Phase</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Type</th>
+                        <th class="px-6 py-3 font-bold">Status</th>
+                        <th class="px-6 py-3 font-bold">Division</th>
                         <th class="px-6 py-3 font-bold">Date Routed</th>
-                        <th class="px-6 py-3 font-bold">Current Status</th>
-                        <th class="px-6 py-3 font-bold">Routed By</th>
+                        <th class="px-6 py-3 font-bold">Routed To</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($documents)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="8" class="px-6 py-16 text-center">
+                            <td colspan="7" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -398,46 +397,6 @@ function formatCurrentLocation(array $doc): string
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- Routed to: Plenary or Committee -->
-                                <td class="px-6 py-4">
-                                    <?php if ($doc['to_phase'] === 'PLENARY'): ?>
-                                        <span class="inline-flex max-w-full items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
-                                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                                            </svg>
-                                            Plenary
-                                        </span>
-                                    <?php elseif ($doc['to_phase'] === 'COMMITTEE'): ?>
-                                        <span class="inline-flex max-w-full items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-                                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a4 4 0 00-4-4h-1M9 20H4v-2a4 4 0 014-4h1m4-4a4 4 0 100-8 4 4 0 000 8z"/>
-                                            </svg>
-                                            <?= htmlspecialchars(!empty($doc['committee_name']) ? $doc['committee_name'] : 'Committee') ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-500 font-medium">
-                                            <?= htmlspecialchars($destination) ?>
-                                        </span>
-                                    <?php endif; ?>
-                                </td>
-
-                                <!-- Current location -->
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center rounded-lg bg-gray-100 border border-gray-200 px-2.5 py-0.5 text-xs font-medium text-gray-800">
-                                        <?= htmlspecialchars($currentLocation) ?>
-                                    </span>
-                                </td>
-
-                                <!-- Date routed -->
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm text-gray-900 font-medium">
-                                        <?= htmlspecialchars(date('M j, Y', strtotime($doc['routed_at']))) ?>
-                                    </div>
-                                    <div class="text-xs text-gray-500">
-                                        <?= htmlspecialchars(date('g:i A', strtotime($doc['routed_at']))) ?>
-                                    </div>
-                                </td>
-
                                 <!-- Current status -->
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
@@ -448,15 +407,31 @@ function formatCurrentLocation(array $doc): string
                                     </span>
                                 </td>
 
-                                <!-- Routed by -->
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <!-- Current division/phase -->
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
+                                        <?= htmlspecialchars($currentLocation) ?>
+                                    </span>
+                                </td>
+
+                                <!-- Date routed -->
+                                <td class="whitespace-nowrap px-6 py-4">
                                     <div class="text-sm font-medium text-gray-900">
-                                        <?= htmlspecialchars($doc['routed_by_username'] ?? '—') ?>
+                                        <?= htmlspecialchars(date('M j, Y', strtotime($doc['routed_at']))) ?>
                                     </div>
-                                    <?php if (!empty(trim($doc['routed_by_fullname'] ?? ''))): ?>
-                                        <div class="text-xs text-gray-400">
-                                            <?= htmlspecialchars(trim($doc['routed_by_fullname'])) ?>
-                                        </div>
+                                    <div class="text-xs text-gray-500">
+                                        <?= htmlspecialchars(date('g:i A', strtotime($doc['routed_at']))) ?>
+                                    </div>
+                                </td>
+
+                                <!-- Routed to: Plenary or Committee -->
+                                <td class="px-6 py-4">
+                                    <?php if ($destination !== '—'): ?>
+                                        <span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
+                                            <?= htmlspecialchars($destination) ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-xs text-gray-400">—</span>
                                     <?php endif; ?>
                                 </td>
 

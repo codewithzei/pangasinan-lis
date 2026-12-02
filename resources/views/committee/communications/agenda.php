@@ -96,15 +96,29 @@ ob_start();
                                    class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
                                 Agenda Number <span class="text-red-500">*</span>
                             </label>
-                            <input type="text"
-                                   id="agenda_number"
-                                   name="agenda_number"
-                                   value="<?= agendaOld('agenda_number') ?>"
-                                   maxlength="50"
-                                   required
-                                   placeholder="e.g. AG-2026-001"
-                                   class="block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm
-                                          focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                            <div class="flex items-center gap-2 font-sans text-sm">
+                                <span class="shrink-0 text-gray-600">AG -</span>
+                                <input type="text"
+                                       id="agenda_number"
+                                       name="agenda_sequence"
+                                       value="<?= agendaOld('agenda_sequence') ?>"
+                                       maxlength="10"
+                                       inputmode="text"
+                                       pattern="[A-Za-z0-9]{1,10}"
+                                       autocomplete="off"
+                                       required
+                                       data-validation-url="<?= htmlspecialchars(BASE_URL . '/committee/communications/agenda/validate-number', ENT_QUOTES, 'UTF-8') ?>"
+                                       aria-describedby="agendaNumberStatus agendaNumberHelp"
+                                       placeholder="001"
+                                       class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2
+                                              font-sans text-sm focus:border-teal-500 focus:outline-none
+                                              focus:ring-2 focus:ring-teal-500/20">
+                                <span class="shrink-0 text-gray-600">- <?= (int) date('Y') ?></span>
+                            </div>
+                            <p id="agendaNumberStatus" class="mt-1 text-xs" role="status" aria-live="polite"></p>
+                            <p id="agendaNumberHelp" class="mt-1.5 text-xs text-gray-400">
+                                Enter the sequence only (up to 10 letters or digits). The <span class="font-mono">AG</span> prefix and current year are added automatically.
+                            </p>
                         </div>
 
                         <!-- Agenda Type -------------------------------------->
@@ -295,14 +309,101 @@ ob_start();
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const form      = document.getElementById('agendaForm');
+    const form = document.getElementById('agendaForm');
     const submitBtn = document.getElementById('submitBtn');
-    if (form && submitBtn) {
-        form.addEventListener('submit', function () {
+    const sequenceInput = document.getElementById('agenda_number');
+    const status = document.getElementById('agendaNumberStatus');
+    if (!form || !submitBtn || !sequenceInput || !status) return;
+
+    let validationSequence = 0;
+    let validationTimer = null;
+
+    function showStatus(message, isAvailable) {
+        status.className = 'mt-1 text-xs ' + (isAvailable ? 'text-green-700' : 'text-red-600');
+        status.textContent = message;
+    }
+
+    async function validateAgendaNumber() {
+        const requestSequence = ++validationSequence;
+        const sequence = sequenceInput.value.trim();
+        if (!/^[A-Za-z0-9]{1,10}$/.test(sequence)) {
+            sequenceInput.setCustomValidity('Enter an agenda sequence containing 1 to 10 letters or digits.');
+            showStatus('Enter an agenda sequence containing 1 to 10 letters or digits.', false);
+            return false;
+        }
+
+        sequenceInput.setCustomValidity('');
+        status.className = 'mt-1 text-xs text-gray-500';
+        status.textContent = 'Checking agenda number...';
+
+        const params = new URLSearchParams({
+            comm_id: form.querySelector('input[name="comm_id"]').value,
+            sequence: sequence
+        });
+        let response;
+        let result;
+        try {
+            response = await fetch(sequenceInput.dataset.validationUrl + '?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            });
+            result = await response.json();
+        } catch (error) {
+            if (requestSequence !== validationSequence) return false;
+            throw error;
+        }
+
+        if (requestSequence !== validationSequence) return false;
+        const available = response.ok && result.available === true;
+        const message = result.message || 'Unable to verify this agenda number.';
+        sequenceInput.setCustomValidity(available ? '' : message);
+        showStatus(message, available);
+        return available;
+    }
+
+    sequenceInput.addEventListener('input', function () {
+        validationSequence++;
+        sequenceInput.setCustomValidity('');
+        status.textContent = '';
+        window.clearTimeout(validationTimer);
+        const sequence = sequenceInput.value.trim();
+        if (!sequence) return;
+        if (!/^[A-Za-z0-9]{1,10}$/.test(sequence)) {
+            const message = 'Enter an agenda sequence containing 1 to 10 letters or digits.';
+            sequenceInput.setCustomValidity(message);
+            showStatus(message, false);
+            return;
+        }
+        validationTimer = window.setTimeout(function () {
+            validateAgendaNumber().catch(function () {
+                sequenceInput.setCustomValidity('Unable to verify this agenda number. Please try again.');
+                showStatus(sequenceInput.validationMessage, false);
+            });
+        }, 350);
+    });
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+
+        window.clearTimeout(validationTimer);
+        validateAgendaNumber().then(function (available) {
+            if (!available || !form.checkValidity()) {
+                form.reportValidity();
+                sequenceInput.focus();
+                return;
+            }
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span>Scheduling\u2026</span>';
+            form.submit();
+        }).catch(function () {
+            sequenceInput.setCustomValidity('Unable to verify this agenda number. Please try again.');
+            showStatus(sequenceInput.validationMessage, false);
+            form.reportValidity();
         });
-    }
+    });
 });
 </script>
 

@@ -87,6 +87,39 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                 table-layout: fixed;
             }
 
+            .referred-table.referred-documents-table th:nth-child(1),
+            .referred-table.referred-documents-table td:nth-child(1) { width: 17%; }
+
+            .referred-table.referred-documents-table th:nth-child(2),
+            .referred-table.referred-documents-table td:nth-child(2) { width: 28%; }
+
+            .referred-table.referred-documents-table th:nth-child(3),
+            .referred-table.referred-documents-table td:nth-child(3) { width: 12%; }
+
+            .referred-table.referred-documents-table th:nth-child(4),
+            .referred-table.referred-documents-table td:nth-child(4) { width: 17%; }
+
+            .referred-table.referred-documents-table th:nth-child(5),
+            .referred-table.referred-documents-table td:nth-child(5) { width: 12%; }
+
+            .referred-table.referred-documents-table th:nth-child(6),
+            .referred-table.referred-documents-table td:nth-child(6) { width: 14%; }
+
+            .referred-table.ready-agenda-table th:nth-child(1),
+            .referred-table.ready-agenda-table td:nth-child(1) { width: 18%; }
+
+            .referred-table.ready-agenda-table th:nth-child(2),
+            .referred-table.ready-agenda-table td:nth-child(2) { width: 30%; }
+
+            .referred-table.ready-agenda-table th:nth-child(3),
+            .referred-table.ready-agenda-table td:nth-child(3) { width: 20%; }
+
+            .referred-table.ready-agenda-table th:nth-child(4),
+            .referred-table.ready-agenda-table td:nth-child(4) { width: 14%; }
+
+            .referred-table.ready-agenda-table th:nth-child(5),
+            .referred-table.ready-agenda-table td:nth-child(5) { width: 18%; }
+
             .referred-table th:nth-child(1),
             .referred-table td:nth-child(1) { width: 18%; }
 
@@ -412,12 +445,13 @@ $hasFilter = $search !== '' || $filterDocType > 0;
 
         <!-- Desktop table / mobile cards -->
         <div class="hidden overflow-x-auto 2xl:block">
-            <table class="referred-table w-full text-left text-sm">
+            <table class="referred-table referred-documents-table w-full text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-4 py-3 text-left font-bold">Subject Matter</th>
+                        <th class="px-6 py-3 font-bold">Tracking # / Cycle / Proposed Number</th>
+                        <th class="px-4 py-3 text-left font-bold">Subject Matter / Document Type</th>
                         <th class="px-6 py-3 font-bold">Date Referred</th>
+                        <th class="px-6 py-3 font-bold">Referred By</th>
                         <th class="px-4 py-3 text-left font-bold">Status</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
@@ -425,7 +459,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($documents)): ?>
                         <tr data-empty-row>
-                            <td data-label="" colspan="5" class="px-6 py-16 text-center">
+                            <td data-label="" colspan="6" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"
@@ -445,17 +479,22 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                             <?php
                             $dtColor = htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB');
                             $stColor = htmlspecialchars($doc['status_badge_color']        ?? '#6B7280');
+                            $referredByUsername = trim((string) ($doc['referred_by_username'] ?? ''));
+                            $referredByName = trim((string) ($doc['referred_by_name'] ?? ''));
+                            $referredByDisplay = $referredByUsername !== ''
+                                ? $referredByUsername
+                                : ($referredByName !== '' ? $referredByName : '—');
                             ?>
                             <tr class="transition hover:bg-gray-50/50">
 
                                 <!-- Tracking # + cycle -->
-                                <td data-label="Tracking Number" class="px-6 py-4">
+                                <td data-label="Tracking # / Cycle / Proposed Number" class="px-6 py-4">
                                     <div class="font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </div>
                                     <?php if (!empty($doc['proposed_number'])): ?>
                                         <div class="mt-1 text-xs text-gray-500">
-                                            <?= htmlspecialchars($doc['proposed_number']) ?>
+                                            Proposed: <span class="font-medium text-gray-700"><?= htmlspecialchars($doc['proposed_number']) ?></span>
                                         </div>
                                     <?php endif; ?>
                                     <?php if (!empty($doc['cycle_number'])): ?>
@@ -469,7 +508,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                 </td>
 
                                 <!-- Subject matter -->
-                                <td data-label="Subject Matter" class="px-4 py-4">
+                                <td data-label="Subject Matter / Document Type" class="px-4 py-4">
                                     <div class="text-sm text-gray-900 whitespace-normal break-words">
                                         <?= htmlspecialchars($doc['subject_matter'] ?? '—') ?>
                                     </div>
@@ -492,6 +531,18 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                         </div>
                                     <?php else: ?>
                                         <span class="text-xs text-gray-400">—</span>
+                                    <?php endif; ?>
+                                </td>
+
+                                <!-- Referred by -->
+                                <td data-label="Referred By" class="px-6 py-4">
+                                    <div class="text-sm font-medium text-gray-800">
+                                        <?= htmlspecialchars($referredByDisplay) ?>
+                                    </div>
+                                    <?php if ($referredByUsername !== '' && $referredByName !== '' && $referredByName !== $referredByUsername): ?>
+                                        <div class="text-xs text-gray-400">
+                                            <?= htmlspecialchars($referredByName) ?>
+                                        </div>
                                     <?php endif; ?>
                                 </td>
 
@@ -563,16 +614,27 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                     <?php
                     $dtColor = htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB');
                     $stColor = htmlspecialchars($doc['status_badge_color'] ?? '#6B7280');
+                    $referredByUsername = trim((string) ($doc['referred_by_username'] ?? ''));
+                    $referredByName = trim((string) ($doc['referred_by_name'] ?? ''));
+                    $referredByDisplay = $referredByUsername !== ''
+                        ? $referredByUsername
+                        : ($referredByName !== '' ? $referredByName : '—');
                     ?>
                     <article class="p-5 sm:p-6">
                         <div class="font-semibold text-gray-900"><?= htmlspecialchars($doc['tracking_number']) ?></div>
                         <?php if (!empty($doc['proposed_number'])): ?><div class="mt-1 text-xs text-gray-500">Proposed: <span class="font-medium text-gray-700"><?= htmlspecialchars($doc['proposed_number']) ?></span></div><?php endif; ?>
                         <?php if (!empty($doc['cycle_number'])): ?><div class="mt-1 text-xs text-gray-500">Cycle #<?= (int) $doc['cycle_number'] ?></div><?php endif; ?>
-                        <?php if (!empty($doc['endorsed_at'])): ?><div class="mt-1 text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($doc['endorsed_at']))) ?></div><?php endif; ?>
                         <p class="mt-4 whitespace-pre-wrap break-words text-gray-900"><?= htmlspecialchars($doc['subject_matter'] ?? '—') ?></p>
                         <?php if (!empty($doc['document_type_name'])): ?><span class="mt-2 inline-flex max-w-full rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background-color:<?= $dtColor ?>1a;color:<?= $dtColor ?>;"><?= htmlspecialchars($doc['document_type_name']) ?></span><?php endif; ?>
                         <dl class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
                             <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Date Referred</dt><dd class="mt-1 text-sm text-gray-700"><?= !empty($doc['endorsed_at']) ? htmlspecialchars(date('M j, Y', strtotime($doc['endorsed_at']))) : '—' ?></dd></div>
+                            <div>
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Referred By</dt>
+                                <dd class="mt-1 break-words text-sm font-medium text-gray-700"><?= htmlspecialchars($referredByDisplay) ?></dd>
+                                <?php if ($referredByUsername !== '' && $referredByName !== '' && $referredByName !== $referredByUsername): ?>
+                                    <dd class="text-xs text-gray-400"><?= htmlspecialchars($referredByName) ?></dd>
+                                <?php endif; ?>
+                            </div>
                             <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Status</dt><dd class="mt-1"><?php if (!empty($doc['status'])): ?><span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style="background-color:<?= $stColor ?>1a;color:<?= $stColor ?>;"><span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= $stColor ?>;"></span><?= htmlspecialchars($doc['status']) ?></span><?php else: ?><span class="text-xs text-gray-400">—</span><?php endif; ?></dd></div>
                         </dl>
                         <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-3">
@@ -1132,13 +1194,13 @@ $hasFilter = $search !== '' || $filterDocType > 0;
 
         <!-- Desktop table / mobile cards -->
         <div class="hidden overflow-x-auto 2xl:block">
-            <table class="referred-table w-full text-left text-sm">
+            <table class="referred-table ready-agenda-table w-full text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-4 py-3 text-left font-bold">Subject Matter</th>
-                        <th class="px-4 py-3 text-left font-bold">Status</th>
-                        <th class="px-6 py-3 font-bold">Resolved At</th>
+                        <th class="px-6 py-3 font-bold">Tracking # / Cycle / Proposed Number</th>
+                        <th class="px-4 py-3 text-left font-bold">Subject Matter / Document Type</th>
+                        <th class="px-4 py-3 text-left font-bold">Status / Resolution Notes</th>
+                        <th class="px-6 py-3 font-bold">Date Resolved</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
@@ -1171,13 +1233,13 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                             <tr class="hover:bg-gray-50/50 transition">
 
                                 <!-- Tracking # + cycle -->
-                                <td data-label="Tracking Number" class="px-6 py-4">
+                                <td data-label="Tracking # / Cycle / Proposed Number" class="px-6 py-4">
                                     <div class="font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </div>
                                     <?php if (!empty($doc['proposed_number'])): ?>
                                         <div class="mt-1 text-xs text-gray-500">
-                                            <?= htmlspecialchars($doc['proposed_number']) ?>
+                                            Proposed: <span class="font-medium text-gray-700"><?= htmlspecialchars($doc['proposed_number']) ?></span>
                                         </div>
                                     <?php endif; ?>
                                     <div class="mt-0.5">
@@ -1189,7 +1251,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                 </td>
 
                                 <!-- Subject matter -->
-                                <td data-label="Subject Matter" class="px-4 py-4">
+                                <td data-label="Subject Matter / Document Type" class="px-4 py-4">
                                     <div class="text-sm text-gray-900 whitespace-normal break-words">
                                         <?= htmlspecialchars($doc['subject_matter'] ?? '—') ?>
                                     </div>
@@ -1202,7 +1264,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                 </td>
 
                                 <!-- Status + resolution notes -->
-                                <td data-label="Status" class="px-4 py-4">
+                                <td data-label="Status / Resolution Notes" class="px-4 py-4">
                                     <?php if (!empty($doc['status'])): ?>
                                         <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1
                                                      text-xs font-semibold"
@@ -1214,15 +1276,16 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                         <span class="text-xs text-gray-400">—</span>
                                     <?php endif; ?>
                                     <?php if ($notes !== ''): ?>
-                                        <p class="mt-2 max-w-[180px] text-xs leading-5 text-gray-500 italic"
-                                           title="<?= htmlspecialchars($notes) ?>">
+                                        <p class="mt-2 whitespace-normal break-words text-xs leading-5 text-gray-500">
                                             <?= htmlspecialchars($notes) ?>
                                         </p>
+                                    <?php else: ?>
+                                        <p class="mt-2 text-xs text-gray-400">No resolution notes</p>
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- Resolved at -->
-                                <td data-label="Resolved At" class="px-6 py-4">
+                                <!-- Date resolved -->
+                                <td data-label="Date Resolved" class="px-6 py-4">
                                     <?php if (!empty($doc['resolved_at'])): ?>
                                         <div class="text-sm text-gray-900">
                                             <?= htmlspecialchars(date('M j, Y', strtotime($doc['resolved_at']))) ?>
@@ -1235,8 +1298,13 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- Action -->
+                                <!-- Actions -->
                                 <td data-label="Action" class="px-6 py-4 text-right">
+                                    <div class="flex flex-wrap justify-end gap-2">
+                                        <a href="<?= htmlspecialchars(referredDocumentViewUrl((int) $doc['document_id']), ENT_QUOTES, 'UTF-8') ?>"
+                                           class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50">
+                                            View Details
+                                        </a>
                                     <a href="<?= BASE_URL ?>/committee/referred/agenda?id=<?= (int) $doc['document_id'] ?>"
                                        class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200
                                               bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700
@@ -1248,6 +1316,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                         </svg>
                                         Schedule Agenda
                                     </a>
+                                    </div>
                                 </td>
 
                             </tr>
@@ -1271,17 +1340,22 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                         <?php if (!empty($doc['document_type_name'])): ?><span class="mt-2 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background-color:<?= $dtColor ?>1a;color:<?= $dtColor ?>;"><?= htmlspecialchars($doc['document_type_name']) ?></span><?php endif; ?>
                         <dl class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
                             <div class="sm:col-span-2">
-                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Status</dt>
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Status / Resolution Notes</dt>
                                 <dd class="mt-1">
                                     <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style="background-color:<?= $stColor ?>1a;color:<?= $stColor ?>;"><span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= $stColor ?>;"></span><?= htmlspecialchars($doc['status'] ?? '—') ?></span>
                                     <?php if ($notes !== ''): ?>
                                         <p class="mt-2 whitespace-normal break-words text-xs leading-5 text-gray-500 italic"><?= htmlspecialchars($notes) ?></p>
+                                    <?php else: ?>
+                                        <p class="mt-2 text-xs text-gray-400">No resolution notes</p>
                                     <?php endif; ?>
                                 </dd>
                             </div>
-                            <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Resolved At</dt><dd class="mt-1 text-sm text-gray-700"><?= !empty($doc['resolved_at']) ? htmlspecialchars(date('M j, Y', strtotime($doc['resolved_at']))) : '—' ?></dd></div>
+                            <div><dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Date Resolved</dt><dd class="mt-1 text-sm text-gray-700"><?= !empty($doc['resolved_at']) ? htmlspecialchars(date('M j, Y', strtotime($doc['resolved_at']))) : '—' ?></dd><dd class="text-xs text-gray-400"><?= !empty($doc['resolved_at']) ? htmlspecialchars(date('g:i A', strtotime($doc['resolved_at']))) : '' ?></dd></div>
                         </dl>
-                        <div class="mt-4 flex justify-end border-t border-gray-100 pt-3"><a href="<?= htmlspecialchars(referredDocumentViewUrl((int) $doc['document_id']), ENT_QUOTES, 'UTF-8') ?>" class="inline-flex max-w-56 items-center justify-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:border-primary hover:bg-blue-50 hover:text-primary"><span>View Details</span></a></div>
+                        <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-3">
+                            <a href="<?= htmlspecialchars(referredDocumentViewUrl((int) $doc['document_id']), ENT_QUOTES, 'UTF-8') ?>" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:border-primary hover:bg-blue-50 hover:text-primary"><span>View Details</span></a>
+                            <a href="<?= BASE_URL ?>/committee/referred/agenda?id=<?= (int) $doc['document_id'] ?>" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"><span>Schedule Agenda</span></a>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             <?php endif; ?>

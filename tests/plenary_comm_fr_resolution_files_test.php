@@ -44,6 +44,14 @@
  *     4.3  11 files are rejected (exceeds maximum)
  *     4.4  Mixed-valid batch of 3 files is accepted with all rows persisted
  *
+ *   Group 5 — First Reading number validation
+ *     5.1  Resolution output builds a PPR sequence number with free-form sequence text
+ *     5.2  Ordinance output builds a PPO sequence number with free-form sequence text
+ *     5.3  Final output changes update the displayed prefix
+ *     5.4  Sequence entry has no format pattern and uses a clear example
+ *     5.5  Resolution and proposed numbers used by another document are rejected
+ *     5.6  The current document's own numbers are not treated as collisions
+ *
  * Strategy
  * --------
  * - All DB writes run inside an outer transaction that is always rolled back,
@@ -523,6 +531,97 @@ $cnt4Stmt = $pdo->prepare("SELECT COUNT(*) AS cnt FROM plenary_comm_resolution_f
 $cnt4Stmt->execute([$doc2Id, $frId2]);
 $cnt4 = (int) $cnt4Stmt->fetchColumn();
 check('4.4 Mixed batch of 3 files — all rows persisted correctly', $cnt4 === 3, 'got ' . $cnt4);
+
+// ── Group 5 — First Reading number validation ────────────────────────────────
+require_once __DIR__ . '/../app/controllers/Plenary/PlenaryReadingController.php';
+$controllerReflection = new ReflectionClass(PlenaryReadingController::class);
+$controller = $controllerReflection->newInstanceWithoutConstructor();
+
+$pdoProperty = $controllerReflection->getProperty('pdo');
+$pdoProperty->setAccessible(true);
+$pdoProperty->setValue($controller, $pdo);
+$docServiceProperty = $controllerReflection->getProperty('docService');
+$docServiceProperty->setAccessible(true);
+$docServiceProperty->setValue($controller, new DocumentService($pdo));
+
+$builder = $controllerReflection->getMethod('buildCommFirstReadingProposedNumber');
+$builder->setAccessible(true);
+$year = date('Y');
+check(
+    '5.1 Resolution output preserves free-form sequence text',
+    $builder->invoke($controller, '12a', 'RESOLUTION') === "PPR-12a-{$year}"
+);
+check(
+    '5.2 Ordinance output preserves free-form sequence text',
+    $builder->invoke($controller, 'A-34b', 'ORDINANCE') === "PPO-A-34b-{$year}"
+);
+$firstReadingView = file_get_contents(__DIR__ . '/../resources/views/plenary/comm-first-reading/show.php');
+$plenaryInboxView = file_get_contents(__DIR__ . '/../resources/views/plenary/inbox/show.php');
+check(
+    '5.3 Final output changes update the prefix through an event listener',
+    str_contains($firstReadingView, "input.addEventListener('change', updateProposedNumberPrefix)")
+        && !str_contains($firstReadingView, 'onchange="updateProposedNumberPrefix()"')
+);
+check(
+    '5.4 Sequence entry has no format pattern and uses a clear example',
+    str_contains($firstReadingView, 'name="proposed_number_sequence"')
+        && !str_contains($firstReadingView, 'pattern="[0-9]{1,10}')
+);
+check(
+    '5.4 Sequence entry shows the 001 example and matches the inbox input design',
+    str_contains($firstReadingView, 'placeholder="001"')
+        && str_contains($firstReadingView, 'rounded-xl border border-gray-300 bg-white px-3 py-2 font-sans text-sm')
+);
+check(
+    '5.4 Prefix and year use the same font as the sequence in both number fields',
+    substr_count($firstReadingView, 'font-sans text-gray-600') >= 2
+        && substr_count($plenaryInboxView, 'font-sans text-gray-600') >= 2
+);
+
+$numberExists = $controllerReflection->getMethod('hasConflictingCommFirstReadingNumber');
+$numberExists->setAccessible(true);
+$firstResolution = $pdo->prepare('SELECT resolution_number FROM plenary_comm_first_reading WHERE document_id = ?');
+$firstResolution->execute([$docId]);
+$firstResolutionNumber = (string) $firstResolution->fetchColumn();
+$secondResolution = $pdo->prepare('SELECT resolution_number FROM plenary_comm_first_reading WHERE document_id = ?');
+$secondResolution->execute([$doc2Id]);
+$secondResolutionNumber = (string) $secondResolution->fetchColumn();
+$firstProposed = $pdo->prepare('SELECT proposed_number FROM plenary_comm_first_reading WHERE document_id = ?');
+$firstProposed->execute([$docId]);
+$firstProposedNumber = (string) $firstProposed->fetchColumn();
+$secondReadingNumber = 'SP Res. No. SR-TEST-' . $docId;
+$pdo->prepare("
+    INSERT INTO plenary_readings (document_id, reading_number, action, reading_date, performed_by)
+    VALUES (?, 2, 'APPROVED', CURDATE(), ?)
+")->execute([$docId, $plUserId]);
+$secondReadingId = (int) $pdo->lastInsertId();
+$pdo->prepare("
+    INSERT INTO plenary_second_reading_details (reading_id, document_id, approved_no)
+    VALUES (?, ?, ?)
+")->execute([$secondReadingId, $docId, $secondReadingNumber]);
+check(
+    '5.5 A resolution number used by another document is rejected',
+    $numberExists->invoke($controller, $doc2Id, 'resolution_number', $firstResolutionNumber) === true
+);
+check(
+    '5.5 A Second Reading approved number used by another document is rejected',
+    $numberExists->invoke($controller, $doc2Id, 'resolution_number', $secondReadingNumber) === true
+);
+check(
+    '5.5 A proposed number used by another document is rejected',
+    $numberExists->invoke($controller, $doc2Id, 'proposed_number', $firstProposedNumber) === true
+);
+$ownProposedNumber = 'PPR-' . $doc2Id . '-' . date('Y');
+$pdo->prepare('UPDATE plenary_comm_first_reading SET proposed_number = ? WHERE document_id = ?')
+    ->execute([$ownProposedNumber, $doc2Id]);
+check(
+    "5.6 The current document's own resolution number is not treated as a collision",
+    $numberExists->invoke($controller, $doc2Id, 'resolution_number', $secondResolutionNumber) === false
+);
+check(
+    "5.6 The current document's own proposed number is not treated as a collision",
+    $numberExists->invoke($controller, $doc2Id, 'proposed_number', $ownProposedNumber) === false
+);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Always roll back — no permanent side-effects

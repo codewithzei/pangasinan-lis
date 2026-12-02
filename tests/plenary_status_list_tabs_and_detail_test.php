@@ -470,10 +470,21 @@ try {
             && str_contains($readingController, 'empty($relatedMotions)')
             && str_contains($readingController, 'if (!$isFinalizedDocument && !$isResubmissionDetailView)'));
         $sidebarView = @file_get_contents(__DIR__ . '/../resources/views/layouts/sidebar.php');
-        check('C4g resubmission detail keeps Finalized Documents navigation highlighted',
+        check('C4g Plenary inbox resubmission detail returns to its source and keeps Inbox highlighted',
             $sidebarView !== false
             && str_contains($sidebarView, "\$currentRoute === 'plenary/resubmissions/show'")
+            && str_contains($sidebarView, "\$currentRoute = 'plenary/inbox';")
             && str_contains($sidebarView, "\$currentRoute = 'plenary/status-list';"));
+        check('C4g1 Plenary inbox resubmission history retains the originating document',
+            $readingController !== false
+            && str_contains($readingController, "\$_GET['source'] ?? '') === 'plenary/inbox'")
+            && str_contains($readingController, "\$_GET['return_document_id'] ?? 0")
+            && str_contains($readingController, "\$documentHistoryBackRoute = 'plenary/inbox/show?id=' . \$returnDocumentId;"));
+        $plenaryInboxView = @file_get_contents(__DIR__ . '/../resources/views/plenary/inbox/show.php');
+        check('C4g2 Plenary inbox resubmission links pass their source document',
+            $plenaryInboxView !== false
+            && str_contains($plenaryInboxView, "'source' => 'plenary/inbox'")
+            && str_contains($plenaryInboxView, "'return_document_id' => (int) \$documentId"));
         $resubmissionView = @file_get_contents(__DIR__ . '/../resources/views/partials/resubmission-relationship.php');
         $mfrView = @file_get_contents(__DIR__ . '/../resources/views/partials/mfr-relationship.php');
         check('C4h resubmission status badges use Admin soft-color badges with status dots',

@@ -1258,6 +1258,84 @@ class PlenaryReadingController
         require __DIR__ . '/../../../resources/views/plenary/second-reading/show.php';
     }
 
+    public function validateSecondReadingNumber(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $userId = auth_id();
+        if ($userId === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $documentIdParam = $_GET['document_id'] ?? null;
+        $documentId = is_scalar($documentIdParam)
+            ? (int) filter_var($documentIdParam, FILTER_VALIDATE_INT)
+            : 0;
+        $numberParam = $_GET['number'] ?? null;
+        $number = is_string($numberParam) ? trim($numberParam) : '';
+        if ($documentId <= 0 || $number === '' || mb_strlen($number) > 100) {
+            http_response_code(400);
+            echo json_encode([
+                'available' => false,
+                'message' => 'Enter a Resolution/Ordinance Number up to 100 characters.',
+            ]);
+            return;
+        }
+
+        if (!$this->isOwnedByUser($documentId, $userId)) {
+            http_response_code(403);
+            echo json_encode([
+                'available' => false,
+                'message' => 'You do not have access to process this document.',
+            ]);
+            return;
+        }
+
+        $document = $this->requireDocument($documentId);
+        $eligibleStatusIds = [
+            $this->requireStatusId('Awaiting Second Reading'),
+            $this->requireStatusId('Second Reading Deferred'),
+        ];
+        if (!in_array((int) $document['current_status_id'], $eligibleStatusIds, true)) {
+            http_response_code(409);
+            echo json_encode([
+                'available' => false,
+                'message' => 'This document is not eligible for Second Reading processing.',
+            ]);
+            return;
+        }
+
+        $finalDecision = $this->pdo->prepare("
+            SELECT id FROM plenary_readings
+            WHERE document_id = ? AND reading_number = 2 AND action IN ('APPROVED', 'WITHDRAWN')
+            LIMIT 1
+        ");
+        $finalDecision->execute([$documentId]);
+        if ($finalDecision->fetch()) {
+            http_response_code(409);
+            echo json_encode([
+                'available' => false,
+                'message' => 'A final Second Reading decision has already been recorded.',
+            ]);
+            return;
+        }
+
+        $available = !$this->hasConflictingCommFirstReadingNumber(
+            $documentId,
+            'resolution_number',
+            $number
+        );
+        echo json_encode([
+            'available' => $available,
+            'number' => $number,
+            'message' => $available
+                ? "{$number} is available."
+                : "{$number} is already used by an unrelated document.",
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     // =========================================================================
     // SECOND READING — Process POST
     // =========================================================================
@@ -1284,6 +1362,20 @@ class PlenaryReadingController
             flash_set('errors', $errors);
             old_set($_POST);
             redirect('plenary/second-reading/show?id=' . $documentId);
+        }
+        if ($action === 'APPROVED' && $this->isOwnedByUser($documentId, $userId)) {
+            $approvedNo = trim($_POST['approved_no'] ?? '');
+            if ($this->hasConflictingCommFirstReadingNumber(
+                $documentId,
+                'resolution_number',
+                $approvedNo
+            )) {
+                flash_set('errors', [
+                    "Resolution/Ordinance No. \"{$approvedNo}\" is already used by an unrelated document.",
+                ]);
+                old_set($_POST);
+                redirect('plenary/second-reading/show?id=' . $documentId);
+            }
         }
 
         // Stage compliance file BEFORE transaction (file I/O outside DB locks)
@@ -1940,6 +2032,20 @@ class PlenaryReadingController
             $resubmissionDetailQuery = '&' . http_build_query($detailContext);
         }
 
+        $isPlenaryInboxHistoryView = $isResubmissionDetailView
+            && ($_GET['source'] ?? '') === 'plenary/inbox';
+        if ($isPlenaryInboxHistoryView) {
+            $returnDocumentId = max(0, (int) ($_GET['return_document_id'] ?? 0));
+            if ($returnDocumentId > 0) {
+                $documentHistoryBackRoute = 'plenary/inbox/show?id=' . $returnDocumentId;
+                $documentHistoryBackLabel = 'Back to Plenary Inbox';
+                $resubmissionDetailQuery = '&' . http_build_query([
+                    'source' => 'plenary/inbox',
+                    'return_document_id' => $returnDocumentId,
+                ]);
+            }
+        }
+
         $isAdminHistoryView = $isResubmissionDetailView
             && str_starts_with((string) ($_GET['source'] ?? ''), 'admin/');
         if ($isAdminHistoryView) {
@@ -2188,13 +2294,14 @@ class PlenaryReadingController
             $approvedSubject = $document['subject_matter'];
         }
 
-        // Check uniqueness of approved_no
-        $dup = $this->pdo->prepare(
-            "SELECT id FROM plenary_second_reading_details WHERE approved_no = ? AND document_id != ? LIMIT 1"
-        );
-        $dup->execute([$approvedNo, $documentId]);
-        if ($dup->fetch()) {
-            throw new RuntimeException('Resolution/Ordinance No. "' . htmlspecialchars($approvedNo) . '" is already used by another document.');
+        if ($this->hasConflictingCommFirstReadingNumber(
+            $documentId,
+            'resolution_number',
+            $approvedNo
+        )) {
+            throw new RuntimeException(
+                "Resolution/Ordinance No. \"{$approvedNo}\" is already used by an unrelated document."
+            );
         }
 
         $approvedStatusId = $this->requireStatusId('Second Reading Approved');
@@ -3000,8 +3107,11 @@ class PlenaryReadingController
 
         switch ($action) {
             case 'APPROVED':
-                if (trim($_POST['approved_no'] ?? '') === '') {
+                $approvedNo = trim($_POST['approved_no'] ?? '');
+                if ($approvedNo === '') {
                     $errors[] = 'Resolution/Ordinance No. is required.';
+                } elseif (mb_strlen($approvedNo) > 100) {
+                    $errors[] = 'Resolution/Ordinance No. must not exceed 100 characters.';
                 }
                 $df = trim($_POST['date_finalized'] ?? '');
                 if ($df === '' || !$this->isValidDate($df)) {
@@ -3343,6 +3453,177 @@ class PlenaryReadingController
         require __DIR__ . '/../../../resources/views/plenary/comm-first-reading/show.php';
     }
 
+    public function validateCommFirstReadingNumber(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $userId = auth_id();
+        if ($userId === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $documentIdParam = $_GET['document_id'] ?? null;
+        $documentId = is_scalar($documentIdParam)
+            ? (int) filter_var($documentIdParam, FILTER_VALIDATE_INT)
+            : 0;
+        $fieldParam = $_GET['field'] ?? null;
+        $field = is_string($fieldParam) ? $fieldParam : '';
+        if ($documentId <= 0 || !in_array($field, ['resolution_number', 'proposed_number'], true)) {
+            http_response_code(400);
+            echo json_encode(['available' => false, 'message' => 'Invalid number validation request.']);
+            return;
+        }
+
+        if (!$this->isOwnedByUser($documentId, $userId)) {
+            http_response_code(403);
+            echo json_encode(['available' => false, 'message' => 'You do not have access to process this document.']);
+            return;
+        }
+
+        if ($field === 'resolution_number') {
+            $numberParam = $_GET['number'] ?? null;
+            $number = is_string($numberParam) ? trim($numberParam) : '';
+            if ($number === '' || mb_strlen($number) > 100) {
+                http_response_code(400);
+                echo json_encode(['available' => false, 'message' => 'Enter a Resolution/Ordinance Number up to 100 characters.']);
+                return;
+            }
+        } else {
+            $sequenceParam = $_GET['sequence'] ?? null;
+            $sequence = is_string($sequenceParam) ? trim($sequenceParam) : '';
+            $outputTypeParam = $_GET['final_output_type'] ?? null;
+            $finalOutputType = is_string($outputTypeParam)
+                ? strtoupper(trim($outputTypeParam))
+                : '';
+            if ($sequence === '' || mb_strlen($sequence) > 90
+                || !in_array($finalOutputType, ['RESOLUTION', 'ORDINANCE'], true)) {
+                http_response_code(400);
+                echo json_encode(['available' => false, 'message' => 'Enter a Proposed Number sequence up to 90 characters and select a final output type.']);
+                return;
+            }
+            $number = $this->buildCommFirstReadingProposedNumber($sequence, $finalOutputType);
+        }
+
+        $available = !$this->hasConflictingCommFirstReadingNumber($documentId, $field, $number);
+        echo json_encode([
+            'available' => $available,
+            'number' => $number,
+            'message' => $available
+                ? "{$number} is available."
+                : "{$number} is already used by an unrelated document.",
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    public function validateCommitteeAdoptionNumber(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $userId = auth_id();
+        if ($userId === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $documentIdParam = $_GET['document_id'] ?? null;
+        $documentId = is_scalar($documentIdParam)
+            ? (int) filter_var($documentIdParam, FILTER_VALIDATE_INT)
+            : 0;
+        $fieldParam = $_GET['field'] ?? null;
+        $field = is_string($fieldParam) ? $fieldParam : '';
+        $adoptionTypeParam = $_GET['adoption_type'] ?? null;
+        $adoptionType = is_string($adoptionTypeParam) ? $adoptionTypeParam : '';
+        if ($documentId <= 0
+            || !in_array($field, ['resolution_number', 'proposed_number'], true)
+            || !in_array($adoptionType, ['comm', 'cases'], true)) {
+            http_response_code(400);
+            echo json_encode(['available' => false, 'message' => 'Invalid adoption number validation request.']);
+            return;
+        }
+
+        if (!$this->isOwnedByUser($documentId, $userId)) {
+            http_response_code(403);
+            echo json_encode(['available' => false, 'message' => 'You do not have access to process this document.']);
+            return;
+        }
+
+        $document = $this->requireDocument($documentId);
+        $isValidDocumentType = $adoptionType === 'cases'
+            ? $this->isCasesDocument($document)
+            : $this->isCommDocument($document);
+        if (!$isValidDocumentType) {
+            http_response_code(400);
+            echo json_encode(['available' => false, 'message' => 'This adoption form does not match the document type.']);
+            return;
+        }
+
+        $returnedStatusId = $this->requireStatusId('Returned to Plenary');
+        if ((int) $document['current_status_id'] !== $returnedStatusId) {
+            http_response_code(409);
+            echo json_encode(['available' => false, 'message' => 'This document is not ready for committee report adoption.']);
+            return;
+        }
+
+        $referralTable = $adoptionType === 'cases'
+            ? 'plenary_cases_first_reading'
+            : 'plenary_comm_first_reading';
+        $adoptionTable = $adoptionType === 'cases'
+            ? 'plenary_cases_adoptions'
+            : 'plenary_comm_adoptions';
+        $referralStmt = $this->pdo->prepare("
+            SELECT id FROM {$referralTable}
+            WHERE document_id = ? AND decision = 'REFER_TO_COMMITTEE'
+            LIMIT 1
+        ");
+        $referralStmt->execute([$documentId]);
+        $adoptionStmt = $this->pdo->prepare("
+            SELECT id FROM {$adoptionTable}
+            WHERE document_id = ?
+            LIMIT 1
+        ");
+        $adoptionStmt->execute([$documentId]);
+        if (!$referralStmt->fetch() || $adoptionStmt->fetch()) {
+            http_response_code(409);
+            echo json_encode(['available' => false, 'message' => 'This document is not eligible for committee report adoption.']);
+            return;
+        }
+
+        if ($field === 'resolution_number') {
+            $numberParam = $_GET['number'] ?? null;
+            $number = is_string($numberParam) ? trim($numberParam) : '';
+            if ($number === '' || mb_strlen($number) > 100) {
+                http_response_code(400);
+                echo json_encode(['available' => false, 'message' => 'Enter a Resolution/Ordinance Number up to 100 characters.']);
+                return;
+            }
+        } else {
+            $sequenceParam = $_GET['sequence'] ?? null;
+            $sequence = is_string($sequenceParam) ? trim($sequenceParam) : '';
+            $outputTypeParam = $_GET['final_output_type'] ?? null;
+            $finalOutputType = is_string($outputTypeParam)
+                ? strtoupper(trim($outputTypeParam))
+                : '';
+            if ($sequence === '' || mb_strlen($sequence) > 90
+                || !in_array($finalOutputType, ['RESOLUTION', 'ORDINANCE'], true)) {
+                http_response_code(400);
+                echo json_encode(['available' => false, 'message' => 'Enter a Proposed Number sequence up to 90 characters and select a final output type.']);
+                return;
+            }
+            $number = $this->buildCommFirstReadingProposedNumber($sequence, $finalOutputType);
+        }
+
+        $available = !$this->hasConflictingCommFirstReadingNumber($documentId, $field, $number);
+        echo json_encode([
+            'available' => $available,
+            'number' => $number,
+            'message' => $available
+                ? "{$number} is available."
+                : "{$number} is already used by an unrelated document.",
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     // =========================================================================
     // COMMUNICATION FIRST READING — Process POST
     // =========================================================================
@@ -3371,6 +3652,11 @@ class PlenaryReadingController
             $errors[] = 'A valid Reading Date is required.';
         }
 
+        $approvedSubjectMatter = '';
+        $resolutionNumber = '';
+        $proposedNumber = '';
+        $proposedNumberSequence = '';
+        $finalOutputType = '';
         switch ($decision) {
             case 'APPROVED':
                 $approvedSubjectMatter = trim($_POST['approved_subject_matter'] ?? '');
@@ -3382,10 +3668,31 @@ class PlenaryReadingController
                 $resolutionNumber = trim($_POST['resolution_number'] ?? '');
                 if ($resolutionNumber === '') {
                     $errors[] = 'Resolution/Ordinance No. is required for Approved for Resolution decision.';
+                } elseif (mb_strlen($resolutionNumber) > 100) {
+                    $errors[] = 'Resolution/Ordinance No. must not exceed 100 characters.';
                 }
                 $finalOutputType = strtoupper(trim($_POST['final_output_type'] ?? ''));
                 if (!in_array($finalOutputType, ['RESOLUTION', 'ORDINANCE'], true)) {
                     $errors[] = 'Select whether the finalized output is a Resolution or Ordinance.';
+                }
+                $proposedNumberSequence = trim($_POST['proposed_number_sequence'] ?? '');
+                if ($proposedNumberSequence !== '') {
+                    if (mb_strlen($proposedNumberSequence) > 90) {
+                        $errors[] = 'Proposed Number sequence must not exceed 90 characters.';
+                    } elseif (in_array($finalOutputType, ['RESOLUTION', 'ORDINANCE'], true)) {
+                        $proposedNumber = $this->buildCommFirstReadingProposedNumber(
+                            $proposedNumberSequence,
+                            $finalOutputType
+                        );
+                    }
+                }
+                if ($resolutionNumber !== ''
+                    && $this->hasConflictingCommFirstReadingNumber($documentId, 'resolution_number', $resolutionNumber)) {
+                    $errors[] = "Resolution/Ordinance No. \"{$resolutionNumber}\" is already used by an unrelated document.";
+                }
+                if ($proposedNumber !== ''
+                    && $this->hasConflictingCommFirstReadingNumber($documentId, 'proposed_number', $proposedNumber)) {
+                    $errors[] = "Proposed Number \"{$proposedNumber}\" is already used by an unrelated document.";
                 }
                 // Validate resolution files are present
                 $resFiles = $_FILES['resolution_files'] ?? ['name' => ['']];
@@ -3436,7 +3743,8 @@ class PlenaryReadingController
 
         // ── Transaction ────────────────────────────────────────────────────────
         $this->runCommTransaction(function () use (
-            $documentId, $userId, $decision, $readingDate, $remarks, $stagedResFiles
+            $documentId, $userId, $decision, $readingDate, $remarks, $stagedResFiles,
+            $approvedSubjectMatter, $resolutionNumber, $proposedNumber, $finalOutputType
         ) {
             $this->requireOwnedByUser($documentId, $userId);
             $document = $this->requireDocument($documentId);
@@ -3471,10 +3779,6 @@ class PlenaryReadingController
                     break;
 
                 case 'APPROVED':
-                    $approvedSubjectMatter = trim($_POST['approved_subject_matter'] ?? '');
-                    $resolutionNumber = trim($_POST['resolution_number'] ?? '');
-                    $proposedNumber   = trim($_POST['proposed_number']   ?? '');
-                    $finalOutputType  = strtoupper(trim($_POST['final_output_type'] ?? ''));
                     $this->doCommFrApproved(
                         $documentId, $userId, $readingDate, $remarks,
                         $resolutionNumber, $proposedNumber, $approvedSubjectMatter,
@@ -3746,7 +4050,8 @@ class PlenaryReadingController
         $resolutionNumber = trim($_POST['resolution_number'] ?? '');
         $finalOutputType = strtoupper(trim($_POST['final_output_type'] ?? ''));
         $approvedSubjectMatter = trim($_POST['approved_subject_matter'] ?? '');
-        $proposedNumber  = trim($_POST['proposed_number']   ?? '');
+        $proposedNumberSequence = trim($_POST['proposed_number_sequence'] ?? '');
+        $proposedNumber = '';
         $remarks         = trim($_POST['remarks']           ?? '');
 
         if ($documentId <= 0) { flash_set('error', 'Invalid document ID.'); redirect('plenary/referred-to-committee'); }
@@ -3755,14 +4060,34 @@ class PlenaryReadingController
         $errors = [];
         if ($resolutionNumber === '') {
             $errors[] = 'Resolution/Ordinance No. is required.';
+        } elseif (mb_strlen($resolutionNumber) > 100) {
+            $errors[] = 'Resolution/Ordinance No. must not exceed 100 characters.';
         }
         if (!in_array($finalOutputType, ['RESOLUTION', 'ORDINANCE'], true)) {
             $errors[] = 'Select whether the finalized output is a Resolution or Ordinance.';
+        } elseif ($proposedNumberSequence !== '') {
+            if (mb_strlen($proposedNumberSequence) > 90) {
+                $errors[] = 'Proposed Number sequence must not exceed 90 characters.';
+            } else {
+                $proposedNumber = $this->buildCommFirstReadingProposedNumber(
+                    $proposedNumberSequence,
+                    $finalOutputType
+                );
+            }
         }
         if ($approvedSubjectMatter === '') {
             $errors[] = 'Subject Matter is required for committee report approval.';
         } elseif (mb_strlen($approvedSubjectMatter) > 5000) {
             $errors[] = 'Subject Matter must not exceed 5,000 characters.';
+        }
+        if ($errors === [] && $this->isOwnedByUser($documentId, $userId)) {
+            if ($this->hasConflictingCommFirstReadingNumber($documentId, 'resolution_number', $resolutionNumber)) {
+                $errors[] = "Resolution/Ordinance No. \"{$resolutionNumber}\" is already used by an unrelated document.";
+            }
+            if ($proposedNumber !== ''
+                && $this->hasConflictingCommFirstReadingNumber($documentId, 'proposed_number', $proposedNumber)) {
+                $errors[] = "Proposed Number \"{$proposedNumber}\" is already used by an unrelated document.";
+            }
         }
         // Validate resolution files
         $resFiles  = $_FILES['resolution_files'] ?? ['name' => ['']];
@@ -3845,6 +4170,13 @@ class PlenaryReadingController
                 throw new RuntimeException(
                     'This Communication has already been adopted.'
                 );
+            }
+            if ($this->hasConflictingCommFirstReadingNumber($documentId, 'resolution_number', $resolutionNumber)) {
+                throw new RuntimeException("Resolution/Ordinance No. \"{$resolutionNumber}\" is already used by an unrelated document.");
+            }
+            if ($proposedNumber !== ''
+                && $this->hasConflictingCommFirstReadingNumber($documentId, 'proposed_number', $proposedNumber)) {
+                throw new RuntimeException("Proposed Number \"{$proposedNumber}\" is already used by an unrelated document.");
             }
 
             $committeeReportId = $this->recordAdoptedCommitteeReport(
@@ -3967,6 +4299,59 @@ class PlenaryReadingController
         $typeName = strtolower(trim($document['document_type_name'] ?? ''));
         return strpos($typeName, 'communication') !== false
             || strpos($typeName, 'motion for reconsideration') !== false;
+    }
+
+    private function buildCommFirstReadingProposedNumber(string $sequence, string $finalOutputType): string
+    {
+        $prefix = $finalOutputType === 'ORDINANCE' ? 'PPO' : 'PPR';
+        return sprintf('%s-%s-%04d', $prefix, trim($sequence), (int) date('Y'));
+    }
+
+    private function hasConflictingCommFirstReadingNumber(int $documentId, string $field, string $number): bool
+    {
+        $sources = match ($field) {
+            'resolution_number' => [
+                'SELECT document_id, CAST(resolution_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_comm_first_reading',
+                'SELECT document_id, CAST(resolution_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_comm_adoptions',
+                'SELECT document_id, CAST(resolution_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_cases_adoptions',
+                'SELECT document_id, CAST(resolution_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM comm_first_reading',
+                'SELECT document_id, CAST(approved_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM document_approvals',
+                'SELECT document_id, CAST(approved_no AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_second_reading_details',
+                'SELECT 0 AS document_id, CAST(approved_no AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM archived_records',
+                'SELECT crd.document_id, CAST(cr.comm_resolution_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number
+                 FROM committee_reports cr
+                 INNER JOIN committee_report_documents crd ON crd.committee_report_id = cr.id',
+            ],
+            'proposed_number' => [
+                'SELECT document_id, CAST(proposed_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_document_details',
+                'SELECT document_id, CAST(proposed_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_comm_first_reading',
+                'SELECT document_id, CAST(proposed_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_comm_adoptions',
+                'SELECT document_id, CAST(proposed_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM plenary_cases_adoptions',
+                'SELECT document_id, CAST(proposed_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number FROM comm_first_reading',
+                'SELECT crd.document_id, CAST(cr.comm_proposed_number AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS entered_number
+                 FROM committee_reports cr
+                 INNER JOIN committee_report_documents crd ON crd.committee_report_id = cr.id',
+            ],
+            default => throw new InvalidArgumentException('Unsupported communication first-reading number field.'),
+        };
+
+        $lineageDocumentIds = $this->docService->getResubmissionLineageDocumentIds($documentId);
+        if (empty($lineageDocumentIds)) {
+            $lineageDocumentIds = [$documentId];
+        }
+        $lineagePlaceholders = implode(',', array_fill(0, count($lineageDocumentIds), '?'));
+
+        $stmt = $this->pdo->prepare("
+            SELECT 1
+            FROM (" . implode(' UNION ALL ', $sources) . ") existing_numbers
+            WHERE existing_numbers.entered_number IS NOT NULL
+              AND LOWER(TRIM(existing_numbers.entered_number)) = LOWER(TRIM(?))
+              AND existing_numbers.document_id NOT IN ({$lineagePlaceholders})
+            LIMIT 1
+        ");
+        $stmt->execute([$number, ...$lineageDocumentIds]);
+
+        return (bool) $stmt->fetchColumn();
     }
 
     /**
@@ -4753,7 +5138,8 @@ class PlenaryReadingController
         $resolutionNumber = trim($_POST['resolution_number'] ?? '');
         $finalOutputType  = strtoupper(trim($_POST['final_output_type'] ?? ''));
         $approvedSubjectMatter = trim($_POST['approved_subject_matter'] ?? '');
-        $proposedNumber   = trim($_POST['proposed_number']   ?? '');
+        $proposedNumberSequence = trim($_POST['proposed_number_sequence'] ?? '');
+        $proposedNumber = '';
         $remarks          = trim($_POST['remarks']           ?? '');
 
         if ($documentId <= 0) {
@@ -4766,14 +5152,34 @@ class PlenaryReadingController
 
         if ($resolutionNumber === '') {
             $errors[] = 'Resolution/Ordinance No. is required.';
+        } elseif (mb_strlen($resolutionNumber) > 100) {
+            $errors[] = 'Resolution/Ordinance No. must not exceed 100 characters.';
         }
         if (!in_array($finalOutputType, ['RESOLUTION', 'ORDINANCE'], true)) {
             $errors[] = 'Select whether the finalized output is a Resolution or Ordinance.';
+        } elseif ($proposedNumberSequence !== '') {
+            if (mb_strlen($proposedNumberSequence) > 90) {
+                $errors[] = 'Proposed Number sequence must not exceed 90 characters.';
+            } else {
+                $proposedNumber = $this->buildCommFirstReadingProposedNumber(
+                    $proposedNumberSequence,
+                    $finalOutputType
+                );
+            }
         }
         if ($approvedSubjectMatter === '') {
             $errors[] = 'Subject Matter is required for committee report approval.';
         } elseif (mb_strlen($approvedSubjectMatter) > 5000) {
             $errors[] = 'Subject Matter must not exceed 5,000 characters.';
+        }
+        if ($errors === [] && $this->isOwnedByUser($documentId, $userId)) {
+            if ($this->hasConflictingCommFirstReadingNumber($documentId, 'resolution_number', $resolutionNumber)) {
+                $errors[] = "Resolution/Ordinance No. \"{$resolutionNumber}\" is already used by an unrelated document.";
+            }
+            if ($proposedNumber !== ''
+                && $this->hasConflictingCommFirstReadingNumber($documentId, 'proposed_number', $proposedNumber)) {
+                $errors[] = "Proposed Number \"{$proposedNumber}\" is already used by an unrelated document.";
+            }
         }
 
         // Attachment validation — at least one approval file is required.
@@ -4850,6 +5256,13 @@ class PlenaryReadingController
             $dupAdopt->execute([$documentId]);
             if ($dupAdopt->fetch()) {
                 throw new RuntimeException('This document has already been adopted.');
+            }
+            if ($this->hasConflictingCommFirstReadingNumber($documentId, 'resolution_number', $resolutionNumber)) {
+                throw new RuntimeException("Resolution/Ordinance No. \"{$resolutionNumber}\" is already used by an unrelated document.");
+            }
+            if ($proposedNumber !== ''
+                && $this->hasConflictingCommFirstReadingNumber($documentId, 'proposed_number', $proposedNumber)) {
+                throw new RuntimeException("Proposed Number \"{$proposedNumber}\" is already used by an unrelated document.");
             }
 
             $committeeReportId = $this->recordAdoptedCommitteeReport(

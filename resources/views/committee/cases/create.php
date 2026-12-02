@@ -147,7 +147,7 @@ ob_start();
                                class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
                             Docket No. <span class="text-red-500">*</span>
                         </label>
-                        <div class="flex items-center gap-2 font-mono text-sm">
+                        <div class="flex items-center gap-2 font-sans text-sm">
                             <span class="shrink-0 text-gray-600">DKT -</span>
                             <input type="text"
                                    id="docket_sequence"

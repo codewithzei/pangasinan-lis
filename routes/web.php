@@ -1270,6 +1270,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'admin/archived-records/validate-number' => [
+        'method'     => 'GET',
+        'controller' => 'Admin/ArchivedRecordsController',
+        'action'     => 'validateApprovedNumber',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     'admin/archived-records/store' => [
         'method'     => 'POST',
         'controller' => 'Admin/ArchivedRecordsController',
@@ -1868,6 +1875,13 @@ return [
         ],
     ],
 
+    'committee/referred/agenda/validate-number' => [
+        'method'     => 'GET',
+        'controller' => 'Committee/CommitteeReferredController',
+        'action'     => 'validateAgendaNumber',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     // -------------------------------------------------------------------------
     // Committee Communications Routes
     // -------------------------------------------------------------------------
@@ -1918,6 +1932,13 @@ return [
             'action'     => 'agendaStore',
             'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
         ],
+    ],
+
+    'committee/communications/agenda/validate-number' => [
+        'method'     => 'GET',
+        'controller' => 'Committee/CommitteeCommunicationsController',
+        'action'     => 'validateAgendaNumber',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
     // Record hearing outcome (GET = form, POST = save)
@@ -2130,6 +2151,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'plenary/inbox/proposed-number-validation' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryInboxController',
+        'action'     => 'validateProposedNumber',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     'plenary/inbox/accept' => [
         'method'     => 'POST',
         'controller' => 'Plenary/PlenaryInboxController',
@@ -2189,6 +2217,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'plenary/referred-to-committee/validate-number' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryReadingController',
+        'action'     => 'validateCommitteeAdoptionNumber',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     'plenary/referred-to-committee/adopt-report' => [
         'method'     => 'POST',
         'controller' => 'Plenary/PlenaryReadingController',
@@ -2232,6 +2267,13 @@ return [
         'method'     => 'GET',
         'controller' => 'Plenary/PlenaryReadingController',
         'action'     => 'secondReadingShow',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
+    'plenary/second-reading/validate-number' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryReadingController',
+        'action'     => 'validateSecondReadingNumber',
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
@@ -2412,6 +2454,13 @@ return [
         'method'     => 'GET',
         'controller' => 'Plenary/PlenaryReadingController',
         'action'     => 'commFirstReadingShow',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
+    'plenary/comm-first-reading/validate-number' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryReadingController',
+        'action'     => 'validateCommFirstReadingNumber',
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 

@@ -291,7 +291,6 @@ class CommitteeInboxController
                 d.document_type_id,
                 dt.name                      AS document_type_name,
                 dt.badge_color               AS document_type_badge_color,
-                d.current_phase,
                 d.date_received,
                 d.time_received,
                 ds.name                      AS status,
@@ -322,7 +321,7 @@ class CommitteeInboxController
                 da.accepted_by, da.assigned_to_user_id,
                 sender_user.username, sender_info.first_name, sender_info.last_name,
                 d.id, d.tracking_number, d.subject_matter, d.document_type_id,
-                dt.name, dt.badge_color, d.current_phase, d.date_received, d.time_received,
+                dt.name, dt.badge_color, d.date_received, d.time_received,
                 ds.name, ds.badge_color, st.name, eo.name, h.name, m.name, d.source_name,
                 accepted_user.username, accepted_info.first_name, accepted_info.last_name
             ORDER BY da.received_at ASC, d.date_received ASC, d.id ASC

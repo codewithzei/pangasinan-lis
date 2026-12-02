@@ -638,7 +638,9 @@ ob_start();
 
         <!-- Body -->
         <form method="POST" action="<?= BASE_URL ?>/plenary/referred-to-committee/adopt-comm"
-              enctype="multipart/form-data" class="px-6 py-5 space-y-4" id="adopt-comm-form">
+              enctype="multipart/form-data" class="px-6 py-5 space-y-4" id="adopt-comm-form"
+              data-adoption-type="comm"
+              data-number-validation-url="<?= htmlspecialchars(BASE_URL . '/plenary/referred-to-committee/validate-number', ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="document_id" id="adopt-document-id" value="">
 
             <p class="text-sm text-gray-600">
@@ -711,10 +713,11 @@ ob_start();
                     </label>
                     <input type="text" id="adopt-resolution-number" name="resolution_number"
                            maxlength="100" required
-                           placeholder="e.g. SP Res. No. 2026-001 or SP Ordinance No. 2026-001"
+                           placeholder="Resolution/Ordinance Number"
                            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm
                                   text-gray-800 placeholder-gray-400 focus:border-primary
                                   focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <p id="adopt-resolution-number-status" class="mt-1 min-h-4 text-xs text-gray-500" aria-live="polite"></p>
                 </div>
                 <div>
                     <label for="adopt-proposed-number"
@@ -722,12 +725,16 @@ ob_start();
                         Proposed Number
                         <span class="text-xs font-normal text-gray-400">(optional)</span>
                     </label>
-                    <input type="text" id="adopt-proposed-number" name="proposed_number"
-                           maxlength="100"
-                           placeholder="e.g. SP Res. No. 2026-001"
-                           class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm
-                                  text-gray-800 placeholder-gray-400 focus:border-primary
-                                  focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                        <span class="shrink-0 font-sans text-gray-600"><span id="adopt-proposed-prefix">PPR</span> -</span>
+                        <input type="text" id="adopt-proposed-number" name="proposed_number_sequence"
+                               maxlength="90" inputmode="text"
+                               placeholder="001" autocomplete="off"
+                               class="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 font-sans text-sm
+                                      text-gray-800 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                        <span class="shrink-0 font-sans text-gray-600">- <?= date('Y') ?></span>
+                    </div>
+                    <p id="adopt-proposed-number-status" class="mt-1 min-h-4 text-xs text-gray-500" aria-live="polite"></p>
                 </div>
             </div>
 
@@ -887,6 +894,7 @@ ob_start();
         document.getElementById('adopt-tracking-number').textContent = trackingNumber;
         document.getElementById('adopt-resolution-number').value     = '';
         document.getElementById('adopt-proposed-number').value       = '';
+        window.resetAdoptionNumberValidation(document.getElementById('adopt-comm-form'));
         document.getElementById('adopt-approved-subject-matter').value = subjectMatter || '';
         document.getElementById('adopt-remarks').value               = '';
         adoptResetFiles();
@@ -1163,7 +1171,9 @@ ob_start();
         <!-- Scrollable body -->
         <form method="POST" action="<?= BASE_URL ?>/plenary/cases-first-reading/adopt-report"
               enctype="multipart/form-data"
-              class="overflow-y-auto px-6 py-5 space-y-4" id="adopt-cases-form">
+              class="overflow-y-auto px-6 py-5 space-y-4" id="adopt-cases-form"
+              data-adoption-type="cases"
+              data-number-validation-url="<?= htmlspecialchars(BASE_URL . '/plenary/referred-to-committee/validate-number', ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="document_id" id="adopt-cases-document-id" value="">
 
             <p class="text-sm text-gray-600">
@@ -1203,11 +1213,12 @@ ob_start();
                     </label>
                     <input type="text" id="adopt-cases-resolution-number" name="resolution_number"
                            maxlength="100" required
-                           placeholder="e.g. SP Res. No. 2026-001 or SP Ordinance No. 2026-001"
+                           placeholder="Resolution/Ordinance Number"
                            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm
                                   text-gray-800 placeholder-gray-400 focus:border-primary
                                   focus:outline-none focus:ring-2 focus:ring-primary/20"
                            aria-required="true">
+                    <p id="adopt-cases-resolution-number-status" class="mt-1 min-h-4 text-xs text-gray-500" aria-live="polite"></p>
                 </div>
                 <div>
                     <label for="adopt-cases-proposed-number"
@@ -1215,12 +1226,16 @@ ob_start();
                         Proposed Number
                         <span class="text-xs font-normal text-gray-400">(optional)</span>
                     </label>
-                    <input type="text" id="adopt-cases-proposed-number" name="proposed_number"
-                           maxlength="100"
-                           placeholder="e.g. SP Res. No. 2026-001"
-                           class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm
-                                  text-gray-800 placeholder-gray-400 focus:border-primary
-                                  focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                        <span class="shrink-0 font-sans text-gray-600"><span id="adopt-cases-proposed-prefix">PPR</span> -</span>
+                        <input type="text" id="adopt-cases-proposed-number" name="proposed_number_sequence"
+                               maxlength="90" inputmode="text"
+                               placeholder="001" autocomplete="off"
+                               class="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 font-sans text-sm
+                                      text-gray-800 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                        <span class="shrink-0 font-sans text-gray-600">- <?= date('Y') ?></span>
+                    </div>
+                    <p id="adopt-cases-proposed-number-status" class="mt-1 min-h-4 text-xs text-gray-500" aria-live="polite"></p>
                 </div>
             </div>
 
@@ -1354,6 +1369,7 @@ ob_start();
         document.getElementById('adopt-cases-tracking-number').textContent = trackingNumber;
         document.getElementById('adopt-cases-resolution-number').value     = '';
         document.getElementById('adopt-cases-proposed-number').value       = '';
+        window.resetAdoptionNumberValidation(document.getElementById('adopt-cases-form'));
         document.getElementById('adopt-cases-approved-subject-matter').value = subjectMatter || '';
         document.getElementById('adopt-cases-remarks').value               = '';
         casesResetFiles();
@@ -1596,6 +1612,182 @@ ob_start();
         }
     });
 
+}());
+</script>
+<script>
+(function () {
+    'use strict';
+
+    function setStatus(status, message, state) {
+        status.textContent = message;
+        status.classList.remove('text-gray-500', 'text-emerald-700', 'text-red-700');
+        status.classList.add(state === 'valid' ? 'text-emerald-700' : (state === 'invalid' ? 'text-red-700' : 'text-gray-500'));
+    }
+
+    function configureForm(form, config) {
+        var documentId = form.querySelector('[name="document_id"]');
+        var resolutionInput = document.getElementById(config.resolutionInput);
+        var proposedInput = document.getElementById(config.proposedInput);
+        var prefix = document.getElementById(config.prefix);
+        var resolutionStatus = document.getElementById(config.resolutionStatus);
+        var proposedStatus = document.getElementById(config.proposedStatus);
+        var timers = {};
+        var requestIds = { resolution_number: 0, proposed_number: 0 };
+
+        function selectedOutputType() {
+            var selected = form.querySelector('input[name="final_output_type"]:checked');
+            return selected ? selected.value : 'RESOLUTION';
+        }
+
+        function updatePrefix() {
+            prefix.textContent = selectedOutputType() === 'ORDINANCE' ? 'PPO' : 'PPR';
+        }
+
+        function validateNumber(field) {
+            window.clearTimeout(timers[field]);
+            var input = field === 'resolution_number' ? resolutionInput : proposedInput;
+            var status = field === 'resolution_number' ? resolutionStatus : proposedStatus;
+            var value = input.value.trim();
+            if (value === '') {
+                var required = field === 'resolution_number';
+                input.setCustomValidity(required ? 'Resolution/Ordinance Number is required.' : '');
+                setStatus(status, required ? 'Resolution/Ordinance Number is required.' : '', required ? 'invalid' : 'pending');
+                return Promise.resolve(!required);
+            }
+
+            var params = new URLSearchParams({
+                document_id: documentId.value,
+                adoption_type: form.dataset.adoptionType,
+                field: field
+            });
+            if (field === 'resolution_number') {
+                params.set('number', value);
+            } else {
+                params.set('sequence', value);
+                params.set('final_output_type', selectedOutputType());
+            }
+
+            var requestId = ++requestIds[field];
+            input.setCustomValidity('');
+            setStatus(status, 'Checking number availability…', 'pending');
+            return fetch(form.dataset.numberValidationUrl + '?' + params.toString(), {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            }).then(function (response) {
+                return response.json().then(function (data) {
+                    return { response: response, data: data };
+                });
+            }).then(function (result) {
+                if (requestId !== requestIds[field]) { return false; }
+                if (!result.response.ok) {
+                    throw new Error(result.data.message || 'Number validation failed.');
+                }
+                input.setCustomValidity(result.data.available ? '' : result.data.message);
+                setStatus(status, result.data.message, result.data.available ? 'valid' : 'invalid');
+                return result.data.available;
+            }).catch(function (error) {
+                if (requestId !== requestIds[field]) { return false; }
+                var message = error.message || 'Unable to validate this number. Try again.';
+                input.setCustomValidity(message);
+                setStatus(status, message, 'invalid');
+                return false;
+            });
+        }
+
+        function scheduleValidation(field) {
+            var input = field === 'resolution_number' ? resolutionInput : proposedInput;
+            var status = field === 'resolution_number' ? resolutionStatus : proposedStatus;
+            requestIds[field]++;
+            window.clearTimeout(timers[field]);
+            input.setCustomValidity('');
+            if (input.value.trim() === '') {
+                setStatus(status, '', 'pending');
+                return;
+            }
+            timers[field] = window.setTimeout(function () {
+                validateNumber(field);
+            }, 300);
+        }
+
+        resolutionInput.addEventListener('input', function () {
+            scheduleValidation('resolution_number');
+        });
+        proposedInput.addEventListener('input', function () {
+            scheduleValidation('proposed_number');
+        });
+        form.querySelectorAll('input[name="final_output_type"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                updatePrefix();
+                if (proposedInput.value.trim() !== '') {
+                    scheduleValidation('proposed_number');
+                }
+            });
+        });
+
+        form.addEventListener('submit', function (event) {
+            if (form.dataset.numberValidationPassed === 'true') {
+                delete form.dataset.numberValidationPassed;
+                return;
+            }
+            event.preventDefault();
+            if (form.dataset.numberValidationPending === 'true') { return; }
+            form.dataset.numberValidationPending = 'true';
+            Promise.all([
+                validateNumber('resolution_number'),
+                proposedInput.value.trim() === ''
+                    ? Promise.resolve(true)
+                    : validateNumber('proposed_number')
+            ]).then(function (results) {
+                delete form.dataset.numberValidationPending;
+                if (!results.every(Boolean)) {
+                    if (!resolutionInput.validity.valid) {
+                        resolutionInput.reportValidity();
+                    } else if (!proposedInput.validity.valid) {
+                        proposedInput.reportValidity();
+                    }
+                    return;
+                }
+                form.dataset.numberValidationPassed = 'true';
+                form.requestSubmit();
+            });
+        });
+
+        form._resetNumberValidation = function () {
+            Object.keys(requestIds).forEach(function (field) {
+                requestIds[field]++;
+                window.clearTimeout(timers[field]);
+            });
+            resolutionInput.setCustomValidity('');
+            proposedInput.setCustomValidity('');
+            setStatus(resolutionStatus, '', 'pending');
+            setStatus(proposedStatus, '', 'pending');
+            delete form.dataset.numberValidationPending;
+            delete form.dataset.numberValidationPassed;
+            updatePrefix();
+        };
+        updatePrefix();
+    }
+
+    configureForm(document.getElementById('adopt-comm-form'), {
+        resolutionInput: 'adopt-resolution-number',
+        proposedInput: 'adopt-proposed-number',
+        prefix: 'adopt-proposed-prefix',
+        resolutionStatus: 'adopt-resolution-number-status',
+        proposedStatus: 'adopt-proposed-number-status'
+    });
+    configureForm(document.getElementById('adopt-cases-form'), {
+        resolutionInput: 'adopt-cases-resolution-number',
+        proposedInput: 'adopt-cases-proposed-number',
+        prefix: 'adopt-cases-proposed-prefix',
+        resolutionStatus: 'adopt-cases-resolution-number-status',
+        proposedStatus: 'adopt-cases-proposed-number-status'
+    });
+
+    window.resetAdoptionNumberValidation = function (form) {
+        if (form && typeof form._resetNumberValidation === 'function') {
+            form._resetNumberValidation();
+        }
+    };
 }());
 </script>
 <script>

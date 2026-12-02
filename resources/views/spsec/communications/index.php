@@ -49,7 +49,7 @@ $page                    = $page                    ?? 1;
             </div>
             <p class="text-xs text-gray-500">Noted documents and available categories</p>
         </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
             <!-- Total Noted -->
             <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -66,23 +66,6 @@ $page                    = $page                    ?? 1;
                     </div>
                 </div>
                 <p class="mt-3 text-[11px] text-gray-400">Documents marked as Noted by SP Secretary</p>
-            </article>
-
-            <!-- Filtered count -->
-            <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                <span class="absolute inset-x-0 top-0 h-1 bg-blue-500"></span>
-                <div class="flex items-start justify-between">
-                    <div>
-                        <p class="text-sm text-gray-500">Filtered Results</p>
-                        <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($totalRows) ?></p>
-                    </div>
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
-                        </svg>
-                    </div>
-                </div>
-                <p class="mt-3 text-[11px] text-gray-400">Records matching the current filters</p>
             </article>
 
             <!-- Categories -->
@@ -220,11 +203,9 @@ $page                    = $page                    ?? 1;
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="px-6 py-3 font-bold">Document Type</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
                         <th class="px-6 py-3 font-bold">Communication Category</th>
                         <th class="px-6 py-3 font-bold">Date Noted</th>
-                        <th class="px-6 py-3 font-bold">Current Status</th>
                         <th class="px-6 py-3 font-bold">Noted By</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
@@ -232,7 +213,7 @@ $page                    = $page                    ?? 1;
                 <tbody class="divide-y divide-gray-100/90">
                     <?php if (empty($documents)): ?>
                         <tr>
-                            <td colspan="8" class="px-6 py-16 text-center">
+                            <td colspan="6" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -249,9 +230,6 @@ $page                    = $page                    ?? 1;
                         </tr>
                     <?php else: ?>
                         <?php foreach ($documents as $doc): ?>
-                            <?php
-                            $statusColor = !empty($doc['status_badge_color']) ? $doc['status_badge_color'] : '#6B7280';
-                            ?>
                             <tr class="transition hover:bg-gray-50/70">
 
                                 <!-- Tracking number + date received -->
@@ -264,25 +242,30 @@ $page                    = $page                    ?? 1;
                                     </div>
                                 </td>
 
-                                <!-- Subject matter -->
-                                <td class="max-w-xs px-6 py-4">
-                                    <div class="line-clamp-2 text-sm font-medium text-gray-900">
+                                <!-- Subject matter + document type -->
+                                <td class="px-6 py-4">
+                                    <div class="break-words text-sm font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['subject_matter']) ?>
                                     </div>
-                                </td>
-
-                                <!-- Document type -->
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>1a; color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>;">
-                                        <?= htmlspecialchars($doc['document_type_name'] ?? '—') ?>
-                                    </span>
+                                    <div class="mt-1">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                              style="background-color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>1a;
+                                                     color: <?= htmlspecialchars($doc['document_type_badge_color'] ?? '#2563EB') ?>;">
+                                            <?= htmlspecialchars($doc['document_type_name'] ?? '—') ?>
+                                        </span>
+                                    </div>
                                 </td>
 
                                 <!-- Communication category -->
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <?php if (!empty($doc['communication_category_name'])): ?>
                                         <span class="inline-flex items-center gap-1 rounded-full bg-gray-50 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0
+                                                         010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0
+                                                         013 12V7a4 4 0 014-4z"/>
+                                            </svg>
                                             <?= htmlspecialchars($doc['communication_category_name']) ?>
                                         </span>
                                     <?php else: ?>
@@ -298,15 +281,6 @@ $page                    = $page                    ?? 1;
                                     <div class="text-xs text-gray-500">
                                         <?= htmlspecialchars(date('g:i A', strtotime($doc['noted_at']))) ?>
                                     </div>
-                                </td>
-
-                                <!-- Current status -->
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                        <?= htmlspecialchars($doc['status'] ?? '—') ?>
-                                    </span>
                                 </td>
 
                                 <!-- Noted by -->
@@ -362,7 +336,6 @@ $page                    = $page                    ?? 1;
                 </div>
             <?php else: ?>
                 <?php foreach ($documents as $doc): ?>
-                    <?php $statusColor = !empty($doc['status_badge_color']) ? $doc['status_badge_color'] : '#6B7280'; ?>
                     <article class="px-5 py-5">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
@@ -390,16 +363,6 @@ $page                    = $page                    ?? 1;
                                 <dd class="mt-1 text-sm text-gray-700">
                                     <?= htmlspecialchars(date('M j, Y', strtotime($doc['noted_at']))) ?>
                                     <span class="text-xs text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($doc['noted_at']))) ?></span>
-                                </dd>
-                            </div>
-                            <div>
-                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Current Status</dt>
-                                <dd>
-                                    <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                        <?= htmlspecialchars($doc['status'] ?? '—') ?>
-                                    </span>
                                 </dd>
                             </div>
                             <div class="min-w-0">

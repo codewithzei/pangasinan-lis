@@ -17,6 +17,7 @@ $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== fal
     || strpos($documentViewUrl, '/spsec/noted-documents/show?id=') !== false
     || strpos($documentViewUrl, '/committee/noted-documents/show?id=') !== false;
 $showStatusFilter = $showStatusFilter ?? true;
+$showAdminNotedColumns = $showAdminNotedColumns ?? false;
 ?>
 
 <div class="space-y-6">
@@ -223,16 +224,18 @@ $showStatusFilter = $showStatusFilter ?? true;
                     <tr>
                         <th class="whitespace-nowrap px-6 py-3 font-bold">Tracking Number</th>
                         <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
-                        <th class="whitespace-nowrap px-6 py-3 font-bold">Attachments</th>
+                        <?php if (!$showAdminNotedColumns): ?>
+                            <th class="whitespace-nowrap px-6 py-3 font-bold">Attachments</th>
+                        <?php endif; ?>
                         <th class="whitespace-nowrap px-6 py-3 font-bold">Date Noted</th>
-                        <th class="px-6 py-3 font-bold">Status</th>
+                        <th class="px-6 py-3 font-bold"><?= $showAdminNotedColumns ? 'Noted By' : 'Status' ?></th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (!$documents): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-16 text-center">
+                            <td colspan="<?= $showAdminNotedColumns ? '5' : '6' ?>" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -250,7 +253,9 @@ $showStatusFilter = $showStatusFilter ?? true;
                     <?php else: ?>
                         <?php foreach ($documents as $doc): ?>
                             <?php $typeColor = $doc['document_type_badge_color'] ?: '#2563EB'; ?>
-                            <?php $statusColor = $doc['status_badge_color'] ?: '#6B7280'; ?>
+                            <?php if (!$showAdminNotedColumns): ?>
+                                <?php $statusColor = $doc['status_badge_color'] ?: '#6B7280'; ?>
+                            <?php endif; ?>
                             <tr class="transition hover:bg-gray-50/50">
                                 <td class="whitespace-nowrap px-6 py-4">
                                     <div class="font-medium text-gray-900"><?= htmlspecialchars($doc['tracking_number']) ?></div>
@@ -267,9 +272,11 @@ $showStatusFilter = $showStatusFilter ?? true;
                                         <?= htmlspecialchars($doc['document_type_name']) ?>
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-gray-700">
-                                    <?= number_format((int) $doc['attachment_count']) ?>
-                                </td>
+                                <?php if (!$showAdminNotedColumns): ?>
+                                    <td class="px-6 py-4 text-sm text-gray-700">
+                                        <?= number_format((int) $doc['attachment_count']) ?>
+                                    </td>
+                                <?php endif; ?>
                                 <td class="whitespace-nowrap px-6 py-4 text-gray-600">
                                     <div class="text-sm text-gray-900">
                                         <?= htmlspecialchars(date('M j, Y', strtotime($doc['noted_at']))) ?>
@@ -278,13 +285,26 @@ $showStatusFilter = $showStatusFilter ?? true;
                                         <?= htmlspecialchars(date('g:i A', strtotime($doc['noted_at']))) ?>
                                     </div>
                                 </td>
-                                <td class="whitespace-nowrap px-6 py-4">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                        <?= htmlspecialchars($doc['status'] ?? '—') ?>
-                                    </span>
-                                </td>
+                                <?php if ($showAdminNotedColumns): ?>
+                                    <td class="whitespace-nowrap px-6 py-4">
+                                        <div class="text-sm font-medium text-gray-800">
+                                            <?= htmlspecialchars($doc['noted_by_username'] ?? '—') ?>
+                                        </div>
+                                        <?php if (!empty(trim($doc['noted_by_fullname'] ?? ''))): ?>
+                                            <div class="text-xs text-gray-400">
+                                                <?= htmlspecialchars(trim($doc['noted_by_fullname'])) ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
+                                <?php else: ?>
+                                    <td class="whitespace-nowrap px-6 py-4">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                              style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
+                                            <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
+                                            <?= htmlspecialchars($doc['status'] ?? '—') ?>
+                                        </span>
+                                    </td>
+                                <?php endif; ?>
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     <?php
                                     $viewUrl = $documentViewUrl . (int) $doc['id'];
@@ -333,7 +353,9 @@ $showStatusFilter = $showStatusFilter ?? true;
                 <?php foreach ($documents as $doc): ?>
                     <?php
                     $typeColor = $doc['document_type_badge_color'] ?: '#2563EB';
-                    $statusColor = $doc['status_badge_color'] ?: '#6B7280';
+                    if (!$showAdminNotedColumns) {
+                        $statusColor = $doc['status_badge_color'] ?: '#6B7280';
+                    }
                     $viewUrl = $documentViewUrl . (int) $doc['id'];
                     if ($supportsNotedReturn) {
                         $viewQuery = [
@@ -364,24 +386,36 @@ $showStatusFilter = $showStatusFilter ?? true;
                               style="background-color: <?= htmlspecialchars($typeColor) ?>14; color: <?= htmlspecialchars($typeColor) ?>;">
                             <?= htmlspecialchars($doc['document_type_name']) ?>
                         </span>
-                        <div class="mt-4 grid grid-cols-2 gap-3 border-t border-gray-100 pt-3">
+                        <div class="mt-4 grid <?= $showAdminNotedColumns ? 'grid-cols-1' : 'grid-cols-2' ?> gap-3 border-t border-gray-100 pt-3">
+                            <?php if (!$showAdminNotedColumns): ?>
                             <div>
                                 <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Attachments</p>
                                 <p class="mt-1 text-sm text-gray-600"><?= number_format((int) $doc['attachment_count']) ?></p>
                             </div>
+                            <?php endif; ?>
                             <div>
                                 <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Date Noted</p>
                                 <p class="mt-1 text-sm text-gray-600"><?= htmlspecialchars(date('M j, Y', strtotime($doc['noted_at']))) ?></p>
                                 <p class="text-xs text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($doc['noted_at']))) ?></p>
                             </div>
-                            <div class="col-span-2">
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Status</p>
-                                <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                      style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                    <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                    <?= htmlspecialchars($doc['status'] ?? '—') ?>
-                                </span>
-                            </div>
+                            <?php if ($showAdminNotedColumns): ?>
+                                <div>
+                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Noted By</p>
+                                    <p class="mt-1 break-words text-sm font-medium text-gray-700"><?= htmlspecialchars($doc['noted_by_username'] ?? '—') ?></p>
+                                    <?php if (!empty(trim($doc['noted_by_fullname'] ?? ''))): ?>
+                                        <p class="text-xs text-gray-400"><?= htmlspecialchars(trim($doc['noted_by_fullname'])) ?></p>
+                                    <?php endif; ?>
+                                </div>
+                            <?php else: ?>
+                                <div class="col-span-2">
+                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Status</p>
+                                    <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
+                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
+                                        <?= htmlspecialchars($doc['status'] ?? '—') ?>
+                                    </span>
+                                </div>
+                            <?php endif; ?>
                         </div>
                         <div class="mt-4 flex justify-end border-t border-gray-100 pt-3">
                             <a href="<?= htmlspecialchars($viewUrl) ?>"

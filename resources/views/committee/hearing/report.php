@@ -238,7 +238,7 @@ ob_start();
                         <label for="reportNumber" class="block text-sm font-semibold text-gray-700 mb-1">
                             Report Number <span class="text-red-500">*</span>
                         </label>
-                        <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                        <div class="mt-1 flex items-center gap-2 font-sans text-sm">
                             <span class="shrink-0 text-gray-600">CR -</span>
                             <input type="text" name="report_number" id="reportNumber"
                                    value="<?= old('report_number') ?>"

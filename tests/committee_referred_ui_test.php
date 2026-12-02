@@ -22,14 +22,15 @@ $checks = [
         && substr_count($view, '<?= htmlspecialchars($doc[\'subject_matter\'] ?? \'—\') ?>') >= 4,
     'subject matter column has a desktop width cap' => str_contains($view, '.referred-table {')
         && str_contains($view, 'width: 28%;'),
-    'referred table omits remarks and maps the endorser column' => !str_contains($view, '>Remarks</th>')
+    'referred table omits remarks and shows its incoming referrer' => !str_contains($view, '>Remarks</th>')
         && !str_contains($view, 'data-label="Remarks"')
-        && str_contains((string) file_get_contents($root . '/app/controllers/Committee/CommitteeReferredController.php'), 'rb.id  = de.performed_by'),
+        && str_contains($view, '>Referred By</th>')
+        && str_contains((string) file_get_contents($root . '/app/controllers/Committee/CommitteeReferredController.php'), 'rb.id  = referral.routed_by'),
     'referred table uses only Date Referred' => substr_count($view, '>Date Referred</th>') === 1
         && substr_count($view, 'data-label="Date Referred"') === 1
         && !str_contains($view, '>Date Referred / Referred By</th>')
         && !str_contains($view, 'data-label="Date Referred / Referred By"')
-        && !str_contains($view, '>Referred By</th>'),
+        && !str_contains($view, '>Date Referred / Referred By</th>'),
     'mobile tables stack into cards without horizontal table layout' => substr_count($view, 'divide-y divide-gray-100 2xl:hidden') === 4
         && str_contains($view, '@media (max-width: 1279px)')
         && str_contains($view, 'grid-template-columns: minmax(7rem, 34%) minmax(0, 1fr)')

@@ -691,7 +691,7 @@ class DocumentRegistryController
         $relatedEditableRecords = $this->loadRelatedEditableRecords($id);
         $relatedFieldSchemas = $this->loadRelatedFieldSchemas();
         $documentAttachmentOptionsStmt = $this->pdo->prepare("
-            SELECT id, CONCAT(file_name, ' · ', REPLACE(phase, '_', ' ')) AS name
+            SELECT id, file_name AS name, stored_path, file_size, mime_type, attachment_type
             FROM document_attachments
             WHERE document_id = ?
             ORDER BY created_at DESC, id DESC
@@ -993,6 +993,94 @@ class DocumentRegistryController
             redirect('master/documents/edit?id=' . $documentId);
         }
 
+        $currentQuery = $this->pdo->prepare("SELECT * FROM `{$table}` WHERE id = ? LIMIT 1");
+        $currentQuery->execute([$recordId]);
+        $current = $currentQuery->fetch();
+        if (!$current) {
+            flash_set('error', 'The related record could not be found.');
+            redirect('master/documents/edit?id=' . $documentId);
+        }
+
+        $fileFields = [
+            'opinion_file_attachment_id' => 'OPINION_FILE',
+            'compliance_file_attachment_id' => 'COMPLIANCE_FILE',
+        ];
+        if (isset($_FILES['files']) && $table !== 'committee_endorsement_submissions') {
+            flash_set('error', 'File attachments can only be changed on opinion submission records.');
+            redirect('master/documents/edit?id=' . $documentId);
+        }
+        $submittedOpinionType = $submittedFields['opinion_type'] ?? $current['opinion_type'] ?? '';
+        $opinionType = $table === 'committee_endorsement_submissions'
+            ? (is_string($submittedOpinionType) || is_numeric($submittedOpinionType)
+                ? strtoupper(trim((string)$submittedOpinionType))
+                : '')
+            : '';
+        $uploads = [];
+        if (isset($_FILES['files'])) {
+            if (
+                !is_array($_FILES['files']) ||
+                !is_array($_FILES['files']['error'] ?? null) ||
+                !is_array($_FILES['files']['name'] ?? null) ||
+                !is_array($_FILES['files']['tmp_name'] ?? null)
+            ) {
+                flash_set('error', 'Invalid file upload.');
+                redirect('master/documents/edit?id=' . $documentId);
+            }
+            foreach ($fileFields as $field => $_attachmentType) {
+                $uploadError = $_FILES['files']['error'][$field] ?? UPLOAD_ERR_NO_FILE;
+                if (!is_numeric($uploadError)) {
+                    flash_set('error', 'Invalid file upload for ' . str_replace('_', ' ', $field) . '.');
+                    redirect('master/documents/edit?id=' . $documentId);
+                }
+                $uploadError = (int)$uploadError;
+                if ($uploadError === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                if ($field === 'compliance_file_attachment_id' && $opinionType !== 'UNFAVORABLE') {
+                    flash_set('error', 'A compliance file can only be uploaded for an Unfavorable opinion.');
+                    redirect('master/documents/edit?id=' . $documentId);
+                }
+                if ($uploadError !== UPLOAD_ERR_OK) {
+                    $uploadErrorMessage = match ($uploadError) {
+                        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'The selected file exceeds the server upload limit.',
+                        UPLOAD_ERR_PARTIAL => 'The file upload was interrupted. Please try again.',
+                        UPLOAD_ERR_NO_TMP_DIR => 'The server is missing its temporary upload directory.',
+                        UPLOAD_ERR_CANT_WRITE => 'The server could not save the uploaded file.',
+                        UPLOAD_ERR_EXTENSION => 'A server extension stopped the file upload.',
+                        default => 'The file upload failed.',
+                    };
+                    flash_set('error', $uploadErrorMessage . ' (' . str_replace('_', ' ', $field) . ').');
+                    redirect('master/documents/edit?id=' . $documentId);
+                }
+
+                $upload = [
+                    'name' => $_FILES['files']['name'][$field] ?? '',
+                    'tmp_name' => $_FILES['files']['tmp_name'][$field] ?? '',
+                ];
+                if (!is_string($upload['name']) || !is_string($upload['tmp_name'])) {
+                    flash_set('error', 'Invalid file upload for ' . str_replace('_', ' ', $field) . '.');
+                    redirect('master/documents/edit?id=' . $documentId);
+                }
+                $originalName = basename(str_replace('\\', '/', $upload['name']));
+                $temporaryPath = $upload['tmp_name'];
+                $actualSize = $temporaryPath !== '' && is_file($temporaryPath) ? filesize($temporaryPath) : false;
+                $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+                $allowedExtensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'gif', 'webp'];
+                if (
+                    $originalName === '' ||
+                    !in_array($extension, $allowedExtensions, true) ||
+                    $actualSize === false ||
+                    $actualSize <= 0 ||
+                    $actualSize > 25 * 1024 * 1024
+                ) {
+                    flash_set('error', 'Choose a PDF, Office document, or image up to 25 MB for ' . str_replace('_', ' ', $field) . '.');
+                    redirect('master/documents/edit?id=' . $documentId);
+                }
+                $upload['name'] = $originalName;
+                $uploads[$field] = $upload;
+            }
+        }
+
         $columnQuery = $this->pdo->query("SHOW COLUMNS FROM `{$table}`");
         $columns = [];
         foreach ($columnQuery->fetchAll(PDO::FETCH_ASSOC) as $column) {
@@ -1017,6 +1105,8 @@ class DocumentRegistryController
             $rawType = (string)$column['Type'];
             $type = strtolower($rawType);
             if ($value === '' && $column['Null'] === 'YES') {
+                $value = null;
+            } elseif ($value === '' && isset($uploads[$field])) {
                 $value = null;
             } elseif ($value === '') {
                 flash_set('error', ucfirst(str_replace('_', ' ', $field)) . ' is required.');
@@ -1126,11 +1216,17 @@ class DocumentRegistryController
                 in_array($field, ['opinion_file_attachment_id', 'compliance_file_attachment_id'], true)
             ) {
                 $attachmentQuery = $this->pdo->prepare("
-                    SELECT 1 FROM document_attachments WHERE id = ? AND document_id = ? LIMIT 1
+                    SELECT attachment_type FROM document_attachments WHERE id = ? AND document_id = ? LIMIT 1
                 ");
                 $attachmentQuery->execute([(int)$value, $documentId]);
-                if (!$attachmentQuery->fetchColumn()) {
-                    flash_set('error', 'Choose an attachment already linked to this document.');
+                $attachmentType = $attachmentQuery->fetchColumn();
+                $expectedType = $fileFields[$field];
+                if (
+                    $attachmentType === false ||
+                    ((int)$value !== (int)($current[$field] ?? 0)
+                        && !in_array($attachmentType, [$expectedType, 'OTHER'], true))
+                ) {
+                    flash_set('error', 'Choose a matching attachment already linked to this document.');
                     redirect('master/documents/edit?id=' . $documentId);
                 }
             }
@@ -1138,21 +1234,48 @@ class DocumentRegistryController
             $updates[$field] = $value;
         }
 
+        if ($table === 'committee_endorsement_submissions') {
+            if ($opinionType === 'UNFAVORABLE') {
+                $complianceAttachmentId = $uploads['compliance_file_attachment_id'] ?? null;
+                $savedComplianceId = array_key_exists('compliance_file_attachment_id', $updates)
+                    ? (int)($updates['compliance_file_attachment_id'] ?? 0)
+                    : (int)($current['compliance_file_attachment_id'] ?? 0);
+                if ($complianceAttachmentId === null && $savedComplianceId <= 0) {
+                    flash_set('error', 'An Unfavorable opinion must have a compliance file.');
+                    redirect('master/documents/edit?id=' . $documentId);
+                }
+            } elseif ($opinionType === 'FAVORABLE') {
+                if (
+                    (int)($current['compliance_file_attachment_id'] ?? 0) > 0 ||
+                    (int)($updates['compliance_file_attachment_id'] ?? 0) > 0
+                ) {
+                    $updates['compliance_file_attachment_id'] = null;
+                }
+            }
+        }
+
         if ($updates === []) {
             flash_set('error', 'No editable related details were submitted.');
             redirect('master/documents/edit?id=' . $documentId);
         }
 
-        $currentQuery = $this->pdo->prepare("SELECT * FROM `{$table}` WHERE id = ? LIMIT 1");
-        $currentQuery->execute([$recordId]);
-        $current = $currentQuery->fetch();
-        if (!$current) {
-            flash_set('error', 'The related record could not be found.');
+        $stagedUploads = [];
+        try {
+            foreach ($uploads as $field => $upload) {
+                $stagedUploads[$field] = $this->stageRelatedAttachment(
+                    $upload,
+                    $documentId,
+                    $fileFields[$field]
+                );
+            }
+        } catch (RuntimeException $e) {
+            $this->cleanupStagedRelatedAttachments($stagedUploads);
+            error_log('Related document attachment upload failed: ' . $e->getMessage());
+            flash_set('error', 'The replacement file could not be uploaded. No changes were saved.');
             redirect('master/documents/edit?id=' . $documentId);
         }
         foreach ($updates as $field => $value) {
             $oldValues[$field] = $current[$field];
-            $newValues[$field] = $value;
         }
 
         try {
@@ -1160,6 +1283,83 @@ class DocumentRegistryController
             $phaseStmt = $this->pdo->prepare("SELECT current_phase FROM documents WHERE id = ? FOR UPDATE");
             $phaseStmt->execute([$documentId]);
             $eventPhase = (string)$phaseStmt->fetchColumn();
+
+            foreach ($stagedUploads as $field => $upload) {
+                $attachmentInsert = $this->pdo->prepare("
+                    INSERT INTO document_attachments
+                        (document_id, uploaded_by, phase, file_name, stored_path, mime_type, file_size, attachment_type)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                $attachmentInsert->execute([
+                    $documentId,
+                    auth_id(),
+                    $eventPhase,
+                    $upload['file_name'],
+                    $upload['stored_path'],
+                    $upload['mime_type'],
+                    $upload['file_size'],
+                    $fileFields[$field],
+                ]);
+                $updates[$field] = (int)$this->pdo->lastInsertId();
+            }
+
+            if ($table === 'committee_endorsement_submissions') {
+                foreach ($fileFields as $field => $attachmentType) {
+                    if (!array_key_exists($field, $updates)) {
+                        continue;
+                    }
+                    $oldAttachmentId = (int)($current[$field] ?? 0);
+                    $newAttachmentId = $updates[$field] === null ? 0 : (int)$updates[$field];
+                    if ($oldAttachmentId === $newAttachmentId) {
+                        continue;
+                    }
+
+                    $fileType = $attachmentType === 'OPINION_FILE' ? 'OPINION' : 'COMPLIANCE';
+                    if ($newAttachmentId === 0) {
+                        $unlink = $this->pdo->prepare("
+                            DELETE FROM committee_endorsement_submission_files
+                            WHERE submission_id = ? AND attachment_id = ? AND file_type = ?
+                        ");
+                        $unlink->execute([$recordId, $oldAttachmentId, $fileType]);
+                    } else {
+                        $replaceLink = $this->pdo->prepare("
+                            UPDATE committee_endorsement_submission_files
+                            SET attachment_id = ?
+                            WHERE submission_id = ? AND attachment_id = ? AND file_type = ?
+                        ");
+                        $replaceLink->execute([$newAttachmentId, $recordId, $oldAttachmentId, $fileType]);
+                        if ($replaceLink->rowCount() === 0) {
+                            $addLink = $this->pdo->prepare("
+                                INSERT INTO committee_endorsement_submission_files
+                                    (submission_id, attachment_id, file_type)
+                                VALUES (?, ?, ?)
+                            ");
+                            $addLink->execute([$recordId, $newAttachmentId, $fileType]);
+                        }
+                    }
+                }
+                if ($opinionType === 'FAVORABLE') {
+                    $linkedComplianceFiles = $this->pdo->prepare("
+                        SELECT attachment_id
+                        FROM committee_endorsement_submission_files
+                        WHERE submission_id = ? AND file_type = 'COMPLIANCE'
+                    ");
+                    $linkedComplianceFiles->execute([$recordId]);
+                    $oldComplianceFiles = array_map('intval', $linkedComplianceFiles->fetchAll(PDO::FETCH_COLUMN));
+                    if ($oldComplianceFiles !== []) {
+                        $oldValues['compliance_submission_files'] = $oldComplianceFiles;
+                        $newValues['compliance_submission_files'] = [];
+                        $this->pdo->prepare("
+                            DELETE FROM committee_endorsement_submission_files
+                            WHERE submission_id = ? AND file_type = 'COMPLIANCE'
+                        ")->execute([$recordId]);
+                    }
+                }
+            }
+
+            foreach ($updates as $field => $value) {
+                $newValues[$field] = $value;
+            }
 
             $assignments = implode(', ', array_map(
                 static fn(string $field): string => "`{$field}` = ?",
@@ -1209,6 +1409,7 @@ class DocumentRegistryController
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
+            $this->cleanupStagedRelatedAttachments($stagedUploads);
             error_log('Related document registry update failed: ' . $e->getMessage());
             flash_set('error', 'The related details could not be updated. No changes were saved; please check the values and try again.');
             redirect('master/documents/edit?id=' . $documentId);
@@ -1216,9 +1417,51 @@ class DocumentRegistryController
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
+            $this->cleanupStagedRelatedAttachments($stagedUploads);
             error_log('Related document registry audit data could not be encoded: ' . $e->getMessage());
             flash_set('error', 'The related details could not be updated because the audit record could not be created.');
             redirect('master/documents/edit?id=' . $documentId);
+        }
+    }
+
+    private function stageRelatedAttachment(array $upload, int $documentId, string $attachmentType): array
+    {
+        $uploadDirectory = PUBLIC_PATH . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR
+            . 'documents' . DIRECTORY_SEPARATOR . $documentId . DIRECTORY_SEPARATOR;
+        if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
+            throw new RuntimeException('Could not create the document upload directory.');
+        }
+
+        $extension = strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION));
+        $storedName = 'registry_' . strtolower($attachmentType) . '_' . $documentId . '_'
+            . bin2hex(random_bytes(16)) . '.' . $extension;
+        $absolutePath = $uploadDirectory . $storedName;
+        if (!is_uploaded_file($upload['tmp_name']) || !move_uploaded_file($upload['tmp_name'], $absolutePath)) {
+            throw new RuntimeException('Could not move uploaded file into document storage.');
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo ? finfo_file($finfo, $absolutePath) : false;
+        if ($finfo) {
+            finfo_close($finfo);
+        }
+
+        return [
+            'absolute_path' => $absolutePath,
+            'file_name' => mb_substr($upload['name'], 0, 255),
+            'stored_path' => 'uploads/documents/' . $documentId . '/' . $storedName,
+            'mime_type' => is_string($mimeType) ? mb_substr($mimeType, 0, 100) : 'application/octet-stream',
+            'file_size' => (int)filesize($absolutePath),
+        ];
+    }
+
+    private function cleanupStagedRelatedAttachments(array $uploads): void
+    {
+        foreach ($uploads as $upload) {
+            $path = $upload['absolute_path'] ?? '';
+            if ($path !== '' && is_file($path) && !unlink($path)) {
+                error_log('Could not remove uncommitted document attachment: ' . $path);
+            }
         }
     }
 

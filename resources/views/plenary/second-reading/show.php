@@ -567,10 +567,24 @@ document.addEventListener('DOMContentLoaded', function () {
         'DEFERRED':                     document.getElementById('srDeferredSection'),
         'WITHDRAWN':                    document.getElementById('srWithdrawnSection'),
     };
+    const approvedNo = document.getElementById('approved_no');
+    const approvedNoStatus = document.getElementById('approved_no_validation');
+    let validationSequence = 0;
+    let validationTimer = null;
+    let submitAfterValidation = false;
 
     function toggleSections() {
         const selected = form.querySelector('input[name="second_reading_action"]:checked');
         const val = selected ? selected.value : '';
+        if (approvedNo) {
+            approvedNo.required = val === 'APPROVED';
+            if (val !== 'APPROVED') {
+                validationSequence++;
+                window.clearTimeout(validationTimer);
+                approvedNo.setCustomValidity('');
+                approvedNoStatus.textContent = '';
+            }
+        }
         Object.entries(sections).forEach(([key, el]) => {
             if (!el) return;
             if (key === val) {
@@ -578,6 +592,88 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 el.classList.add('hidden');
             }
+        });
+    }
+
+    async function validateApprovedNo() {
+        const requestSequence = ++validationSequence;
+        const number = approvedNo.value.trim();
+        if (!number || !approvedNo.required) return false;
+
+        approvedNo.setCustomValidity('');
+        approvedNoStatus.className = 'mt-1 text-xs text-gray-500';
+        approvedNoStatus.textContent = 'Checking number...';
+
+        const params = new URLSearchParams({
+            document_id: form.querySelector('input[name="document_id"]').value,
+            number: number
+        });
+        let response;
+        let result;
+        try {
+            response = await fetch(approvedNo.dataset.validationUrl + '?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            });
+            result = await response.json();
+        } catch (error) {
+            if (requestSequence !== validationSequence) return false;
+            throw error;
+        }
+
+        if (requestSequence !== validationSequence) return false;
+        const available = response.ok && result.available === true;
+        const message = result.message || 'Unable to verify this number.';
+        approvedNo.setCustomValidity(available ? '' : message);
+        approvedNoStatus.className = available
+            ? 'mt-1 text-xs text-green-700'
+            : 'mt-1 text-xs text-red-600';
+        approvedNoStatus.textContent = message;
+        return available;
+    }
+
+    if (approvedNo) {
+        approvedNo.addEventListener('input', function () {
+            validationSequence++;
+            approvedNo.setCustomValidity('');
+            approvedNoStatus.textContent = '';
+            window.clearTimeout(validationTimer);
+            if (approvedNo.required && approvedNo.value.trim()) {
+                validationTimer = window.setTimeout(function () {
+                    validateApprovedNo().catch(function () {
+                        approvedNo.setCustomValidity('Unable to verify this number. Please try again.');
+                        approvedNoStatus.className = 'mt-1 text-xs text-red-600';
+                        approvedNoStatus.textContent = approvedNo.validationMessage;
+                    });
+                }, 350);
+            }
+        });
+
+        form.addEventListener('submit', function (event) {
+            if (submitAfterValidation) {
+                submitAfterValidation = false;
+                return;
+            }
+            if (!approvedNo.required) return;
+
+            event.preventDefault();
+            if (!form.reportValidity()) return;
+            window.clearTimeout(validationTimer);
+            validateApprovedNo().then(function (available) {
+                if (!available || !form.reportValidity()) {
+                    approvedNo.focus();
+                    return;
+                }
+                submitAfterValidation = true;
+                form.requestSubmit();
+                window.setTimeout(function () {
+                    submitAfterValidation = false;
+                }, 0);
+            }).catch(function () {
+                approvedNo.setCustomValidity('Unable to verify this number. Please try again.');
+                approvedNoStatus.className = 'mt-1 text-xs text-red-600';
+                approvedNoStatus.textContent = approvedNo.validationMessage;
+                approvedNo.reportValidity();
+            });
         });
     }
 

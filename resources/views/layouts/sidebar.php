@@ -42,6 +42,9 @@ if ($currentRoute === 'admin/inbox/show' && ($_GET['from'] ?? '') === 'noted') {
 } elseif ($currentRoute === 'plenary/resubmissions/show') {
     if (($_GET['source'] ?? '') === 'committee/hearing') {
         $currentRoute = 'committee/hearing';
+    } elseif (($_GET['source'] ?? '') === 'plenary/inbox'
+        && (int) ($_GET['return_document_id'] ?? 0) > 0) {
+        $currentRoute = 'plenary/inbox';
     } else {
         $currentRoute = 'plenary/status-list';
     }

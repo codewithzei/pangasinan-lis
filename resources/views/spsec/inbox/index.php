@@ -30,21 +30,6 @@ $currentUserId = auth_id();
 
 ob_start();
 
-/** Map a phase constant to a readable label */
-function spsecInboxPhaseLabel(string $phase): string
-{
-    return match ($phase) {
-        'RECEIVING'    => 'Receiving',
-        'ADMIN'        => 'Admin',
-        'SP_SECRETARY' => 'SP Secretary',
-        'PLENARY'      => 'Plenary',
-        'COMMITTEE'    => 'Committee',
-        'FINALIZED'    => 'Finalized',
-        'FILED'        => 'Filed',
-        default        => $phase,
-    };
-}
-
 $viewTitles = [
     'inbox'    => ['title' => 'Inbox',              'subtitle' => 'Pending documents awaiting SP Secretary review'],
     'accepted' => ['title' => 'Accepted Documents', 'subtitle' => 'Documents you have accepted and are currently processing'],
@@ -127,20 +112,20 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
         <div class="border-b border-gray-200">
             <nav class="-mb-px flex gap-6">
                 <a href="<?= BASE_URL ?>/spsec/inbox?view=inbox<?= $search ? '&search=' . urlencode($search) : '' ?><?= $typeFilterQuery ?>"
-                   class="<?= $currentView === 'inbox' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                   class="<?= $currentView === 'inbox' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     Inbox
                     <?php if ($pendingCount > 0): ?>
-                        <span class="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                            <?= $pendingCount ?>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'inbox' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= number_format($pendingCount) ?>
                         </span>
                     <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>/spsec/inbox?view=accepted<?= $search ? '&search=' . urlencode($search) : '' ?><?= $typeFilterQuery ?>"
-                   class="<?= $currentView === 'accepted' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                   class="<?= $currentView === 'accepted' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     Accepted
                     <?php if ($acceptedCount > 0): ?>
-                        <span class="ml-2 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
-                            <?= $acceptedCount ?>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'accepted' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= number_format($acceptedCount) ?>
                         </span>
                     <?php endif; ?>
                 </a>
@@ -220,7 +205,9 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
                         <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
                         <th class="px-6 py-3 font-bold">Status</th>
-                        <th class="px-6 py-3 font-bold"><?= $currentView === 'inbox' ? 'Sent By' : 'Phase' ?></th>
+                        <?php if ($currentView === 'inbox'): ?>
+                            <th class="px-6 py-3 font-bold">Sent By</th>
+                        <?php endif; ?>
                         <th class="px-6 py-3 font-bold">Date Received</th>
                         <?php if ($currentView !== 'inbox'): ?>
                             <th class="px-6 py-3 font-bold">Decision</th>
@@ -235,7 +222,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($assignments)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="<?= $currentView === 'inbox' ? '6' : '9' ?>" class="px-6 py-16 text-center">
+                            <td colspan="<?= $currentView === 'inbox' ? '6' : '8' ?>" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -293,15 +280,11 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                         <?= htmlspecialchars($row['status'] ?? 'Unknown') ?>
                                     </span>
                                 </td>
-                                <td class="px-6 py-4">
-                                    <?php if ($currentView === 'inbox'): ?>
+                                <?php if ($currentView === 'inbox'): ?>
+                                    <td class="px-6 py-4">
                                         <span class="text-sm text-gray-700"><?= htmlspecialchars($row['sent_by_display'] ?? '—') ?></span>
-                                    <?php else: ?>
-                                        <span class="text-sm text-gray-600">
-                                            <?= htmlspecialchars(spsecInboxPhaseLabel($row['current_phase'])) ?>
-                                        </span>
-                                    <?php endif; ?>
-                                </td>
+                                    </td>
+                                <?php endif; ?>
                                 <td class="px-6 py-4 text-gray-600">
                                     <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
                                     <span class="block text-xs text-gray-400">
@@ -418,10 +401,12 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                     <?= htmlspecialchars($row['status'] ?? 'Unknown') ?>
                                 </span>
                             </div>
-                            <div>
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400"><?= $currentView === 'inbox' ? 'Sent By' : 'Phase' ?></p>
-                                <p class="mt-1 break-words text-sm text-gray-700"><?= htmlspecialchars($currentView === 'inbox' ? ($row['sent_by_display'] ?? '—') : spsecInboxPhaseLabel($row['current_phase'])) ?></p>
-                            </div>
+                            <?php if ($currentView === 'inbox'): ?>
+                                <div>
+                                    <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Sent By</p>
+                                    <p class="mt-1 break-words text-sm text-gray-700"><?= htmlspecialchars($row['sent_by_display'] ?? '—') ?></p>
+                                </div>
+                            <?php endif; ?>
                             <?php if ($currentView !== 'inbox'): ?>
                                 <div>
                                     <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Decision</p>

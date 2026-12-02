@@ -146,7 +146,7 @@ ob_start();
 
 <div class="detail-page flex min-w-0 flex-col space-y-5 sm:space-y-6">
     <!-- Back + Page header --------------------------------------------------->
-    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md" style="order: -4">
         <div class="relative z-10 flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
             <a href="<?= BASE_URL ?>/plenary/inbox"
                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
@@ -165,19 +165,47 @@ ob_start();
         <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
     </section>
 
+    <!-- Accept action — kept directly below the page header, before details -->
+    <?php if ($canAccept): ?>
+        <section class="rounded-2xl border border-blue-200 bg-blue-50 p-4 sm:p-6" style="order: -3">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-base font-semibold text-blue-900">Accept This Document</h2>
+                    <p class="mt-1 text-sm text-blue-700">
+                        Accepting claims this document for your exclusive processing. Other Plenary users
+                        will no longer see it in their inbox.
+                    </p>
+                </div>
+                <form id="acceptForm" method="POST" action="<?= BASE_URL ?>/plenary/inbox/accept" class="w-full sm:w-auto">
+                    <input type="hidden" name="document_id" value="<?= $documentId ?>">
+                    <button type="submit" id="acceptBtn"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5
+                                   text-sm font-semibold text-white hover:bg-primary-hover transition
+                                   focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 sm:w-auto">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Accept Document
+                    </button>
+                </form>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <!-- Flash messages -------------------------------------------------------->
     <?php if (!empty($success ?? null)): ?>
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" style="order: -3">
             <?= htmlspecialchars($success) ?>
         </div>
     <?php endif; ?>
     <?php if (!empty($error ?? null)): ?>
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" style="order: -3">
             <?= htmlspecialchars($error) ?>
         </div>
     <?php endif; ?>
     <?php if (!empty($errors)): ?>
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" style="order: -3">
             <p class="font-semibold mb-1">Please fix the following errors:</p>
             <ul class="list-disc list-inside space-y-1">
                 <?php foreach ($errors as $err): ?>
@@ -193,6 +221,10 @@ ob_start();
     <?php
 // MFR relationship links (Referenced Original Case / Related Motions)
 $mfrDetailRoute = 'plenary/inbox';
+$resubmissionDetailQuery = '&' . http_build_query([
+    'source' => 'plenary/inbox',
+    'return_document_id' => (int) $documentId,
+]);
 require __DIR__ . '/../../partials/resubmission-relationship.php';
 require __DIR__ . '/../../partials/mfr-relationship.php';
 ?>
@@ -370,40 +402,10 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
     <?php endif; ?>
 
     <!-- ─────────────────────────────────────────────────────────────────────── -->
-    <!-- Section 2: Accept Button (shown only when document is claimable)       -->
-    <!-- ─────────────────────────────────────────────────────────────────────── -->
-    <?php if ($canAccept): ?>
-        <section class="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h2 class="text-base font-semibold text-amber-900">Accept This Document</h2>
-                    <p class="mt-1 text-sm text-amber-700">
-                        Accepting claims this document for your exclusive processing. Other Plenary users
-                        will no longer see it in their inbox.
-                    </p>
-                </div>
-                <form id="acceptForm" method="POST" action="<?= BASE_URL ?>/plenary/inbox/accept" class="w-full sm:w-auto">
-                    <input type="hidden" name="document_id" value="<?= $documentId ?>">
-                    <button type="submit" id="acceptBtn"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5
-                                   text-sm font-semibold text-white hover:bg-amber-700 transition
-                                   focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 sm:w-auto">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        Accept Document
-                    </button>
-                </form>
-            </div>
-        </section>
-    <?php endif; ?>
-
-    <!-- ─────────────────────────────────────────────────────────────────────── -->
     <!-- Section 3: Pre-Decision Form (only for the owning user after accept)   -->
     <!-- ─────────────────────────────────────────────────────────────────────── -->
     <?php if ($canEditPreDecision): ?>
-        <section class="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-6">
+        <section class="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-6" style="order: -2">
             <div class="mb-4 flex items-center gap-2">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100">
                     <svg class="h-4 w-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -558,7 +560,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
         <?php if ($canSaveProcessing): ?>
             <?php if ($isCases): ?>
             <!-- ── Cases fast-path: no details needed, just advance to FR ── -->
-            <section class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:p-6" aria-label="Send to First Reading">
+            <section class="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:p-6" style="order: -1" aria-label="Send to First Reading">
                 <div class="mb-4 flex items-start gap-2">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100">
                         <svg class="h-4 w-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -670,7 +672,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 </script>
             </section>
             <?php else: ?>
-            <section class="rounded-2xl border border-violet-200 bg-white p-4 sm:p-6">
+            <section class="rounded-2xl border border-violet-200 bg-white p-4 sm:p-6" style="order: -1">
                 <div class="mb-4 flex items-center gap-2">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100">
                         <svg class="h-4 w-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -755,7 +757,11 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
 
                     <?php if (!$isCommunication): ?>
                     <!-- Proposed Number -->
-                    <div>
+                    <div data-proposed-number-validation
+                         data-validation-url="<?= htmlspecialchars(BASE_URL . '/plenary/inbox/proposed-number-validation', ENT_QUOTES, 'UTF-8') ?>"
+                         data-document-id="<?= $documentId ?>"
+                         data-prefix="<?= htmlspecialchars($standardPrefix, ENT_QUOTES, 'UTF-8') ?>"
+                         data-year="<?= (int) $currentProposedYear ?>">
                         <label for="proposed_number" class="block text-sm font-medium text-gray-700 mb-1">
                             Proposed No.
                             <?php if (!$proposedNumberExempt): ?>
@@ -768,19 +774,21 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         </label>
                         <?php if (!empty($standardPrefix)): ?>
                             <div class="mt-1 flex items-center gap-2 font-mono text-sm">
-                                <span class="shrink-0 text-gray-600"><?= htmlspecialchars($standardPrefix) ?> -</span>
+                                <span class="shrink-0 font-sans text-gray-600"><?= htmlspecialchars($standardPrefix) ?> -</span>
                                 <input type="text" id="proposed_number_sequence" name="proposed_number_sequence"
+                                       data-proposed-number-input
                                        required maxlength="10" inputmode="numeric" pattern="[0-9]{1,10}"
                                        value="<?= htmlspecialchars($currentSequenceNum) ?>"
                                        placeholder="e.g. 123"
                                        autocomplete="off"
                                        class="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 font-sans text-sm
                                               text-gray-800 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
-                                <span class="shrink-0 text-gray-600">- <?= htmlspecialchars((string) $currentProposedYear) ?></span>
+                                <span class="shrink-0 font-sans text-gray-600">- <?= htmlspecialchars((string) $currentProposedYear) ?></span>
                             </div>
-                            <input type="hidden" name="proposed_number" value="<?= htmlspecialchars($currentProposedNum) ?>">
+                            <input type="hidden" name="proposed_number" data-proposed-number-value value="<?= htmlspecialchars($currentProposedNum) ?>">
                         <?php else: ?>
                             <input type="text" id="proposed_number" name="proposed_number"
+                                   data-proposed-number-input
                                    value="<?= htmlspecialchars($currentProposedNum) ?>"
                                    maxlength="50"
                                    <?= !$proposedNumberExempt ? 'required' : '' ?>
@@ -798,6 +806,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                             <?php endif; ?>
                             <br>Duplicate numbers are allowed only for documents in the same resubmission chain.
                         </p>
+                        <p class="mt-1 hidden text-sm" data-proposed-number-status aria-live="polite"></p>
                     </div>
 
                     <!-- Authors and Co-Authors -->
@@ -1254,7 +1263,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
         <?php else: ?>
             <!-- Processing form is locked — show current data read-only -->
             <?php if ($plenaryDetails): ?>
-                <section class="rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:p-6">
+                <section class="rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:p-6" style="order: -1">
                     <div class="mb-3 flex items-center gap-2">
                         <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -1495,6 +1504,131 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const numberField = document.querySelector('[data-proposed-number-validation]');
+    const proposedNumberInput = numberField ? numberField.querySelector('[data-proposed-number-input]') : null;
+    const processingForm = proposedNumberInput ? proposedNumberInput.closest('form') : null;
+    const numberStatus = numberField ? numberField.querySelector('[data-proposed-number-status]') : null;
+
+    if (numberField && proposedNumberInput && processingForm && numberStatus) {
+        let validationTimer;
+        let activeRequest;
+
+        function setNumberStatus(message, state) {
+            numberStatus.textContent = message;
+            numberStatus.classList.remove('hidden', 'text-emerald-700', 'text-red-600', 'text-gray-500');
+            numberStatus.classList.add(state === 'available' ? 'text-emerald-700' : (state === 'invalid' ? 'text-red-600' : 'text-gray-500'));
+        }
+
+        function getProposedNumber() {
+            const value = proposedNumberInput.value.trim();
+            const prefix = numberField.dataset.prefix;
+
+            if (prefix) {
+                if (!/^\d{1,10}$/.test(value) || Number(value) < 1) {
+                    return { value: '', error: value ? 'Enter a positive sequence of up to 10 digits.' : '' };
+                }
+
+                const proposedNumber = prefix + '-' + Number(value) + '-' + numberField.dataset.year;
+                const hiddenInput = processingForm.querySelector('[data-proposed-number-value]');
+                if (hiddenInput) {
+                    hiddenInput.value = proposedNumber;
+                }
+                return { value: proposedNumber, error: '' };
+            }
+
+            return { value: value, error: '' };
+        }
+
+        async function validateProposedNumber() {
+            const candidate = getProposedNumber();
+            proposedNumberInput.setCustomValidity('');
+            if (candidate.error) {
+                setNumberStatus(candidate.error, 'invalid');
+                proposedNumberInput.setCustomValidity(candidate.error);
+                return false;
+            }
+            if (!candidate.value) {
+                numberStatus.classList.add('hidden');
+                return true;
+            }
+
+            if (activeRequest) {
+                activeRequest.abort();
+            }
+            activeRequest = new AbortController();
+            setNumberStatus('Checking Proposed Number…', 'checking');
+
+            const params = new URLSearchParams({
+                document_id: numberField.dataset.documentId,
+                proposed_number: candidate.value
+            });
+
+            try {
+                const response = await fetch(numberField.dataset.validationUrl + '?' + params.toString(), {
+                    headers: { 'Accept': 'application/json' },
+                    signal: activeRequest.signal
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.message || 'Unable to validate this Proposed Number.');
+                }
+
+                setNumberStatus(result.message, result.available ? 'available' : 'invalid');
+                proposedNumberInput.setCustomValidity(result.available ? '' : result.message);
+                return result.available;
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return false;
+                }
+                const message = error.message || 'Unable to validate this Proposed Number. Please try again.';
+                setNumberStatus(message, 'invalid');
+                proposedNumberInput.setCustomValidity(message);
+                return false;
+            }
+        }
+
+        proposedNumberInput.addEventListener('input', function () {
+            proposedNumberInput.setCustomValidity('');
+            delete processingForm.dataset.numberValidationPassed;
+            if (activeRequest) {
+                activeRequest.abort();
+            }
+            clearTimeout(validationTimer);
+
+            const candidate = getProposedNumber();
+            if (candidate.error) {
+                setNumberStatus(candidate.error, 'invalid');
+                proposedNumberInput.setCustomValidity(candidate.error);
+            } else if (!candidate.value) {
+                numberStatus.classList.add('hidden');
+            } else {
+                validationTimer = setTimeout(validateProposedNumber, 350);
+            }
+        });
+
+        processingForm.addEventListener('submit', function (event) {
+            if (processingForm.dataset.numberValidationPassed === 'true') {
+                delete processingForm.dataset.numberValidationPassed;
+                return;
+            }
+
+            event.preventDefault();
+            clearTimeout(validationTimer);
+            validateProposedNumber().then(function (available) {
+                if (!available) {
+                    proposedNumberInput.reportValidity();
+                    return;
+                }
+                processingForm.dataset.numberValidationPassed = 'true';
+                processingForm.requestSubmit();
+            });
+        });
+
+        if (proposedNumberInput.value.trim()) {
+            validateProposedNumber();
+        }
+    }
+
     const acceptForm = document.getElementById('acceptForm');
     const acceptBtn  = document.getElementById('acceptBtn');
 

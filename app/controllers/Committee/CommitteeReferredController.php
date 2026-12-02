@@ -1946,6 +1946,107 @@ class CommitteeReferredController
     // 10. Agenda — store
     // =========================================================================
 
+    private function formatAgendaNumber(string $sequence): string
+    {
+        $formattedSequence = ctype_digit($sequence)
+            ? str_pad($sequence, 3, '0', STR_PAD_LEFT)
+            : $sequence;
+
+        return sprintf(
+            'AG-%s-%04d',
+            $formattedSequence,
+            (int) date('Y')
+        );
+    }
+
+    private function agendaNumberUsedByAnotherDocument(string $agendaNumber, int $documentId): bool
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT id FROM agendas
+            WHERE agenda_number = ? AND document_id != ?
+            LIMIT 1
+        ");
+        $stmt->execute([$agendaNumber, $documentId]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public function validateAgendaNumber(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        if (auth_id() === null) {
+            http_response_code(401);
+            echo json_encode(['available' => false, 'message' => 'Unauthorized.']);
+            return;
+        }
+
+        $documentIdParam = $_GET['document_id'] ?? null;
+        $documentId = is_scalar($documentIdParam)
+            ? (int) filter_var($documentIdParam, FILTER_VALIDATE_INT)
+            : 0;
+        $cycleIdParam = $_GET['cycle_id'] ?? null;
+        $cycleId = is_scalar($cycleIdParam)
+            ? (int) filter_var($cycleIdParam, FILTER_VALIDATE_INT)
+            : 0;
+        $sequenceParam = $_GET['sequence'] ?? null;
+        $sequence = is_string($sequenceParam) ? trim($sequenceParam) : '';
+        if ($documentId <= 0 || $cycleId <= 0 || !preg_match('/^[A-Za-z0-9]{1,10}$/D', $sequence)) {
+            http_response_code(400);
+            echo json_encode([
+                'available' => false,
+                'message' => 'Enter an agenda sequence containing 1 to 10 letters or digits.',
+            ]);
+            return;
+        }
+
+        try {
+            $this->requireReferredDocument($documentId, $cycleId);
+        } catch (RuntimeException $e) {
+            http_response_code(409);
+            echo json_encode(['available' => false, 'message' => $e->getMessage()]);
+            return;
+        }
+
+        $isResetReschedule = $this->isResetReadyForAgenda($documentId, $cycleId);
+        $existingAgendaStmt = $this->pdo->prepare(
+            'SELECT id FROM agendas WHERE cycle_id = ? LIMIT 1'
+        );
+        $existingAgendaStmt->execute([$cycleId]);
+        if ($existingAgendaStmt->fetch() && !$isResetReschedule) {
+            http_response_code(409);
+            echo json_encode([
+                'available' => false,
+                'message' => 'An agenda has already been scheduled for this cycle.',
+            ]);
+            return;
+        }
+
+        $resolutionStmt = $this->pdo->prepare("
+            SELECT id FROM committee_opinion_resolutions
+            WHERE cycle_id = ? AND resolution = 'PROCEED_TO_AGENDA'
+            LIMIT 1
+        ");
+        $resolutionStmt->execute([$cycleId]);
+        if (!$resolutionStmt->fetch()) {
+            http_response_code(409);
+            echo json_encode([
+                'available' => false,
+                'message' => 'This document has not been resolved as Proceed to Agenda.',
+            ]);
+            return;
+        }
+
+        $agendaNumber = $this->formatAgendaNumber($sequence);
+        $available = !$this->agendaNumberUsedByAnotherDocument($agendaNumber, $documentId);
+        echo json_encode([
+            'available' => $available,
+            'number' => $agendaNumber,
+            'message' => $available
+                ? "{$agendaNumber} is available."
+                : "{$agendaNumber} is already used by another document.",
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     public function agendaStore(): void
     {
         $userId     = auth_id();
@@ -1954,8 +2055,8 @@ class CommitteeReferredController
         $documentId     = (int) ($_POST['document_id']    ?? 0);
         $cycleId        = (int) ($_POST['cycle_id']       ?? 0);
         $agendaSequence = trim($_POST['agenda_sequence']  ?? '');
-        $agendaNumber   = $agendaSequence !== '' && ctype_digit($agendaSequence)
-            ? sprintf('AG-%s-%04d', str_pad($agendaSequence, 3, '0', STR_PAD_LEFT), (int) date('Y'))
+        $agendaNumber   = preg_match('/^[A-Za-z0-9]{1,10}$/D', $agendaSequence)
+            ? $this->formatAgendaNumber($agendaSequence)
             : '';
         $agendaType     = trim($_POST['agenda_type']      ?? '');
         $agendaDate     = trim($_POST['agenda_date']      ?? '');
@@ -1986,8 +2087,10 @@ class CommitteeReferredController
         $errors = [];
         if ($agendaSequence === '') {
             $errors[] = 'Agenda number is required.';
-        } elseif (!preg_match('/^[0-9]{1,10}$/', $agendaSequence)) {
-            $errors[] = 'Agenda number sequence must contain digits only.';
+        } elseif (!preg_match('/^[A-Za-z0-9]{1,10}$/D', $agendaSequence)) {
+            $errors[] = 'Agenda number sequence must contain 1 to 10 letters or digits.';
+        } elseif ($this->agendaNumberUsedByAnotherDocument($agendaNumber, $documentId)) {
+            $errors[] = "Agenda Number \"{$agendaNumber}\" is already used by another document.";
         }
         if ($agendaDate === '') {
             $errors[] = 'Agenda date is required.';
@@ -2111,6 +2214,12 @@ class CommitteeReferredController
 
         try {
             $this->pdo->beginTransaction();
+
+            if ($this->agendaNumberUsedByAnotherDocument($agendaNumber, $documentId)) {
+                throw new RuntimeException(
+                    "Agenda Number \"{$agendaNumber}\" is already used by another document."
+                );
+            }
 
             // 1. Insert agenda
             $this->pdo->prepare("
@@ -2286,10 +2395,17 @@ class CommitteeReferredController
             INNER JOIN committee_cycles cc ON cc.id = lc.max_cycle_id
             LEFT JOIN committee_cycle_endorsements cce ON cce.cycle_id = cc.id
             LEFT JOIN committee_opinion_resolutions cor ON cor.cycle_id = cc.id
+            LEFT JOIN (
+                SELECT document_id, MAX(id) AS route_id
+                FROM document_routes
+                WHERE to_phase = 'COMMITTEE' AND from_phase <> 'COMMITTEE'
+                GROUP BY document_id
+            ) referral_route ON referral_route.document_id = d.id
+            LEFT JOIN document_routes referral ON referral.id = referral_route.route_id
             LEFT JOIN document_types    dt  ON dt.id  = d.document_type_id
             LEFT JOIN document_statuses ds  ON ds.id  = d.current_status_id
             LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
-            LEFT JOIN user_accounts rb  ON rb.id  = de.performed_by
+            LEFT JOIN user_accounts rb  ON rb.id  = referral.routed_by
             LEFT JOIN user_info     rbi ON rbi.user_account_id = rb.id
             WHERE cce.id IS NULL AND cor.id IS NULL
             {$filterWhere}

@@ -30,6 +30,7 @@ $pageSubtitle   = $pageSubtitle   ?? '';
 $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_badge_color'] : '#6B7280';
 $typeColor        = !empty($document['document_type_badge_color']) ? $document['document_type_badge_color'] : '#2563EB';
 
+
 function _ss_formatBytes(int $bytes): string
 {
     if ($bytes >= 1048576) return number_format($bytes / 1048576, 2) . ' MB';
@@ -211,6 +212,8 @@ function _ss_typeLabel(string $type): string
                     <?php endif; ?>
                 </div>
             </section>
+
+            <?php require __DIR__ . '/../../partials/document-workflow-details.php'; ?>
 
             <!-- Authors -->
             <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6">

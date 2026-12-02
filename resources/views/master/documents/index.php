@@ -30,15 +30,36 @@ $documentStatuses = $documentStatuses ?? [];
     <?php endif; ?>
 
     <section class="grid gap-4 sm:grid-cols-2">
-        <div class="rounded-2xl border border-gray-200 bg-white p-5">
-            <p class="text-sm text-gray-500">All system documents</p>
-            <p class="mt-2 text-3xl font-bold text-gray-900"><?= number_format($totalDocuments) ?></p>
-        </div>
+        <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+            <span class="absolute inset-x-0 top-0 h-1 bg-primary"></span>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-gray-500">All system documents</p>
+                    <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($totalDocuments) ?></p>
+                    <p class="mt-1 text-[11px] text-gray-400">Across all divisions</p>
+                </div>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-primary">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                </span>
+            </div>
+        </article>
         <a href="<?= BASE_URL ?>/master/documents?edited_by=me"
-            class="rounded-2xl border border-blue-200 bg-blue-50 p-5 transition hover:border-blue-300 hover:bg-blue-100">
-            <p class="text-sm text-blue-800">Documents I Modified</p>
-            <p class="mt-2 text-3xl font-bold text-blue-900"><?= number_format($modifiedDocumentsCount) ?></p>
-            <p class="mt-2 text-xs text-blue-700">View your document corrections</p>
+            class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:bg-blue-50">
+            <span class="absolute inset-x-0 top-0 h-1 bg-blue-500"></span>
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-gray-500">Documents I Modified</p>
+                    <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($modifiedDocumentsCount) ?></p>
+                    <p class="mt-1 text-[11px] text-gray-400">Your document corrections</p>
+                </div>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                </span>
+            </div>
         </a>
     </section>
 
@@ -48,22 +69,6 @@ $documentStatuses = $documentStatuses ?? [];
         $responsiveInboxLabels = ['Tracking Number', 'Subject Matter / Type', 'Status', 'Division', 'Date Routed', 'Routed By', 'Actions'];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
-        <style>
-            @media (max-width: 1279px) {
-                #master-document-registry-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
-                    position: static;
-                    display: flex;
-                    width: 100%;
-                    margin-top: 0.25rem;
-                    padding: 0.75rem 0 0;
-                    justify-content: flex-end;
-                    border-top: 1px solid #f3f4f6;
-                }
-                #master-document-registry-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:first-child {
-                    padding-right: 0;
-                }
-            }
-        </style>
         <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">Document Registry</h2>
@@ -223,8 +228,9 @@ $documentStatuses = $documentStatuses ?? [];
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4">
                                     <?php $statusBadgeColor = $document['status_badge_color'] ?: '#6B7280'; ?>
-                                    <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm"
-                                        style="background-color: <?= htmlspecialchars($statusBadgeColor, ENT_QUOTES, 'UTF-8') ?>; border-color: <?= htmlspecialchars($statusBadgeColor, ENT_QUOTES, 'UTF-8') ?>;">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                        style="background-color: <?= htmlspecialchars($statusBadgeColor, ENT_QUOTES, 'UTF-8') ?>1a; color: <?= htmlspecialchars($statusBadgeColor, ENT_QUOTES, 'UTF-8') ?>;">
+                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusBadgeColor, ENT_QUOTES, 'UTF-8') ?>;"></span>
                                         <?= htmlspecialchars($document['status_name'] ?? '—') ?>
                                     </span>
                                 </td>
@@ -255,11 +261,12 @@ $documentStatuses = $documentStatuses ?? [];
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     <a href="<?= BASE_URL ?>/master/documents/edit?id=<?= (int)$document['id'] ?>"
-                                        class="inline-flex items-center justify-center rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 transition"
+                                        class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary"
                                         title="Review or edit document" aria-label="Review or edit document">
                                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
+                                        <span>Review</span>
                                     </a>
                                 </td>
                             </tr>

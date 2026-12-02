@@ -994,6 +994,68 @@ try {
             && file_exists(__DIR__ . '/../public/assets/js/jszip.min.js')
     );
 
+    section('TEST 25: Source detail shows recorded Plenary and Committee details');
+    assert_test(
+        'viewSource loads Plenary and Committee workflow records',
+        str_contains($filedControllerSource, 'FROM plenary_document_details pdd')
+            && str_contains($filedControllerSource, 'FROM plenary_readings')
+            && str_contains($filedControllerSource, 'FROM committee_hearings ch')
+            && str_contains($filedControllerSource, 'FROM committee_cases')
+            && str_contains($filedControllerSource, 'FROM committee_communications cc')
+            && str_contains($filedControllerSource, 'FROM committee_report_documents crd')
+            && str_contains($filedControllerSource, 'FROM committee_cycle_endorsements e')
+            && str_contains($filedControllerSource, 'FROM committee_case_actions cca')
+            && str_contains($filedControllerSource, 'committee_endorsement_submission_files cesf')
+    );
+    assert_test(
+        'source-show uses the shared conditional workflow detail sections',
+        str_contains($sourceShowSource, "require __DIR__ . '/../../partials/document-workflow-details.php'")
+    );
+
+    section('TEST 26: Filed detail shows recorded Plenary and Committee details');
+    $filedShowSource = file_get_contents(
+        __DIR__ . '/../resources/views/admin/filed-documents/show.php'
+    );
+    $workflowDetailsSource = file_get_contents(
+        __DIR__ . '/../resources/views/partials/document-workflow-details.php'
+    );
+    assert_test(
+        'shared workflow sections render only when workflow records exist',
+        preg_match('/<\?php if \(!empty\(\$plenaryDetails\) \|\| !empty\(\$plenaryReadings\)\): \?>\s*<section/', $workflowDetailsSource) === 1
+            && preg_match('/<\?php if \(!empty\(\$committeeHearings\).*?\): \?>\s*<section/s', $workflowDetailsSource) === 1
+            && str_contains($workflowDetailsSource, 'Plenary Details')
+            && str_contains($workflowDetailsSource, 'Committee Details')
+            && !str_contains($workflowDetailsSource, 'No Plenary details have been recorded for this document.')
+            && !str_contains($workflowDetailsSource, 'No Committee details have been recorded for this document.')
+    );
+    assert_test(
+        'filed page includes shared workflow details and bordered author/committee empty states',
+        str_contains($filedShowSource, 'No authors have been assigned to this document.')
+            && str_contains($filedShowSource, 'No committees have been assigned to this document.')
+            && str_contains($filedShowSource, 'mt-4 rounded-xl border border-gray-200 bg-gray-50/50 p-4')
+            && str_contains($filedShowSource, 'mt-3 rounded-xl border border-gray-200 bg-gray-50/50 p-4')
+    );
+    $showActionStart = strpos($filedControllerSource, 'public function show(): void');
+    $showActionSource = $showActionStart !== false
+        ? substr($filedControllerSource, $showActionStart)
+        : '';
+    assert_test(
+        'show() loads Plenary and Committee workflow records',
+        str_contains($showActionSource, 'FROM plenary_document_details pdd')
+            && str_contains($showActionSource, 'FROM plenary_readings')
+            && str_contains($showActionSource, 'FROM committee_hearings ch')
+            && str_contains($showActionSource, 'FROM committee_cases')
+            && str_contains($showActionSource, 'FROM committee_communications cc')
+            && str_contains($showActionSource, 'FROM committee_report_documents crd')
+            && str_contains($showActionSource, 'FROM committee_cycle_endorsements e')
+            && str_contains($showActionSource, 'FROM committee_case_actions cca')
+            && str_contains($showActionSource, 'committee_endorsement_submission_files cesf')
+    );
+    assert_test(
+        'filed show includes the shared workflow details',
+        str_contains($filedShowSource, "require __DIR__ . '/../../partials/document-workflow-details.php'")
+    );
+
 } catch (Throwable $e) {
     echo PHP_EOL . 'EXCEPTION (second pass): ' . $e->getMessage() . PHP_EOL;
     echo $e->getTraceAsString() . PHP_EOL;

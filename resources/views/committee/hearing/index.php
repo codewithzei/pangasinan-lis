@@ -520,6 +520,10 @@ ob_start();
                             $isCaseOwner    = $isCaseOutcome
                                 && (int) ($doc['case_owner_id'] ?? 0) === (int) ($userId ?? 0);
                             $hasReport      = !empty($doc['report_id']);
+                            $canCreateReport = !$hasReport && (
+                                ($isCaseOutcome && $isCaseOwner)
+                                || (!$isCaseOutcome && !$isScheduled && !$isReset && !empty($doc['hearing_id']))
+                            );
                             $isEligible     = !$hasReport
                                 && (($isCaseOutcome && $isCaseOwner)
                                     || (!$isCaseOutcome && !$isScheduled && !$isReset));
@@ -679,7 +683,7 @@ ob_start();
                                             Assigned
                                         </a>
                                     <?php else: ?>
-                                        <span class="text-xs text-gray-400">—</span>
+                                        <span class="text-xs text-gray-500">Not set</span>
                                     <?php endif; ?>
                                 </td>
 
@@ -702,7 +706,7 @@ ob_start();
                                                     <span>View</span>
                                                 </a>
                                             <?php endif; ?>
-                                            <?php if ($isCaseOwner && $isApproved && empty($doc['report_id'])): ?>
+                                            <?php if ($canCreateReport): ?>
                                                 <a href="<?= BASE_URL ?>/committee/cases/report?case_id=<?= (int) $doc['case_id'] ?>"
                                                    class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                    title="Create Committee Report"
@@ -727,8 +731,8 @@ ob_start();
                                                 <span>Record outcome</span>
                                             </a>
 
-                                        <?php elseif ($isApproved && empty($doc['report_id'])): ?>
-                                            <?php if ($isMfr): ?>
+                                        <?php elseif (!$isScheduled && !$isReset && empty($doc['report_id'])): ?>
+                                            <?php if ($isMfr && $canCreateReport): ?>
                                                 <a href="<?= hearingReportUrl((int) $doc['document_id'], (int) $doc['hearing_id'], $tab, $search, (int) $page, (int) $documentTypeId) ?>"
                                                    class="order-2 inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                    title="Create Committee Report"
@@ -764,7 +768,7 @@ ob_start();
                                                 </svg>
                                                 <span>View</span>
                                             </a>
-                                            <?php if (!empty($doc['hearing_id'])): ?>
+                                            <?php if ($canCreateReport && !empty($doc['hearing_id'])): ?>
                                                 <a href="<?= hearingReportUrl((int) $doc['document_id'], (int) $doc['hearing_id'], $tab, $search, (int) $page, (int) $documentTypeId) ?>"
                                                    class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-medium leading-4 text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                                    title="Create Committee Report"
@@ -907,6 +911,10 @@ ob_start();
                     $isCaseOwner = $isCaseOutcome
                         && (int) ($doc['case_owner_id'] ?? 0) === (int) ($userId ?? 0);
                     $hasReport = !empty($doc['report_id']);
+                    $canCreateReport = !$hasReport && (
+                        ($isCaseOutcome && $isCaseOwner)
+                        || (!$isCaseOutcome && !$isScheduled && !$isReset && !empty($doc['hearing_id']))
+                    );
                     $isEligible = !$hasReport
                         && (($isCaseOutcome && $isCaseOwner)
                             || (!$isCaseOutcome && !$isScheduled && !$isReset));
@@ -1014,7 +1022,7 @@ ob_start();
                                         <a href="<?= BASE_URL ?>/committee/reports/show?id=<?= (int) $doc['report_id'] ?>"
                                            class="font-medium text-primary hover:underline">Assigned</a>
                                     <?php else: ?>
-                                        —
+                                        Not set
                                     <?php endif; ?>
                                 </dd>
                             </div>
@@ -1032,7 +1040,7 @@ ob_start();
                                         <span>View</span>
                                     </a>
                                 <?php endif; ?>
-                                <?php if ($isCaseOwner && $isApproved && empty($doc['report_id'])): ?>
+                                <?php if ($canCreateReport): ?>
                                     <a href="<?= BASE_URL ?>/committee/cases/report?case_id=<?= (int) $doc['case_id'] ?>"
                                        class="<?= $mobilePrimaryActionClass ?>">
                                         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1049,8 +1057,8 @@ ob_start();
                                     </svg>
                                     <span>Record outcome</span>
                                 </a>
-                            <?php elseif ($isApproved && empty($doc['report_id'])): ?>
-                                <?php if ($isMfr): ?>
+                            <?php elseif (!$isScheduled && !$isReset && empty($doc['report_id'])): ?>
+                                <?php if ($isMfr && $canCreateReport): ?>
                                     <a href="<?= hearingReportUrl((int) $doc['document_id'], (int) $doc['hearing_id'], $tab, $search, (int) $page, (int) $documentTypeId) ?>"
                                        class="<?= $mobilePrimaryActionClass ?> order-2">
                                         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1067,7 +1075,7 @@ ob_start();
                                     </svg>
                                     <span>View</span>
                                 </a>
-                                <?php if (!$isMfr && !empty($doc['hearing_id'])): ?>
+                                <?php if (!$isMfr && $canCreateReport): ?>
                                     <a href="<?= hearingReportUrl((int) $doc['document_id'], (int) $doc['hearing_id'], $tab, $search, (int) $page, (int) $documentTypeId) ?>"
                                        class="<?= $mobilePrimaryActionClass ?>">
                                         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1263,9 +1271,9 @@ ob_start();
             var row = cb.closest('.shareable-doc-row, .shareable-mobile-card');
             if (!row) return;
             if (cb.checked && !cb.disabled) {
-                row.classList.add('bg-emerald-50', 'ring-1', 'ring-inset', 'ring-emerald-300');
+                row.classList.add('bg-blue-50', 'ring-1', 'ring-inset', 'ring-blue-300');
             } else {
-                row.classList.remove('bg-emerald-50', 'ring-1', 'ring-inset', 'ring-emerald-300');
+                row.classList.remove('bg-blue-50', 'ring-1', 'ring-inset', 'ring-blue-300');
             }
         });
     }

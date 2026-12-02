@@ -409,7 +409,7 @@ ob_start();
                                 Report Number
                                 <span class="text-red-500" aria-hidden="true">*</span>
                             </label>
-                            <div class="mt-1 flex items-center gap-2 font-mono text-sm">
+                            <div class="mt-1 flex items-center gap-2 font-sans text-sm">
                                 <span class="shrink-0 text-gray-600">CR -</span>
                                 <input type="text"
                                        name="report_number"

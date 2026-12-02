@@ -638,6 +638,18 @@ try {
         check('6.11 Form action points to adopt-comm endpoint',
             (bool) strpos($viewContent, 'referred-to-committee/adopt-comm') !== false
         );
+        check('6.12 Communication adoption form has live number validation',
+            str_contains($viewContent, 'data-adoption-type="comm"')
+                && str_contains($viewContent, 'adopt-resolution-number-status')
+                && str_contains($viewContent, 'adopt-proposed-number-status')
+                && str_contains($viewContent, 'referred-to-committee/validate-number')
+        );
+        check('6.13 Proposed Number uses PPR/PPO prefix and sequence-only formatting',
+            str_contains($viewContent, 'adopt-proposed-prefix')
+                && str_contains($viewContent, 'name="proposed_number_sequence"')
+                && str_contains($viewContent, 'placeholder="001"')
+                && str_contains($viewContent, 'selectedOutputType() === \'ORDINANCE\' ? \'PPO\' : \'PPR\'')
+        );
     }
 
     $pdo->rollBack();

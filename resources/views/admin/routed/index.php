@@ -140,7 +140,7 @@ function formatPhaseName(string $phase): string
         $responsiveInboxId = 'admin-routed-list';
         $responsiveInboxLabels = [
             'Tracking Number', 'Subject Matter / Type', 'Status', 'Division',
-            'Date Routed', 'Routed To', 'Remarks', 'Action',
+            'Date Routed', 'Routed To', 'Action',
         ];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
@@ -290,14 +290,13 @@ function formatPhaseName(string $phase): string
                         <th class="px-6 py-3 font-bold">Division</th>
                         <th class="px-6 py-3 font-bold">Date Routed</th>
                         <th class="px-6 py-3 font-bold">Routed To</th>
-                        <th class="px-6 py-3 font-bold">Remarks</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($documents)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="8" class="px-6 py-16 text-center">
+                            <td colspan="7" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -377,21 +376,10 @@ function formatPhaseName(string $phase): string
                                 <!-- Routed-to role -->
                                 <td class="px-6 py-4">
                                     <?php if (!empty($doc['routed_to_role_name'])): ?>
-                                        <span class="inline-flex items-center rounded-lg bg-blue-50 border border-blue-200
-                                                     px-2.5 py-1 text-xs font-medium text-blue-700">
+                                        <span class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200
+                                                     px-2.5 py-1 text-xs font-medium text-gray-700">
                                             <?= htmlspecialchars($doc['routed_to_role_name']) ?>
                                         </span>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400">—</span>
-                                    <?php endif; ?>
-                                </td>
-
-                                <!-- Routing remarks (truncated) -->
-                                <td class="px-6 py-4 max-w-[180px]">
-                                    <?php if (!empty($doc['route_remarks'])): ?>
-                                        <p class="text-xs text-gray-600 line-clamp-2">
-                                            <?= htmlspecialchars($doc['route_remarks']) ?>
-                                        </p>
                                     <?php else: ?>
                                         <span class="text-xs text-gray-400">—</span>
                                     <?php endif; ?>
