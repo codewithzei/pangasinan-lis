@@ -108,7 +108,7 @@ $checks = [
         "rtcBuildPageUrl(\$tab, \$page + 1, \$search, \$documentTypeId)",
         '$row[\'committee_hearing_outcome\']',
         "'Pending'",
-        "'APPROVED' => '#16A34A'",
+        "'APPROVED' => ['badge' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500']",
         '$hearingApproved && !empty($row[\'is_plenary_cases_referred\'])',
         '$hearingApproved && !empty($row[\'is_plenary_comm_referred\'])',
         'openAdoptModal(',

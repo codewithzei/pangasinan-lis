@@ -10,14 +10,16 @@ $checks = [
     'workflow summary cards' => str_contains($view, 'At a glance')
         && str_contains($view, "'Ready for Agenda', \$readyForAgendaCount"),
     'all workflow tabs use responsive table cards' => substr_count($view, '<table class="referred-table') === 4
-        && substr_count($view, 'data-label="Tracking # / Cycle / Proposed Number"') === 4,
-    'proposed number is included in tracking cell on every tab' => substr_count($view, '>Tracking # / Cycle / Proposed Number</th>') === 4
+        && substr_count($view, 'data-label="Tracking #"') === 4,
+    'tracking cell header is concise and still includes proposed number and cycle' => substr_count($view, '>Tracking #</th>') === 4
+        && substr_count($view, '>Tracking #</p>') === 1
         && substr_count($view, "if (!empty(\$doc['proposed_number']))") >= 4
+        && substr_count($view, 'Cycle #') >= 4
         && !str_contains($view, 'Proposed #')
         && substr_count((string) file_get_contents($root . '/app/controllers/Committee/CommitteeReferredController.php'), 'pdd.proposed_number') >= 4,
     'tracking number is rendered as plain text in every tab' => substr_count($view, '<?= htmlspecialchars($doc[\'tracking_number\']) ?>') >= 4,
-    'subject matter and document type are combined in every tab' => substr_count($view, '>Subject Matter / Document Type</th>') === 4
-        && substr_count($view, 'data-label="Subject Matter / Document Type"') === 4,
+    'subject matter and document type are combined in detail tabs' => substr_count($view, '>Subject Matter / Document Type</th>') === 2
+        && substr_count($view, 'data-label="Subject Matter / Document Type"') === 2,
     'full subject matter wraps without truncation in every tab' => substr_count($view, 'whitespace-normal break-words') >= 4
         && substr_count($view, '<?= htmlspecialchars($doc[\'subject_matter\'] ?? \'—\') ?>') >= 4,
     'subject matter column has a desktop width cap' => str_contains($view, '.referred-table {')

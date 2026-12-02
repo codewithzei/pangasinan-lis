@@ -101,7 +101,7 @@ ob_start();
         <?php if (trim((string) ($endorsement['remarks'] ?? '')) !== ''): ?>
             <div class="mt-4 border-t border-violet-200 pt-4">
                 <p class="text-[11px] font-semibold uppercase tracking-wide text-violet-500">Endorsement Remarks</p>
-                <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-violet-900"><?= htmlspecialchars($endorsement['remarks']) ?></p>
+                <p class="mt-1 whitespace-pre-line text-sm italic leading-relaxed text-violet-900">&ldquo;<?= htmlspecialchars($endorsement['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
             </div>
         <?php endif; ?>
     </section>
@@ -242,8 +242,8 @@ ob_start();
                             <h3 class="text-xs font-semibold uppercase tracking-wide text-blue-700">
                                 Opinion Remarks
                             </h3>
-                            <p class="mt-1 whitespace-pre-line text-sm text-blue-900">
-                                <?= htmlspecialchars($submission['remarks']) ?>
+                            <p class="mt-1 whitespace-pre-line text-sm italic text-blue-900">
+                                &ldquo;<?= htmlspecialchars($submission['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;
                             </p>
                         </div>
                     <?php endif; ?>
@@ -623,13 +623,13 @@ ob_start();
                                 <?php if (!empty($historyIssue['submission_remarks'])): ?>
                                     <div class="rounded-lg border border-blue-100 bg-white p-3">
                                         <p class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Opinion remarks</p>
-                                        <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($historyIssue['submission_remarks']) ?></p>
+                                        <p class="mt-1 whitespace-pre-line text-sm italic leading-5 text-gray-700">&ldquo;<?= htmlspecialchars($historyIssue['submission_remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                     </div>
                                 <?php endif; ?>
                                 <?php if (!empty($historyIssue['endorsement_remarks'])): ?>
                                     <div class="rounded-lg border border-violet-100 bg-white p-3">
                                         <p class="text-[11px] font-semibold uppercase tracking-wide text-violet-700">Issue remarks</p>
-                                        <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($historyIssue['endorsement_remarks']) ?></p>
+                                        <p class="mt-1 whitespace-pre-line text-sm italic leading-5 text-gray-700">&ldquo;<?= htmlspecialchars($historyIssue['endorsement_remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                     </div>
                                 <?php endif; ?>
                             </div>

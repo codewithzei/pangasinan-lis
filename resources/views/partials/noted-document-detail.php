@@ -118,13 +118,18 @@ $phaseLabel = $phaseLabels[$document['current_phase'] ?? ''] ?? ($document['curr
         <?php if (!empty($document['remarks'])): ?>
             <div class="mt-4">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks / Notes</dt>
-                <dd class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-700"><?= escape_trimmed_text($document['remarks']) ?></dd>
+                <dd class="mt-1 whitespace-pre-wrap break-words text-sm italic text-gray-700">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</dd>
             </div>
         <?php endif; ?>
         <?php if (!empty($document['noted_remarks'])): ?>
             <div class="mt-4">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Noted Remarks</dt>
-                <dd class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-700"><?= escape_trimmed_text($document['noted_remarks']) ?></dd>
+                <dd class="mt-1 whitespace-pre-wrap break-words text-sm italic text-gray-700">&ldquo;<?= escape_trimmed_text($document['noted_remarks']) ?>&rdquo;</dd>
+                <?php if (!empty($document['noted_by_username'])): ?>
+                    <p class="mt-1 text-xs text-gray-500">From <?= htmlspecialchars($notedDocumentOfficeLabel) ?> · By <?= htmlspecialchars($document['noted_by_username']) ?></p>
+                <?php else: ?>
+                    <p class="mt-1 text-xs text-gray-500">From <?= htmlspecialchars($notedDocumentOfficeLabel) ?></p>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </section>

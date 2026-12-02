@@ -67,7 +67,7 @@ function frSessionLabel(string $type): string {
         'REGULAR_ONLINE' => 'Regular (Online)',
         'SPECIAL'        => 'Special',
         'SPECIAL_ONLINE' => 'Special (Online)',
-        default          => $type ?: '—',
+        default          => $type ?: 'Not set',
     };
 }
 ?>
@@ -201,10 +201,10 @@ function frSessionLabel(string $type): string {
                 ?>
                 <a href="<?= frTabUrl($tabKey, $search, $sessionType) ?>"
                    class="<?= $isActive ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>
-                          shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                          inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     <?= htmlspecialchars($tabInfo['label']) ?>
-                    <span class="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold
-                                 <?= $isActive ? 'bg-primary text-white' : 'bg-gray-100 text-gray-700' ?>">
+                    <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold
+                                 <?= $isActive ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
                         <?= number_format($tabInfo['count']) ?>
                     </span>
                 </a>
@@ -350,7 +350,7 @@ function frSessionLabel(string $type): string {
                                 <td class="px-6 py-4">
                                     <?= !empty($row['proposed_number'])
                                         ? '<span class="font-medium text-gray-800">' . htmlspecialchars($row['proposed_number']) . '</span>'
-                                        : '<span class="text-xs italic text-gray-400">—</span>' ?>
+                                        : '<span class="text-xs text-gray-400">Not set</span>' ?>
                                 </td>
                                 <td class="px-6 py-4">
                                     <?php if (!empty($row['session_type'])): ?>
@@ -358,14 +358,14 @@ function frSessionLabel(string $type): string {
                                             <?= htmlspecialchars(frSessionLabel($row['session_type'])) ?>
                                         </span>
                                     <?php else: ?>
-                                        <span class="text-xs italic text-gray-400">—</span>
+                                        <span class="text-xs text-gray-400">Not set</span>
                                     <?php endif; ?>
                                 </td>
                                 <?php endif; ?>
                                 <td class="px-6 py-4 text-sm text-gray-700">
                                     <?= !empty($row['target_first_reading_date'])
                                         ? htmlspecialchars(date('M j, Y', strtotime($row['target_first_reading_date'])))
-                                        : '<span class="text-xs italic text-gray-400">Not set</span>' ?>
+                                        : '<span class="text-xs text-gray-400">Not set</span>' ?>
                                 </td>
                                 <td class="w-36 px-3 py-4 text-right">
                                     <div class="flex w-full justify-end">
@@ -440,11 +440,11 @@ function frSessionLabel(string $type): string {
                             <?php if ($tab !== 'communication'): ?>
                                 <div>
                                     <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Proposed No.</dt>
-                                    <dd class="mt-1 text-sm font-medium text-gray-800"><?= !empty($row['proposed_number']) ? htmlspecialchars($row['proposed_number']) : '<span class="text-gray-400">—</span>' ?></dd>
+                                    <dd class="mt-1 text-sm font-medium text-gray-800"><?= !empty($row['proposed_number']) ? htmlspecialchars($row['proposed_number']) : '<span class="text-gray-400">Not set</span>' ?></dd>
                                 </div>
                                 <div>
                                     <dt class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Session Type</dt>
-                                    <dd class="mt-1 text-sm text-gray-700"><?= !empty($row['session_type']) ? htmlspecialchars(frSessionLabel($row['session_type'])) : '<span class="text-gray-400">—</span>' ?></dd>
+                                    <dd class="mt-1 text-sm text-gray-700"><?= !empty($row['session_type']) ? htmlspecialchars(frSessionLabel($row['session_type'])) : '<span class="text-gray-400">Not set</span>' ?></dd>
                                 </div>
                             <?php endif; ?>
                             <div>

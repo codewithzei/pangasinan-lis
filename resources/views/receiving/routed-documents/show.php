@@ -144,7 +144,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                     <?php if (!empty($document['remarks'])): ?>
                         <div class="sm:col-span-2">
                             <p class="text-xs font-medium text-gray-500">Remarks / Notes</p>
-                            <p class="mt-1 whitespace-pre-wrap text-sm text-gray-900"><?= escape_trimmed_text($document['remarks']) ?></p>
+                            <p class="mt-1 whitespace-pre-wrap text-sm italic text-gray-900">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</p>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -366,7 +366,7 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                 </section>
             <?php endif; ?>
 
-            <?php if (!empty($plenaryDetails) || !empty($plenaryAuthors) || !empty($plenaryFirstReading)): ?>
+            <?php if (empty($hideLegacyPlenaryDetails) && (!empty($plenaryDetails) || !empty($plenaryAuthors) || !empty($plenaryFirstReading))): ?>
                 <section class="rounded-2xl border border-violet-100 bg-white p-6">
                     <h2 class="text-lg font-semibold text-gray-900">Plenary First Reading Details</h2>
                     <p class="mt-1 text-sm text-gray-500">Information recorded in Plenary before Committee referral.</p>
@@ -506,13 +506,13 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                                                         <?php if (!empty($issue['submission_remarks'])): ?>
                                                             <div class="rounded-lg border border-blue-100 bg-white p-3">
                                                                 <p class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Opinion Remarks</p>
-                                                                <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($issue['submission_remarks']) ?></p>
+                                                                <p class="mt-1 whitespace-pre-line text-sm italic leading-5 text-gray-700">&ldquo;<?= htmlspecialchars($issue['submission_remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                                             </div>
                                                         <?php endif; ?>
                                                         <?php if (!empty($issue['endorsement_remarks'])): ?>
                                                             <div class="rounded-lg border border-violet-100 bg-white p-3">
                                                                 <p class="text-[11px] font-semibold uppercase tracking-wide text-violet-700">Issue Remarks</p>
-                                                                <p class="mt-1 whitespace-pre-line text-sm leading-5 text-gray-700"><?= htmlspecialchars($issue['endorsement_remarks']) ?></p>
+                                                                <p class="mt-1 whitespace-pre-line text-sm italic leading-5 text-gray-700">&ldquo;<?= htmlspecialchars($issue['endorsement_remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                                             </div>
                                                         <?php endif; ?>
                                                     </div>

@@ -144,7 +144,7 @@ ob_start();
         <?php if (!empty($document['remarks'])): ?>
             <div class="mt-4">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
-                <dd class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-700"><?= htmlspecialchars($document['remarks']) ?></dd>
+                <dd class="mt-1 whitespace-pre-wrap break-words text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($document['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</dd>
             </div>
         <?php endif; ?>
     </section>
@@ -264,7 +264,7 @@ ob_start();
                 <p class="mt-3 text-xs text-gray-500">Recorded by <?= htmlspecialchars($firstReading['performed_by_username']) ?></p>
             <?php endif; ?>
             <?php if (!empty($firstReading['remarks'])): ?>
-                <p class="mt-3 whitespace-pre-wrap break-words border-t border-gray-200 pt-3 text-sm text-gray-700"><?= htmlspecialchars($firstReading['remarks']) ?></p>
+                <p class="mt-3 whitespace-pre-wrap break-words border-t border-gray-200 pt-3 text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($firstReading['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
             <?php endif; ?>
         </div>
 
@@ -285,7 +285,7 @@ ob_start();
                     <?php endif; ?>
                 </dl>
                 <?php if (!empty($casesAdoption['remarks'])): ?>
-                    <p class="mt-3 whitespace-pre-wrap break-words border-t border-gray-200 pt-3 text-sm text-gray-700"><?= htmlspecialchars($casesAdoption['remarks']) ?></p>
+                    <p class="mt-3 whitespace-pre-wrap break-words border-t border-gray-200 pt-3 text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($casesAdoption['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                 <?php endif; ?>
                 <?php if (!empty($casesAdoptionFiles)): ?>
                     <div class="mt-4 border-t border-gray-200 pt-3">

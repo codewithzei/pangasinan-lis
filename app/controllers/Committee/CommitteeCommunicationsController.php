@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../services/DocumentService.php';
+require_once __DIR__ . '/../../services/DocumentWorkflowDetailsService.php';
 
 /**
  * CommitteeCommunicationsController
@@ -174,7 +175,6 @@ class CommitteeCommunicationsController
                 cc.document_id,
                 cc.date_logged,
                 cc.subject,
-                cc.sender_details,
                 cc.agenda_id,
                 COALESCE(cc.hearing_id, ch.id) AS hearing_id,
                 ch.outcome AS hearing_outcome,
@@ -639,6 +639,16 @@ class CommitteeCommunicationsController
         }
         $resubmissionReference = $this->docService->getResubmissionReference($documentId);
         $relatedResubmissions = $this->docService->getRelatedResubmissions($documentId);
+        $workflowDetails = (new DocumentWorkflowDetailsService($this->pdo))->fetch($documentId);
+        $plenaryDetails = $workflowDetails['plenaryDetails'];
+        $plenaryReadings = $workflowDetails['plenaryReadings'];
+        $committeeHearings = $workflowDetails['committeeHearings'];
+        $committeeCase = $workflowDetails['committeeCase'];
+        $committeeCommunication = $workflowDetails['committeeCommunication'];
+        $committeeReports = $workflowDetails['committeeReports'];
+        $committeeEndorsements = $workflowDetails['committeeEndorsements'];
+        $committeeEndorsementFiles = $workflowDetails['committeeEndorsementFiles'];
+        $committeeCaseActions = $workflowDetails['committeeCaseActions'];
 
         $pageTitle = 'Communication — ' . htmlspecialchars($comm['tracking_number'] ?? '');
         require __DIR__ . '/../../../resources/views/committee/communications/show.php';
@@ -801,6 +811,15 @@ class CommitteeCommunicationsController
         $documentId = (int) $comm['document_id'];
 
         // ── Collect inputs ────────────────────────────────────────────────────
+        $assignedCommitteesStmt = $this->pdo->prepare(
+            'SELECT committee_id FROM document_committees WHERE document_id = ?'
+        );
+        $assignedCommitteesStmt->execute([$documentId]);
+        $assignedCommitteeIds = array_map(
+            'intval',
+            array_column($assignedCommitteesStmt->fetchAll(PDO::FETCH_ASSOC), 'committee_id')
+        );
+
         $agendaSequence  = trim($_POST['agenda_sequence']  ?? '');
         $agendaNumber    = preg_match('/^[A-Za-z0-9]{1,10}$/D', $agendaSequence)
             ? $this->formatAgendaNumber($agendaSequence)
@@ -809,7 +828,10 @@ class CommitteeCommunicationsController
         $agendaDate      = trim($_POST['agenda_date']      ?? '');
         $agendaTime      = trim($_POST['agenda_time']      ?? '');
         $venue           = trim($_POST['venue']            ?? '');
-        $committeeIds    = array_filter(array_map('intval', (array) ($_POST['committee_ids']    ?? [])));
+        $committeeIds    = array_values(array_unique(array_filter(array_merge(
+            array_map('intval', (array) ($_POST['committee_ids'] ?? [])),
+            $assignedCommitteeIds
+        ))));
         $chairpersonIds  = array_filter(array_map('intval', (array) ($_POST['chairperson_ids'] ?? [])));
         $remarksAgenda   = trim($_POST['remarks']          ?? '');
 

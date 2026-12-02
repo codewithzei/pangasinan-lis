@@ -177,7 +177,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     <?php if (!empty($document['remarks'])): ?>
                     <div>
                         <p class="text-xs font-medium text-gray-500">Remarks / Notes</p>
-                        <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap"><?= escape_trimmed_text($document['remarks']) ?></p>
+                        <p class="mt-1 text-sm italic text-gray-900 whitespace-pre-wrap">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</p>
                     </div>
                     <?php endif; ?>
                 </div>
@@ -331,7 +331,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                             <p class="mt-1 text-xs text-gray-500"><?= htmlspecialchars(date('F j, Y', strtotime($reading['reading_date']))) ?></p>
                                         <?php endif; ?>
                                         <?php if (!empty($reading['remarks'])): ?>
-                                            <p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($reading['remarks']) ?></p>
+                                            <p class="mt-2 whitespace-pre-wrap text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($reading['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
@@ -383,7 +383,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                             </p>
                                         <?php endif; ?>
                                         <?php if (!empty($hearing['remarks'])): ?>
-                                            <p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($hearing['remarks']) ?></p>
+                                            <p class="mt-2 whitespace-pre-wrap text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($hearing['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
@@ -405,7 +405,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                     <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Final Outcome</dt><dd class="mt-1"><span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $workflowBadgeClasses[$caseOutcome] ?? 'bg-gray-100 text-gray-700' ?>"><?= htmlspecialchars(str_replace('_', ' ', $caseOutcome)) ?></span></dd></div>
                                 <?php endif; ?>
                                 <?php if (!empty($committeeCase['final_outcome_remarks'])): ?>
-                                    <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Outcome Remarks</dt><dd class="mt-1 whitespace-pre-wrap text-sm text-gray-900"><?= htmlspecialchars($committeeCase['final_outcome_remarks']) ?></dd></div>
+                                    <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Outcome Remarks</dt><dd class="mt-1 whitespace-pre-wrap text-sm italic text-gray-900">&ldquo;<?= htmlspecialchars($committeeCase['final_outcome_remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</dd></div>
                                 <?php endif; ?>
                             </dl>
                         </div>
@@ -419,7 +419,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                 <?php if (!empty($committeeCommunication['report_number'])): ?><div><dt class="text-xs text-gray-500">Committee Report</dt><dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['report_number']) ?></dd></div><?php endif; ?>
                                 <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Subject</dt><dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['subject'] ?? '—') ?></dd></div>
                                 <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Sender Details</dt><dd class="mt-1 whitespace-pre-wrap text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['sender_details'] ?? '—') ?></dd></div>
-                                <?php if (!empty($committeeCommunication['notes'])): ?><div class="sm:col-span-2"><dt class="text-xs text-gray-500">Notes</dt><dd class="mt-1 whitespace-pre-wrap text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['notes']) ?></dd></div><?php endif; ?>
+                                <?php if (!empty($committeeCommunication['notes'])): ?><div class="sm:col-span-2"><dt class="text-xs text-gray-500">Notes</dt><dd class="mt-1 whitespace-pre-wrap text-sm italic text-gray-900">&ldquo;<?= htmlspecialchars($committeeCommunication['notes'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</dd></div><?php endif; ?>
                             </dl>
                         </div>
                     <?php endif; ?>
@@ -455,8 +455,8 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                             <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $workflowBadgeClasses[$endorsementBadgeKey] ?? 'bg-gray-100 text-gray-700' ?>"><?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $endorsementStatus)))) ?></span>
                                         </div>
                                         <p class="mt-1 text-xs text-gray-500">Cycle <?= (int) ($endorsement['cycle_number'] ?? 0) ?> · Issue <?= (int) ($endorsement['endorsement_number'] ?? 0) ?></p>
-                                        <?php if (!empty($endorsement['submission_remarks'])): ?><p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($endorsement['submission_remarks']) ?></p><?php endif; ?>
-                                        <?php if (!empty($endorsement['remarks'])): ?><p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($endorsement['remarks']) ?></p><?php endif; ?>
+                                        <?php if (!empty($endorsement['submission_remarks'])): ?><p class="mt-2 whitespace-pre-wrap text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($endorsement['submission_remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p><?php endif; ?>
+                                        <?php if (!empty($endorsement['remarks'])): ?><p class="mt-2 whitespace-pre-wrap text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($endorsement['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p><?php endif; ?>
                                         <?php
                                         $endorsementFiles = $committeeEndorsementFiles[(int) $endorsement['endorsement_id']] ?? [];
                                         foreach (['opinion' => 'Opinion Files', 'compliance' => 'Compliance Files'] as $fileType => $fileLabel):
@@ -514,7 +514,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                             <?php if (!empty($action['action_date'])): ?><span class="text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($action['action_date']))) ?></span><?php endif; ?>
                                         </div>
                                         <?php if (!empty($action['description'])): ?><p class="mt-1 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($action['description']) ?></p><?php endif; ?>
-                                        <?php if (!empty($action['notes'])): ?><p class="mt-1 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($action['notes']) ?></p><?php endif; ?>
+                                        <?php if (!empty($action['notes'])): ?><p class="mt-1 whitespace-pre-wrap text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($action['notes'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p><?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
                             </div>

@@ -316,9 +316,9 @@ ob_start();
                     <?php endif; ?>
                 </div>
                 <?php if (!empty($existingHearing['remarks'])): ?>
-                    <p class="text-sm text-gray-600">
+                    <p class="text-sm italic text-gray-600">
                         <span class="font-medium">Remarks:</span>
-                        <?= htmlspecialchars($existingHearing['remarks']) ?>
+                        &ldquo;<?= htmlspecialchars($existingHearing['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;
                     </p>
                 <?php endif; ?>
                 <p class="text-sm text-gray-500">

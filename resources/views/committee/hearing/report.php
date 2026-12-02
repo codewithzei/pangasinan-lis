@@ -135,7 +135,7 @@ ob_start();
                 <?php if (!empty($document['remarks'])): ?>
                     <div class="mt-4">
                         <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
-                        <dd class="mt-1 whitespace-pre-line break-words text-sm text-gray-700"><?= escape_trimmed_text($document['remarks']) ?></dd>
+                        <dd class="mt-1 whitespace-pre-line break-words text-sm italic text-gray-700">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</dd>
                     </div>
                 <?php endif; ?>
             </section>
@@ -154,7 +154,7 @@ ob_start();
                     </p>
                 <?php endif; ?>
                 <?php if (!empty($hearing['remarks'])): ?>
-                    <p class="text-xs text-emerald-700 italic"><?= htmlspecialchars($hearing['remarks']) ?></p>
+                    <p class="text-xs italic text-emerald-700">&ldquo;<?= htmlspecialchars($hearing['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                 <?php endif; ?>
             </div>
 

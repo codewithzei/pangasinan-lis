@@ -35,9 +35,6 @@ $documentAttachments = $documentAttachments ?? [];
 $documentId     = (int) ($document['id']               ?? 0);
 $trackingNumber = $document['tracking_number']          ?? '';
 $subjectMatter  = $document['subject_matter']           ?? '';
-$proposedNumber = $plenaryDetails['proposed_number']    ?? '';
-$sessionType    = $plenaryDetails['session_type']       ?? '';
-$targetDate     = $plenaryDetails['target_first_reading_date'] ?? '';
 
 // Pre-populate committee ids from current doc committees
 $existingCommitteeIds = array_column($docCommittees, 'committee_id');
@@ -217,30 +214,17 @@ ob_start();
                     <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $document['current_phase'])))) ?></p>
                 </div>
             <?php endif; ?>
-            <?php if (!empty($proposedNumber)): ?>
-                <div>
-                    <p class="text-xs font-medium text-gray-500">Proposed Number</p>
-                    <p class="mt-1 text-sm font-medium text-primary"><?= htmlspecialchars($proposedNumber) ?></p>
-                </div>
-            <?php endif; ?>
-            <?php if (!empty($sessionType)): ?>
-                <div>
-                    <p class="text-xs font-medium text-gray-500">Session Type</p>
-                    <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($sessionType) ?></p>
-                </div>
-            <?php endif; ?>
-            <?php if (!empty($targetDate)): ?>
-                <div>
-                    <p class="text-xs font-medium text-gray-500">Target First Reading Date</p>
-                    <p class="mt-1 text-sm text-gray-900"><?= htmlspecialchars(date('F j, Y', strtotime($targetDate))) ?></p>
-                </div>
-            <?php endif; ?>
             <div class="sm:col-span-2 lg:col-span-3">
                 <p class="text-xs font-medium text-gray-500">Subject Matter</p>
                 <p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-gray-900"><?= htmlspecialchars($subjectMatter) ?></p>
             </div>
         </div>
     </section>
+
+    <?php
+    $plenaryReadings = [];
+    require __DIR__ . '/../../partials/document-workflow-details.php';
+    ?>
 
     <?php require __DIR__ . '/../../partials/source-information.php'; ?>
 
@@ -412,7 +396,7 @@ ob_start();
                                     <p class="mt-1 text-xs text-gray-500">Status: <?= htmlspecialchars($ev['to_status_name']) ?></p>
                                 <?php endif; ?>
                                 <?php if (!empty($ev['remarks'])): ?>
-                                    <p class="mt-1 whitespace-pre-line text-xs italic text-gray-500"><?= htmlspecialchars($ev['remarks']) ?></p>
+                                    <p class="mt-1 whitespace-pre-line text-xs italic text-gray-500">&ldquo;<?= htmlspecialchars($ev['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                 <?php endif; ?>
                             </li>
                         <?php endforeach; ?>

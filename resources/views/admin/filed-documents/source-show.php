@@ -207,7 +207,7 @@ function _ss_typeLabel(string $type): string
                     <?php if (!empty($document['remarks'])): ?>
                     <div class="sm:col-span-2">
                         <p class="text-xs font-medium text-gray-500">Remarks</p>
-                        <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap"><?= escape_trimmed_text($document['remarks']) ?></p>
+                        <p class="mt-1 text-sm italic text-gray-900 whitespace-pre-wrap">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</p>
                     </div>
                     <?php endif; ?>
                 </div>

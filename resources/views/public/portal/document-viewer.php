@@ -195,9 +195,48 @@ foreach ($attachments as $attachment) {
                     <div><dt class="text-xs text-slate-500">Date approved</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($approvedDate, ENT_QUOTES, 'UTF-8') ?></dd></div>
                     <div><dt class="text-xs text-slate-500">Session</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($sessionName !== '' ? $sessionName : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
                     <div><dt class="text-xs text-slate-500">Legislative term</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($legislativeTerm !== '' ? $legislativeTerm : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
-                    <div><dt class="text-xs text-slate-500">Committee</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($committeeNames ? implode(', ', $committeeNames) : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
-                    <div><dt class="text-xs text-slate-500">Author</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($authorNames ? implode(', ', $authorNames) : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
-                    <div><dt class="text-xs text-slate-500">Co-authors</dt><dd class="mt-0.5 text-sm text-slate-900"><?= htmlspecialchars($coauthorNames ? implode(', ', $coauthorNames) : 'Not available', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Committee</dt>
+                        <dd class="mt-0.5 text-sm text-slate-900">
+                            <?php if ($committeeNames): ?>
+                                <ul class="list-disc space-y-0.5 pl-5">
+                                    <?php foreach ($committeeNames as $committeeName): ?>
+                                        <li><?= htmlspecialchars($committeeName, ENT_QUOTES, 'UTF-8') ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php else: ?>
+                                Not available
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Author</dt>
+                        <dd class="mt-0.5 text-sm text-slate-900">
+                            <?php if ($authorNames): ?>
+                                <ul class="list-disc space-y-0.5 pl-5">
+                                    <?php foreach ($authorNames as $authorName): ?>
+                                        <li><?= htmlspecialchars($authorName, ENT_QUOTES, 'UTF-8') ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php else: ?>
+                                Not available
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Co-authors</dt>
+                        <dd class="mt-0.5 text-sm text-slate-900">
+                            <?php if ($coauthorNames): ?>
+                                <ul class="list-disc space-y-0.5 pl-5">
+                                    <?php foreach ($coauthorNames as $coauthorName): ?>
+                                        <li><?= htmlspecialchars($coauthorName, ENT_QUOTES, 'UTF-8') ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php else: ?>
+                                Not available
+                            <?php endif; ?>
+                        </dd>
+                    </div>
                 </dl>
             </div>
             <div class="border-t border-slate-100 p-4">

@@ -12,6 +12,16 @@ $adoptionFiles = $adoptionFiles ?? [];
 $caseRecord = $caseRecord ?? null;
 $caseActions = $caseActions ?? [];
 $caseActionAttachments = $caseActionAttachments ?? [];
+$plenaryDetails = $plenaryDetails ?? null;
+$plenaryReadings = [];
+$committeeHearings = $committeeHearings ?? [];
+$committeeCase = $committeeCase ?? null;
+$committeeCommunication = $committeeCommunication ?? null;
+$committeeReports = $committeeReports ?? [];
+$committeeEndorsements = $committeeEndorsements ?? [];
+$committeeEndorsementFiles = $committeeEndorsementFiles ?? [];
+$committeeCaseActions = $committeeCaseActions ?? [];
+$hideLegacyPlenaryDetails = true;
 $secondReadingDetails = $secondReadingDetails ?? [];
 $routes = $routes ?? [];
 $checklistItems = $checklistItems ?? [];
@@ -97,10 +107,6 @@ ob_start();
             <p class="mt-2 text-sm font-medium text-gray-900"><?= htmlspecialchars(rtcHistoryDate($document['date_received'] ?? null, false)) ?></p>
         </div>
         <div class="rounded-2xl border border-gray-200 bg-white p-5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Proposed number</p>
-            <p class="mt-2 text-sm font-medium text-gray-900"><?= htmlspecialchars($document['proposed_number'] ?: 'Not assigned') ?></p>
-        </div>
-        <div class="rounded-2xl border border-gray-200 bg-white p-5">
             <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Committee(s)</p>
             <p class="mt-2 text-sm font-medium text-gray-900"><?= htmlspecialchars($committees !== [] ? implode(', ', $committees) : 'Not recorded') ?></p>
         </div>
@@ -178,7 +184,7 @@ ob_start();
                                     </p>
                                 <?php endif; ?>
                                 <?php if (!empty($entry['remarks'])): ?>
-                                    <p class="mt-3 whitespace-pre-wrap text-sm leading-6 text-gray-700"><?= htmlspecialchars($entry['remarks']) ?></p>
+                                    <p class="mt-3 whitespace-pre-wrap text-sm italic leading-6 text-gray-700">&ldquo;<?= htmlspecialchars($entry['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                 <?php endif; ?>
                                 <?php if ($metadata !== []): ?>
                                     <ul class="mt-3 space-y-1 text-xs text-gray-500">
@@ -234,7 +240,7 @@ ob_start();
                                 </div>
                                 <p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($action['description']) ?></p>
                                 <?php if (!empty($action['notes'])): ?>
-                                    <p class="mt-2 whitespace-pre-wrap text-xs text-gray-500"><?= htmlspecialchars($action['notes']) ?></p>
+                                    <p class="mt-2 whitespace-pre-wrap text-xs italic text-gray-500">&ldquo;<?= htmlspecialchars($action['notes'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                 <?php endif; ?>
                                 <p class="mt-2 text-xs text-gray-400">Recorded by <?= htmlspecialchars($action['created_by_name']) ?></p>
                                 <?php if (!empty($caseActionAttachments[(int) $action['id']])): ?>

@@ -258,7 +258,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
     <?php if (!empty($document['remarks'])): ?>
         <div class="mt-4">
             <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Remarks / Notes</dt>
-            <dd class="mt-1 break-words text-sm text-gray-700"><?= escape_trimmed_text($document['remarks']) ?></dd>
+            <dd class="mt-1 break-words text-sm italic text-gray-700">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</dd>
         </div>
     <?php endif; ?>
 </div>
@@ -576,7 +576,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                     &middot; <?= htmlspecialchars(date('M j, Y g:i A', strtotime($ev['created_at']))) ?>
                                 </p>
                                 <?php if (!empty($ev['remarks'])): ?>
-                                    <p class="mt-1 text-xs text-gray-500 italic"><?= htmlspecialchars($ev['remarks']) ?></p>
+                                    <p class="mt-1 text-xs text-gray-500 italic">&ldquo;<?= htmlspecialchars($ev['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                 <?php endif; ?>
                             </li>
                         <?php endforeach; ?>

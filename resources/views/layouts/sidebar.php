@@ -42,6 +42,12 @@ if ($currentRoute === 'admin/inbox/show' && ($_GET['from'] ?? '') === 'noted') {
 } elseif ($currentRoute === 'plenary/resubmissions/show') {
     if (($_GET['source'] ?? '') === 'committee/hearing') {
         $currentRoute = 'committee/hearing';
+    } elseif (in_array($_GET['source'] ?? '', [
+        'committee/inbox',
+        'committee/communications',
+        'committee/cases',
+    ], true)) {
+        $currentRoute = (string) $_GET['source'];
     } elseif (($_GET['source'] ?? '') === 'plenary/inbox'
         && (int) ($_GET['return_document_id'] ?? 0) > 0) {
         $currentRoute = 'plenary/inbox';
@@ -63,6 +69,18 @@ $navBase = 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium t
 
 // Get inbox count for current user's role
 $inboxCount = 0;
+$adminOngoingCount = 0;
+$spsecOngoingCount = 0;
+$receivingOngoingCount = 0;
+$toBeFiledCount = 0;
+$plenaryFirstReadingCount = 0;
+$plenaryReturnedCount = 0;
+$plenarySecondReadingCount = 0;
+$committeeReferredCount = 0;
+$committeeHearingsCount = 0;
+$committeeReportsCount = 0;
+$committeeCasesCount = 0;
+$committeeCommunicationsCount = 0;
 if ($userRoleId !== null) {
     try {
         $database = new Database();
@@ -77,8 +95,319 @@ if ($userRoleId !== null) {
         $stmt->execute([$userRoleId]);
         $result = $stmt->fetch();
         $inboxCount = (int)($result['count'] ?? 0);
+
+        if (is_role('Admin')) {
+            $routedCountStmt = $pdo->prepare("
+                SELECT COUNT(DISTINCT dr.document_id) AS count
+                FROM document_routes dr
+                INNER JOIN documents d ON d.id = dr.document_id
+                LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+                WHERE dr.routed_by = ?
+                  AND dr.from_phase = 'ADMIN'
+                  AND dr.to_phase IN ('SP_SECRETARY', 'PLENARY', 'COMMITTEE')
+                  AND NOT (
+                      d.current_phase IN ('FINALIZED', 'FILED')
+                      OR LOWER(COALESCE(ds.name, '')) LIKE '%finalized%'
+                      OR LOWER(COALESCE(ds.name, '')) IN ('approved', 'second reading approved', 'filed')
+                  )
+                  AND NOT (LOWER(COALESCE(ds.name, '')) LIKE '%withdrawn%')
+            ");
+            $routedCountStmt->execute([auth_id()]);
+            $adminOngoingCount = (int) $routedCountStmt->fetchColumn();
+
+            $toBeFiledCount = (int) $pdo->query("
+                SELECT COUNT(*)
+                FROM documents d
+                LEFT JOIN document_filings df ON df.document_id = d.id
+                WHERE d.current_phase = 'FINALIZED'
+                  AND df.id IS NULL
+            ")->fetchColumn();
+        }
+
+        if (is_role('SP Secretary')) {
+            $spsecOngoingCount = (int) $pdo->query("
+                SELECT COUNT(*)
+                FROM (
+                    SELECT dr.document_id
+                    FROM document_routes dr
+                    WHERE dr.from_phase = 'SP_SECRETARY'
+                      AND dr.to_phase IN ('PLENARY', 'COMMITTEE')
+                    GROUP BY dr.document_id
+                ) sub
+                INNER JOIN documents d ON d.id = sub.document_id
+                LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+                WHERE NOT (
+                    d.current_phase IN ('FINALIZED', 'FILED')
+                    OR LOWER(COALESCE(ds.name, '')) LIKE '%finalized%'
+                    OR LOWER(COALESCE(ds.name, '')) IN ('approved', 'second reading approved', 'filed')
+                )
+                  AND NOT (LOWER(COALESCE(ds.name, '')) LIKE '%withdrawn%')
+            ")->fetchColumn();
+        }
+
+        if (is_role('Receiving Staff')) {
+            $receivingOngoingCount = (int) $pdo->query("
+                SELECT COUNT(*)
+                FROM documents d
+                LEFT JOIN document_statuses ds ON d.current_status_id = ds.id
+                WHERE NOT (
+                    d.current_phase IN ('FINALIZED', 'FILED')
+                    OR LOWER(COALESCE(ds.name, '')) LIKE '%finalized%'
+                    OR LOWER(COALESCE(ds.name, '')) IN ('approved', 'second reading approved', 'filed')
+                )
+                  AND NOT (LOWER(COALESCE(ds.name, '')) LIKE '%withdrawn%')
+            ")->fetchColumn();
+        }
+
+        if (is_role('Plenary')) {
+            $plenaryFirstReadingCount = (int) $pdo->query("
+                SELECT COUNT(*)
+                FROM documents d
+                INNER JOIN document_statuses ds ON ds.id = d.current_status_id
+                WHERE ds.name = 'Awaiting First Reading'
+                  AND ds.is_active = 1
+                  AND ds.is_deleted = 0
+                  AND NOT EXISTS (
+                      SELECT 1 FROM plenary_readings pr
+                      WHERE pr.document_id = d.id AND pr.reading_number = 1
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM plenary_comm_first_reading pcfr
+                      WHERE pcfr.document_id = d.id
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM plenary_cases_first_reading pcfr_cases
+                      WHERE pcfr_cases.document_id = d.id
+                  )
+            ")->fetchColumn();
+
+            $plenaryReturnedCount = (int) $pdo->query("
+                SELECT COUNT(*)
+                FROM documents d
+                INNER JOIN document_statuses ds ON ds.id = d.current_status_id
+                WHERE ds.name = 'Returned to Plenary'
+                  AND ds.is_active = 1
+                  AND ds.is_deleted = 0
+                  AND (
+                      EXISTS (
+                          SELECT 1 FROM plenary_readings pr
+                          WHERE pr.document_id = d.id AND pr.reading_number = 1
+                            AND pr.action = 'REFERRED_TO_COMMITTEE'
+                      )
+                      OR EXISTS (
+                          SELECT 1 FROM plenary_comm_first_reading pcfr
+                          WHERE pcfr.document_id = d.id AND pcfr.decision = 'REFER_TO_COMMITTEE'
+                      )
+                      OR EXISTS (
+                          SELECT 1 FROM plenary_cases_first_reading pcfr_cases
+                          WHERE pcfr_cases.document_id = d.id AND pcfr_cases.decision = 'REFER_TO_COMMITTEE'
+                      )
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM plenary_readings pr2
+                      WHERE pr2.document_id = d.id AND pr2.reading_number = 2
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM plenary_comm_adoptions pca
+                      WHERE pca.document_id = d.id
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM plenary_cases_adoptions pca_cases
+                      WHERE pca_cases.document_id = d.id
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM plenary_committee_report_adoptions pcra
+                      WHERE pcra.document_id = d.id
+                  )
+            ")->fetchColumn();
+
+            $plenarySecondReadingCount = (int) $pdo->query("
+                SELECT COUNT(*)
+                FROM documents d
+                INNER JOIN document_statuses ds ON ds.id = d.current_status_id
+                WHERE ds.name = 'Awaiting Second Reading'
+                  AND ds.is_active = 1
+                  AND ds.is_deleted = 0
+            ")->fetchColumn();
+        }
+
+        if (is_role('Committee')) {
+            $committeeReferredCount = (int) $pdo->query("
+                SELECT
+                    (
+                        SELECT COUNT(DISTINCT d.id)
+                        FROM documents d
+                        INNER JOIN (
+                            SELECT document_id, MAX(id) AS max_cycle_id
+                            FROM committee_cycles
+                            WHERE completed_at IS NOT NULL
+                            GROUP BY document_id
+                        ) latest_cycle ON latest_cycle.document_id = d.id
+                        INNER JOIN committee_cycles cycle ON cycle.id = latest_cycle.max_cycle_id
+                        LEFT JOIN committee_cycle_endorsements endorsement
+                            ON endorsement.cycle_id = cycle.id
+                        LEFT JOIN committee_opinion_resolutions resolution
+                            ON resolution.cycle_id = cycle.id
+                        WHERE endorsement.id IS NULL AND resolution.id IS NULL
+                    )
+                    +
+                    (
+                        SELECT COUNT(DISTINCT d.id)
+                        FROM documents d
+                        INNER JOIN (
+                            SELECT document_id, MAX(id) AS max_cycle_id
+                            FROM committee_cycles
+                            WHERE completed_at IS NOT NULL
+                            GROUP BY document_id
+                        ) latest_cycle ON latest_cycle.document_id = d.id
+                        INNER JOIN committee_cycles cycle ON cycle.id = latest_cycle.max_cycle_id
+                        INNER JOIN committee_cycle_endorsements endorsement
+                            ON endorsement.cycle_id = cycle.id
+                        LEFT JOIN committee_opinion_resolutions resolution
+                            ON resolution.cycle_id = cycle.id
+                        WHERE resolution.id IS NULL
+                    )
+                    +
+                    (
+                        SELECT COUNT(DISTINCT d.id)
+                        FROM documents d
+                        INNER JOIN (
+                            SELECT document_id, MAX(id) AS max_cycle_id
+                            FROM committee_cycles
+                            WHERE completed_at IS NOT NULL
+                            GROUP BY document_id
+                        ) latest_cycle ON latest_cycle.document_id = d.id
+                        INNER JOIN committee_cycles cycle ON cycle.id = latest_cycle.max_cycle_id
+                        INNER JOIN committee_opinion_resolutions resolution
+                            ON resolution.cycle_id = cycle.id
+                           AND resolution.resolution = 'PROCEED_TO_AGENDA'
+                        LEFT JOIN agendas agenda ON agenda.cycle_id = cycle.id
+                        WHERE agenda.id IS NULL
+                    )
+            ")->fetchColumn();
+
+            $committeeHearingsCount = (int) $pdo->query("
+                SELECT COUNT(DISTINCT hearing_queue.document_id)
+                FROM (
+                    SELECT d.id AS document_id
+                    FROM documents d
+                    INNER JOIN agendas agenda
+                        ON agenda.document_id = d.id
+                       AND agenda.id = (
+                           SELECT MAX(latest_agenda.id)
+                           FROM agendas latest_agenda
+                           WHERE latest_agenda.document_id = d.id
+                       )
+                    INNER JOIN document_statuses ds
+                        ON ds.id = d.current_status_id
+                       AND ds.name = 'On Going'
+                       AND ds.is_active = 1
+                       AND ds.is_deleted = 0
+                    LEFT JOIN committee_hearings hearing ON hearing.agenda_id = agenda.id
+                    WHERE hearing.id IS NULL
+
+                    UNION
+
+                    SELECT d.id AS document_id
+                    FROM documents d
+                    INNER JOIN agendas agenda
+                        ON agenda.document_id = d.id
+                       AND agenda.id = (
+                           SELECT MAX(latest_agenda.id)
+                           FROM agendas latest_agenda
+                           WHERE latest_agenda.document_id = d.id
+                       )
+                    INNER JOIN committee_hearings hearing
+                        ON hearing.document_id = d.id
+                       AND hearing.agenda_id = agenda.id
+                       AND hearing.id = (
+                           SELECT MAX(latest_hearing.id)
+                           FROM committee_hearings latest_hearing
+                           WHERE latest_hearing.agenda_id = agenda.id
+                       )
+                       AND hearing.outcome IS NOT NULL
+                       AND hearing.outcome <> 'RESET'
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM committee_report_documents report_document
+                        WHERE report_document.document_id = d.id
+                    )
+                      AND NOT EXISTS (
+                          SELECT 1 FROM committee_cases case_record
+                          WHERE case_record.document_id = d.id
+                            AND case_record.final_outcome IS NOT NULL
+                      )
+
+                    UNION
+
+                    SELECT d.id AS document_id
+                    FROM documents d
+                    INNER JOIN committee_hearings hearing
+                        ON hearing.document_id = d.id
+                       AND hearing.id = (
+                           SELECT MAX(latest_hearing.id)
+                           FROM committee_hearings latest_hearing
+                           WHERE latest_hearing.document_id = d.id
+                       )
+                       AND hearing.agenda_id IS NULL
+                       AND hearing.outcome = 'APPROVED'
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM committee_report_documents report_document
+                        WHERE report_document.document_id = d.id
+                    )
+                      AND NOT EXISTS (
+                          SELECT 1 FROM committee_cases case_record
+                          WHERE case_record.document_id = d.id
+                            AND case_record.final_outcome IS NOT NULL
+                      )
+                ) hearing_queue
+            ")->fetchColumn();
+
+            $committeeReportsCount = (int) $pdo->query("
+                SELECT COUNT(*)
+                FROM committee_reports report
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM committee_report_documents report_document
+                    INNER JOIN documents d ON d.id = report_document.document_id
+                    LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
+                    WHERE report_document.committee_report_id = report.id
+                      AND COALESCE(ds.name, '') <> 'Returned to Plenary'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM document_events de
+                          WHERE de.document_id = d.id
+                            AND de.event_type = 'RETURNED_TO_PLENARY'
+                      )
+                )
+            ")->fetchColumn();
+
+            $committeeCasesStmt = $pdo->prepare("
+                SELECT COUNT(*)
+                FROM committee_cases
+                WHERE assigned_by = ?
+                  AND final_outcome IS NULL
+            ");
+            $committeeCasesStmt->execute([auth_id()]);
+            $committeeCasesCount = (int) $committeeCasesStmt->fetchColumn();
+
+            $committeeCommunicationsStmt = $pdo->prepare("
+                SELECT COUNT(*)
+                FROM committee_communications cc
+                INNER JOIN documents d ON d.id = cc.document_id
+                LEFT JOIN document_types dt ON dt.id = d.document_type_id
+                WHERE cc.assigned_by = ?
+                  AND cc.agenda_id IS NULL
+                  AND cc.hearing_id IS NULL
+                  AND LOWER(COALESCE(dt.name, '')) NOT LIKE '%motion for reconsideration%'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM committee_hearings hearing
+                      WHERE hearing.document_id = cc.document_id
+                  )
+            ");
+            $committeeCommunicationsStmt->execute([auth_id()]);
+            $committeeCommunicationsCount = (int) $committeeCommunicationsStmt->fetchColumn();
+        }
     } catch (Throwable $e) {
-        // Silently fail - inbox count will remain 0
+        error_log('Failed to load sidebar document counters: ' . $e->getMessage());
     }
 }
 ?>
@@ -160,6 +489,8 @@ if ($userRoleId !== null) {
                               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                     </svg>
                     Routed Documents
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="On Going: <?= $receivingOngoingCount ?>"><?= $receivingOngoingCount ?></span>
                 </a>
             </nav>
         </div>
@@ -217,6 +548,8 @@ if ($userRoleId !== null) {
                               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                     </svg>
                     Routed Documents
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="On Going: <?= $adminOngoingCount ?>"><?= $adminOngoingCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/admin/communications" class="<?= $navBase ?> <?= isActiveNav('admin/communications', $currentRoute) ?>">
                     <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -238,6 +571,10 @@ if ($userRoleId !== null) {
                               d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/>
                     </svg>
                     Filed Documents
+                    <?php if ($toBeFiledCount > 0): ?>
+                        <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                              aria-label="To Be Filed: <?= $toBeFiledCount ?>"><?= $toBeFiledCount ?></span>
+                    <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>/admin/archived-records" class="<?= $navBase ?> <?= isActiveNav('admin/archived-records', $currentRoute) ?>">
                     <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -296,6 +633,8 @@ if ($userRoleId !== null) {
                               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                     </svg>
                     Routed Documents
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="On Going: <?= $spsecOngoingCount ?>"><?= $spsecOngoingCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/spsec/communications" class="<?= $navBase ?> <?= isActiveNav('spsec/communications', $currentRoute) ?>">
                     <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -347,6 +686,8 @@ if ($userRoleId !== null) {
                               d="M7 7h10M7 12h10m-3 5H7"/>
                     </svg>
                     First Reading
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Awaiting First Reading: <?= $plenaryFirstReadingCount ?>"><?= $plenaryFirstReadingCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/plenary/referred-to-committee" class="<?= $navBase ?> <?= isActiveNav('plenary/referred-to-committee', $currentRoute) ?>">
                     <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -354,6 +695,8 @@ if ($userRoleId !== null) {
                               d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                     </svg>
                     Referred to Committee
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Returned: <?= $plenaryReturnedCount ?>"><?= $plenaryReturnedCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/plenary/second-reading" class="<?= $navBase ?> <?= isActiveNav('plenary/second-reading', $currentRoute) ?>">
                     <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -361,6 +704,8 @@ if ($userRoleId !== null) {
                               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
                     </svg>
                     Second Reading
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Awaiting Second Reading: <?= $plenarySecondReadingCount ?>"><?= $plenarySecondReadingCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/plenary/reports" class="<?= $navBase ?> <?= isActiveNav('plenary/reports', $currentRoute) ?>">
                     <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -433,6 +778,8 @@ if ($userRoleId !== null) {
                               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                     </svg>
                     Referred Documents
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Referred, For Opinion, or Ready for Agenda: <?= $committeeReferredCount ?>"><?= $committeeReferredCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/committee/hearing" class="<?= $navBase ?> <?= isActiveNav('committee/hearing', $currentRoute) ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -443,6 +790,8 @@ if ($userRoleId !== null) {
                         <path d="m8.5 7.5 8 8"/>
                     </svg>
                     Hearings
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Scheduled or Awaiting Report: <?= $committeeHearingsCount ?>"><?= $committeeHearingsCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/committee/reports" class="<?= $navBase ?> <?= isActiveNav('committee/reports', $currentRoute) ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -453,6 +802,8 @@ if ($userRoleId !== null) {
                         <path d="M16 17H8"/>
                     </svg>
                     Reports
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Reports Ready to Return to Plenary: <?= $committeeReportsCount ?>"><?= $committeeReportsCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/committee/cases" class="<?= $navBase ?> <?= isActiveNav('committee/cases', $currentRoute) ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -463,6 +814,8 @@ if ($userRoleId !== null) {
                         <path d="m19 8-3 8a5 5 0 0 0 6 0z"/>
                     </svg>
                     Cases
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Pending Case Details or Outcome: <?= $committeeCasesCount ?>"><?= $committeeCasesCount ?></span>
                 </a>
                 <a href="<?= BASE_URL ?>/committee/communications" class="<?= $navBase ?> <?= isActiveNav('committee/communications', $currentRoute) ?>">
                     <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -470,6 +823,8 @@ if ($userRoleId !== null) {
                               d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                     </svg>
                     Communications
+                    <span class="ml-auto rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700"
+                          aria-label="Pending or Waiting for Agenda: <?= $committeeCommunicationsCount ?>"><?= $committeeCommunicationsCount ?></span>
                 </a>
             </nav>
         </div>

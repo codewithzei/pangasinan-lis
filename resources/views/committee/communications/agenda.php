@@ -35,65 +35,74 @@ ob_start();
 
 <div class="space-y-6">
 
-    <!-- Back + header --------------------------------------------------------->
-    <div class="flex items-center gap-4">
-        <a href="<?= BASE_URL ?>/committee/communications/show?id=<?= $commId ?>"
-           class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200
-                  bg-white text-gray-500 hover:bg-gray-50 transition">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-            </svg>
-        </a>
-        <div>
-            <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                Committee / Communications / Schedule Agenda
-            </p>
-            <h1 class="text-xl font-bold text-gray-900">Schedule Agenda</h1>
-        </div>
-    </div>
-
-    <!-- Source document summary (compact) ------------------------------------>
-    <div class="rounded-2xl border border-teal-200 bg-teal-50 p-4">
-        <div class="flex items-start gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-100">
-                <svg class="h-5 w-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0
-                             002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+    <!-- Page header, consistent with Committee agenda pages -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+        <div class="relative z-10 flex flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-7">
+            <a href="<?= BASE_URL ?>/committee/communications/show?id=<?= $commId ?>"
+               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white
+                      transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+               aria-label="Back">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
-            </div>
-            <div class="min-w-0">
-                <p class="text-xs font-semibold uppercase tracking-wide text-teal-600">Communication</p>
-                <p class="text-sm font-medium text-teal-900 truncate">
-                    <?= htmlspecialchars(mb_strimwidth($comm['subject'] ?? '', 0, 80, '…')) ?>
+            </a>
+            <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-100">
+                    Committee · Schedule Agenda
                 </p>
-                <p class="text-xs text-teal-600 mt-0.5">
-                    <?= htmlspecialchars($comm['tracking_number'] ?? '') ?>
-                </p>
+                <h1 class="mt-1 break-words text-xl font-bold tracking-tight text-white sm:text-2xl">
+                    <?= htmlspecialchars($comm['tracking_number'] ?? 'Schedule Agenda') ?>
+                </h1>
             </div>
         </div>
-    </div>
+        <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+        <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
+    </section>
 
-    <!-- Agenda form ---------------------------------------------------------->
+    <!-- Committee process information -->
+    <section class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5 sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600">Committee Process</p>
+                <h2 class="mt-1 break-words text-lg font-bold text-emerald-900">Proceed to Agenda</h2>
+                <p class="mt-1 text-xs text-emerald-700">
+                    Set the hearing agenda details and participating committees for this communication.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <span class="inline-flex max-w-full rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    Communication
+                </span>
+                <?php if (!empty($comm['subject'])): ?>
+                    <span class="inline-flex max-w-full rounded-full bg-white px-3 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
+                        <?= htmlspecialchars(mb_strimwidth($comm['subject'], 0, 80, '…')) ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+        </div>
+    </section>
+
+    <!-- Agenda form (full width, consistent with Referred agenda) -->
     <form method="POST" action="<?= BASE_URL ?>/committee/communications/agenda"
           id="agendaForm" novalidate>
         <input type="hidden" name="comm_id" value="<?= $commId ?>">
 
-        <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-            <!-- Left: form fields (2/3) ------------------------------------->
-            <div class="space-y-6 xl:col-span-2">
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 space-y-6">
 
                 <!-- Agenda details card -------------------------------------->
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 space-y-5">
-                    <h2 class="text-base font-semibold text-gray-900">Agenda Details</h2>
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Agenda Details</h2>
+                        <p class="mt-1 text-sm text-gray-500">
+                            Fields marked <span class="text-red-500">*</span> are required.
+                        </p>
+                    </div>
 
                     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
                         <!-- Agenda Number ----------------------------------->
                         <div>
                             <label for="agenda_number"
-                                   class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                   class="block text-sm font-semibold text-gray-700 mb-1">
                                 Agenda Number <span class="text-red-500">*</span>
                             </label>
                             <div class="flex items-center gap-2 font-sans text-sm">
@@ -111,8 +120,8 @@ ob_start();
                                        aria-describedby="agendaNumberStatus agendaNumberHelp"
                                        placeholder="001"
                                        class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2
-                                              font-sans text-sm focus:border-teal-500 focus:outline-none
-                                              focus:ring-2 focus:ring-teal-500/20">
+                                              font-sans text-sm focus:border-emerald-500 focus:outline-none
+                                              focus:ring-2 focus:ring-emerald-500/20">
                                 <span class="shrink-0 text-gray-600">- <?= (int) date('Y') ?></span>
                             </div>
                             <p id="agendaNumberStatus" class="mt-1 text-xs" role="status" aria-live="polite"></p>
@@ -124,7 +133,7 @@ ob_start();
                         <!-- Agenda Type -------------------------------------->
                         <div>
                             <label for="agenda_type"
-                                   class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                   class="block text-sm font-semibold text-gray-700 mb-1">
                                 Agenda Type <span class="text-red-500">*</span>
                             </label>
                             <input type="text"
@@ -135,13 +144,13 @@ ob_start();
                                    required
                                    placeholder="e.g. Regular, Special, Public Hearing"
                                    class="block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm
-                                          focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                                          focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
                         </div>
 
                         <!-- Date -------------------------------------------->
                         <div>
                             <label for="agenda_date"
-                                   class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                   class="block text-sm font-semibold text-gray-700 mb-1">
                                 Date <span class="text-red-500">*</span>
                             </label>
                             <input type="date"
@@ -149,14 +158,14 @@ ob_start();
                                    name="agenda_date"
                                    value="<?= agendaOld('agenda_date') ?>"
                                    required
-                                   class="block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm
-                                          focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                                   class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
+                                          focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
                         </div>
 
                         <!-- Time -------------------------------------------->
                         <div>
                             <label for="agenda_time"
-                                   class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                   class="block text-sm font-semibold text-gray-700 mb-1">
                                 Time <span class="text-red-500">*</span>
                             </label>
                             <input type="time"
@@ -164,14 +173,14 @@ ob_start();
                                    name="agenda_time"
                                    value="<?= agendaOld('agenda_time') ?>"
                                    required
-                                   class="block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm
-                                          focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                                   class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
+                                          focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
                         </div>
 
                         <!-- Venue ------------------------------------------->
                         <div class="sm:col-span-2">
                             <label for="venue"
-                                   class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                   class="block text-sm font-semibold text-gray-700 mb-1">
                                 Venue <span class="text-red-500">*</span>
                             </label>
                             <input type="text"
@@ -181,14 +190,14 @@ ob_start();
                                    maxlength="255"
                                    required
                                    placeholder="e.g. Committee Room 1, SP Building"
-                                   class="block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm
-                                          focus:border-teal-500 focus:ring-1 focus:ring-teal-500">
+                                   class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
+                                          focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20">
                         </div>
 
                         <!-- Remarks (optional) ------------------------------>
                         <div class="sm:col-span-2">
                             <label for="remarks"
-                                   class="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
+                                   class="block text-sm font-semibold text-gray-700 mb-1">
                                 Remarks
                                 <span class="ml-1 font-normal text-gray-400 normal-case tracking-normal">(optional)</span>
                             </label>
@@ -197,31 +206,47 @@ ob_start();
                                       rows="3"
                                       maxlength="1000"
                                       placeholder="Any additional notes about this agenda…"
-                                      class="block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm
-                                             focus:border-teal-500 focus:ring-1 focus:ring-teal-500"><?= agendaOld('remarks') ?></textarea>
+                                      class="block w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
+                                             focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"><?= agendaOld('remarks') ?></textarea>
                         </div>
 
                     </div>
-                </div>
 
                 <!-- Committees card ----------------------------------------->
-                <div class="rounded-2xl border border-gray-200 bg-white p-6">
-                    <h2 class="mb-1 text-base font-semibold text-gray-900">Committee Referral</h2>
-                    <p class="mb-4 text-xs text-gray-400">Select at least one committee.</p>
+                <section class="border-t border-gray-100 pt-5">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-semibold text-gray-900">Committee(s)</h2>
+                            <p class="mt-1 text-xs text-gray-400">Select at least one committee.</p>
+                        </div>
+                        <?php if (!empty($allCommittees)): ?>
+                            <label for="selectAllCommittees" class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-blue-700">
+                                <input type="checkbox" id="selectAllCommittees"
+                                       class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                Select all
+                            </label>
+                        <?php endif; ?>
+                    </div>
                     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <?php foreach ($allCommittees as $committee): ?>
                             <?php
                             $cId       = (int) $committee['id'];
-                            $checked   = in_array($cId, array_map('intval', (array) $oldCommitteeIds), true);
+                            $isLocked  = in_array($cId, array_map('intval', (array) $assignedCommitteeIds), true);
+                            $checked   = $isLocked || in_array($cId, array_map('intval', (array) $oldCommitteeIds), true);
                             ?>
                             <label class="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50
-                                          p-3 cursor-pointer hover:bg-teal-50 hover:border-teal-300 transition
-                                          has-[:checked]:bg-teal-50 has-[:checked]:border-teal-400">
+                                      <?= $isLocked ? 'cursor-not-allowed opacity-75' : 'cursor-pointer' ?>
+                                      p-3 transition
+                                      <?= $isLocked ? '' : 'hover:bg-blue-50 hover:border-blue-300' ?>
+                                      has-[:checked]:bg-blue-50 has-[:checked]:border-blue-400">
+                                <?php if ($isLocked): ?>
+                                    <input type="hidden" name="committee_ids[]" value="<?= $cId ?>">
+                                <?php endif; ?>
                                 <input type="checkbox"
-                                       name="committee_ids[]"
                                        value="<?= $cId ?>"
                                        <?= $checked ? 'checked' : '' ?>
-                                       class="h-4 w-4 rounded text-teal-600 focus:ring-teal-500">
+                                       <?= $isLocked ? 'disabled' : 'name="committee_ids[]"' ?>
+                                       class="committee-checkbox h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                                 <span class="text-sm font-medium text-gray-800">
                                     <?= htmlspecialchars($committee['name']) ?>
                                 </span>
@@ -231,13 +256,22 @@ ob_start();
                             <p class="col-span-2 text-sm text-gray-400">No active committees found.</p>
                         <?php endif; ?>
                     </div>
-                </div>
+                </section>
 
                 <!-- Chairpersons card (optional) ---------------------------->
                 <?php if (!empty($spMembers)): ?>
-                    <div class="rounded-2xl border border-gray-200 bg-white p-6">
-                        <h2 class="mb-1 text-base font-semibold text-gray-900">Chairpersons</h2>
-                        <p class="mb-4 text-xs text-gray-400">Optional. Select the presiding SP members.</p>
+                    <section class="border-t border-gray-100 pt-5">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-semibold text-gray-900">Chairpersons</h2>
+                                <p class="mt-1 text-xs text-gray-400">Optional. Select the presiding SP members.</p>
+                            </div>
+                            <label for="selectAllChairpersons" class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-blue-700">
+                                <input type="checkbox" id="selectAllChairpersons"
+                                       class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                Select all
+                            </label>
+                        </div>
                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <?php foreach ($spMembers as $sp): ?>
                                 <?php
@@ -251,32 +285,32 @@ ob_start();
                                 );
                                 ?>
                                 <label class="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50
-                                              p-3 cursor-pointer hover:bg-teal-50 hover:border-teal-300 transition
-                                              has-[:checked]:bg-teal-50 has-[:checked]:border-teal-400">
+                                              p-3 cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition
+                                              has-[:checked]:bg-blue-50 has-[:checked]:border-blue-400">
                                     <input type="checkbox"
                                            name="chairperson_ids[]"
                                            value="<?= $spId ?>"
                                            <?= $checked ? 'checked' : '' ?>
-                                           class="h-4 w-4 rounded text-teal-600 focus:ring-teal-500">
+                                           class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
                                     <span class="text-sm font-medium text-gray-800">
                                         <?= htmlspecialchars($fullName) ?>
                                     </span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
-                    </div>
+                    </section>
                 <?php endif; ?>
 
                 <!-- Submit --------------------------------------------------->
-                <div class="flex items-center justify-end gap-3">
+                <div class="flex items-center justify-end gap-3 border-t border-gray-100 pt-5">
                     <a href="<?= BASE_URL ?>/committee/communications/show?id=<?= $commId ?>"
                        class="inline-flex items-center justify-center rounded-xl border border-gray-200
                               bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Cancel
                     </a>
                     <button type="submit" id="submitBtn"
-                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600
-                                   px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 transition">
+                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary
+                                   px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0
@@ -286,22 +320,7 @@ ob_start();
                     </button>
                 </div>
 
-            </div><!-- /left -->
-
-            <!-- Right: context panel (1/3) ---------------------------------->
-            <div class="xl:col-span-1">
-                <div class="sticky top-6 space-y-4">
-                    <div class="rounded-2xl border border-gray-200 bg-white p-5">
-                        <p class="mb-3 text-sm font-semibold text-gray-800">After scheduling…</p>
-                        <p class="text-xs text-gray-500 leading-relaxed">
-                            The document status will change to <strong>On Going</strong>.
-                            You can then record the hearing outcome from the communication detail page.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-        </div><!-- /grid -->
+        </div>
 
     </form>
 
@@ -314,6 +333,32 @@ document.addEventListener('DOMContentLoaded', function () {
     const sequenceInput = document.getElementById('agenda_number');
     const status = document.getElementById('agendaNumberStatus');
     if (!form || !submitBtn || !sequenceInput || !status) return;
+
+    function setupSelectAll(masterId, itemSelector) {
+        const master = document.getElementById(masterId);
+        const items = Array.from(form.querySelectorAll(itemSelector));
+        if (!master || items.length === 0) return;
+
+        function updateMaster() {
+            const checkedCount = items.filter(function (item) { return item.checked; }).length;
+            master.checked = checkedCount === items.length;
+            master.indeterminate = checkedCount > 0 && checkedCount < items.length;
+        }
+
+        master.addEventListener('change', function () {
+            items.forEach(function (item) {
+                if (!item.disabled) item.checked = master.checked;
+            });
+            updateMaster();
+        });
+        items.forEach(function (item) {
+            item.addEventListener('change', updateMaster);
+        });
+        updateMaster();
+    }
+
+    setupSelectAll('selectAllCommittees', '.committee-checkbox');
+    setupSelectAll('selectAllChairpersons', 'input[name="chairperson_ids[]"]');
 
     let validationSequence = 0;
     let validationTimer = null;

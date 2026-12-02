@@ -239,7 +239,6 @@ ob_start();
                     <tr>
                         <th class="px-6 py-3 font-medium">Tracking No.</th>
                         <th class="px-6 py-3 font-medium">Subject</th>
-                        <th class="px-6 py-3 font-medium">Sender</th>
                         <th class="px-6 py-3 font-medium">Date Logged</th>
                         <th class="px-6 py-3 font-medium">Status</th>
                         <th class="px-6 py-3 font-medium">Progress</th>
@@ -251,7 +250,7 @@ ob_start();
                     <?php if (empty($communications)): ?>
                         <!-- Empty state (in-table) -->
                         <tr>
-                            <td colspan="7" class="px-6 py-16 text-center">
+                            <td colspan="6" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -300,7 +299,7 @@ ob_start();
                             $hasAgenda  = !empty($comm['agenda_id']);
                             $hasHearing = !empty($comm['hearing_id']);
                             $step       = 1 + (int)$hasAgenda + (int)$hasHearing;
-                            $sBadge     = $comm['status_badge_color'] ?? '#2563EB';
+                            $sBadge     = $comm['status_badge_color'] ?? '#0D9488';
                         ?>
                             <tr class="hover:bg-gray-50/50 transition">
 
@@ -327,14 +326,6 @@ ob_start();
                                     <?php endif; ?>
                                 </td>
 
-                                <!-- Sender -->
-                                <td class="px-6 py-4 max-w-[200px]">
-                                    <div class="truncate text-gray-600"
-                                         title="<?= htmlspecialchars($comm['sender_details'] ?? '') ?>">
-                                        <?= htmlspecialchars(mb_strimwidth($comm['sender_details'] ?? '', 0, 50, '…')) ?>
-                                    </div>
-                                </td>
-
                                 <!-- Date logged -->
                                 <td class="whitespace-nowrap px-6 py-4 text-gray-600">
                                     <?= htmlspecialchars(
@@ -346,9 +337,12 @@ ob_start();
 
                                 <!-- Document status badge -->
                                 <td class="whitespace-nowrap px-6 py-4">
-                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                    <span class="inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
                                           style="background-color:<?= htmlspecialchars($sBadge) ?>1a;
                                                  color:<?= htmlspecialchars($sBadge) ?>;">
+                                        <span class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                              style="background-color:<?= htmlspecialchars($sBadge) ?>;"
+                                              aria-hidden="true"></span>
                                         <?= htmlspecialchars($comm['status'] ?? '—') ?>
                                     </span>
                                 </td>
@@ -444,7 +438,7 @@ ob_start();
                     $hasAgenda  = !empty($comm['agenda_id']);
                     $hasHearing = !empty($comm['hearing_id']);
                     $step       = 1 + (int)$hasAgenda + (int)$hasHearing;
-                    $sBadge     = $comm['status_badge_color'] ?? '#2563EB';
+                    $sBadge     = $comm['status_badge_color'] ?? '#0D9488';
                 ?>
                     <article class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -481,11 +475,7 @@ ob_start();
                             <?php endif; ?>
                         </div>
 
-                        <dl class="mt-3 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
-                            <div class="min-w-0">
-                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Sender</dt>
-                                <dd class="mt-1 break-words text-sm text-gray-700"><?= htmlspecialchars($comm['sender_details'] ?? '—') ?></dd>
-                            </div>
+                        <dl class="mt-3 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3">
                             <div>
                                 <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Workflow progress</dt>
                                 <dd class="mt-1 flex items-center gap-1">

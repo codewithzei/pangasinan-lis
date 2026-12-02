@@ -211,7 +211,7 @@ ob_start();
                 <?php if (!empty($document['remarks'])): ?>
                     <div class="mt-4">
                         <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
-                        <dd class="mt-1 whitespace-pre-line text-sm text-gray-700"><?= escape_trimmed_text($document['remarks']) ?></dd>
+                        <dd class="mt-1 whitespace-pre-line text-sm italic text-gray-700">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</dd>
                     </div>
                 <?php endif; ?>
             </section>
@@ -252,6 +252,11 @@ ob_start();
             <?php
 // MFR relationship links (Referenced Original Case / Related Motions)
 $mfrDetailRoute = 'committee/inbox';
+$resubmissionSharedDetailRoute = 'committee/hearing/document-history';
+$resubmissionDetailQuery = '&' . http_build_query([
+    'source' => 'committee/inbox',
+    'return_id' => $documentId,
+]);
 require __DIR__ . '/../../partials/resubmission-relationship.php';
 require __DIR__ . '/../../partials/mfr-relationship.php';
 ?>
@@ -333,7 +338,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                             <?php if (!empty($plenaryFirstReading['remarks'])): ?>
                                 <div class="sm:col-span-2">
                                     <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">First Reading Remarks</dt>
-                                    <dd class="mt-1 whitespace-pre-wrap text-sm text-gray-800"><?= escape_trimmed_text($plenaryFirstReading['remarks']) ?></dd>
+                                    <dd class="mt-1 whitespace-pre-wrap text-sm italic text-gray-800">&ldquo;<?= escape_trimmed_text($plenaryFirstReading['remarks']) ?>&rdquo;</dd>
                                 </div>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -597,7 +602,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                 </p>
                                 <?php if (!empty($ev['remarks'])): ?>
                                     <p class="mt-1 text-xs text-gray-500 italic">
-                                        <?= htmlspecialchars($ev['remarks']) ?>
+                                        &ldquo;<?= htmlspecialchars($ev['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;
                                     </p>
                                 <?php endif; ?>
                             </li>

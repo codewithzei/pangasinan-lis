@@ -187,7 +187,7 @@ $statusBadgeColor = !empty($document['status_badge_color'])
                     <?php if (!empty($document['remarks'])): ?>
                     <div>
                         <p class="text-xs font-medium text-gray-500">Remarks / Notes</p>
-                        <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-relaxed"><?= escape_trimmed_text($document['remarks']) ?></p>
+                        <p class="mt-1 text-sm italic text-gray-900 whitespace-pre-wrap leading-relaxed">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</p>
                     </div>
                     <?php endif; ?>
                 </div>

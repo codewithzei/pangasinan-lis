@@ -264,6 +264,7 @@ ob_start();
                             <?php
                             $isJoint = ($rpt['report_type'] ?? '') === 'JOINT_COMMITTEE_REPORT';
                             $reportIdVal = (int) ($rpt['report_id'] ?? 0);
+                            $hasPendingDocuments = (int) ($rpt['pending_document_count'] ?? 0) > 0;
                             $statusName = trim((string) ($rpt['status'] ?? ''));
                             $statusKey = strtolower($statusName);
                             if (str_contains($statusKey, 'partial')) {
@@ -279,17 +280,25 @@ ob_start();
                             ?>
                             <tr class="border-b border-gray-100 transition last:border-b-0 hover:bg-blue-50/30">
                                 <td class="px-5 py-5">
-                                    <p class="text-xs font-bold text-gray-900"><?= htmlspecialchars($rpt['report_number'] ?? '—') ?></p>
+                                    <p class="flex items-center gap-2 text-sm font-bold text-gray-900">
+                                        <?= htmlspecialchars($rpt['report_number'] ?? '—') ?>
+                                        <?php if ($hasPendingDocuments): ?>
+                                            <span class="relative inline-flex h-2.5 w-2.5 shrink-0" title="Has documents not yet returned to Plenary" role="img" aria-label="Has documents not yet returned to Plenary">
+                                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-yellow-400 opacity-75"></span>
+                                                <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-yellow-500 shadow-[0_0_8px_2px_rgba(234,179,8,0.65)]"></span>
+                                            </span>
+                                        <?php endif; ?>
+                                    </p>
                                     <span class="mt-1.5 inline-flex rounded-full px-2.5 py-1 text-xs font-medium <?= $isJoint ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700' ?>">
                                         <?= $isJoint ? 'Joint' : 'Committee' ?>
                                     </span>
                                 </td>
-                                <td class="max-w-[180px] px-5 py-5 text-xs font-semibold text-gray-900"><?= htmlspecialchars($rpt['tracking_number'] ?? '—') ?></td>
-                                <td class="px-5 py-5 text-xs">
-                                    <span class="block text-gray-400">
+                                <td class="max-w-[180px] px-5 py-5 text-sm font-semibold text-gray-900"><?= htmlspecialchars($rpt['tracking_number'] ?? '—') ?></td>
+                                <td class="px-5 py-5">
+                                    <span class="block text-xs text-gray-400">
                                         <?= !empty($rpt['created_at']) ? htmlspecialchars(date('M j, Y', strtotime($rpt['created_at']))) : '—' ?>
                                     </span>
-                                    <span class="mt-1 block max-w-[220px] truncate font-medium text-gray-700"><?= htmlspecialchars($rpt['created_by_name'] ?? $rpt['created_by_username'] ?? '—') ?></span>
+                                    <span class="mt-1 block max-w-[220px] truncate text-sm font-medium text-gray-700"><?= htmlspecialchars($rpt['created_by_name'] ?? $rpt['created_by_username'] ?? '—') ?></span>
                                 </td>
                                 <td class="px-5 py-5">
                                     <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold <?= $statusClass ?>">
@@ -325,6 +334,7 @@ ob_start();
                     <?php
                     $isJoint = ($rpt['report_type'] ?? '') === 'JOINT_COMMITTEE_REPORT';
                     $reportIdVal = (int) ($rpt['report_id'] ?? 0);
+                    $hasPendingDocuments = (int) ($rpt['pending_document_count'] ?? 0) > 0;
                     $statusName = trim((string) ($rpt['status'] ?? ''));
                     $statusKey = strtolower($statusName);
                     if (str_contains($statusKey, 'partial')) {
@@ -341,7 +351,15 @@ ob_start();
                     <article class="px-5 py-6 sm:px-6">
                         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
                             <div class="min-w-0">
-                                <p class="break-words text-sm font-bold text-gray-900"><?= htmlspecialchars($rpt['report_number'] ?? '—') ?></p>
+                                <p class="flex items-center gap-2 break-words text-sm font-bold text-gray-900">
+                                    <?= htmlspecialchars($rpt['report_number'] ?? '—') ?>
+                                    <?php if ($hasPendingDocuments): ?>
+                                        <span class="relative inline-flex h-2.5 w-2.5 shrink-0" title="Has documents not yet returned to Plenary" role="img" aria-label="Has documents not yet returned to Plenary">
+                                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-yellow-400 opacity-75"></span>
+                                            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-yellow-500 shadow-[0_0_8px_2px_rgba(234,179,8,0.65)]"></span>
+                                        </span>
+                                    <?php endif; ?>
+                                </p>
                                 <span class="mt-1.5 inline-flex rounded-full px-2.5 py-1 text-xs font-medium <?= $isJoint ? 'bg-violet-50 text-violet-700' : 'bg-blue-50 text-blue-700' ?>">
                                     <?= $isJoint ? 'Joint Committee Report' : 'Committee Report' ?>
                                 </span>
@@ -379,41 +397,39 @@ ob_start();
             <?php endif; ?>
         </div>
 
-        <?php if ($totalPages > 1): ?>
-            <nav class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:px-6"
-                 aria-label="Committee report pagination">
-                <p class="text-xs text-gray-500">
-                    Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
-                    <span class="font-medium text-gray-700"><?= $totalPages ?></span>
-                    <span class="hidden sm:inline">(<?= number_format($total) ?> total records)</span>
-                </p>
-                <div class="flex flex-wrap items-center justify-center gap-1">
-                    <?php if ($page > 1): ?>
-                        <a href="<?= BASE_URL ?>/committee/reports?<?= htmlspecialchars(http_build_query(array_merge($paginationQuery, ['page' => $page - 1])), ENT_QUOTES, 'UTF-8') ?>"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
-                            Previous
-                        </a>
-                    <?php endif; ?>
-                    <?php
-                    $startPage = max(1, $page - 2);
-                    $endPage = min($totalPages, $page + 2);
-                    for ($i = $startPage; $i <= $endPage; $i++):
-                    ?>
-                        <a href="<?= BASE_URL ?>/committee/reports?<?= htmlspecialchars(http_build_query(array_merge($paginationQuery, ['page' => $i])), ENT_QUOTES, 'UTF-8') ?>"
-                           <?= $i === $page ? 'aria-current="page"' : '' ?>
-                           class="rounded-lg border px-3 py-1.5 text-sm font-medium transition <?= $i === $page ? 'border-primary bg-primary text-white' : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
-                            <?= $i ?>
-                        </a>
-                    <?php endfor; ?>
-                    <?php if ($page < $totalPages): ?>
-                        <a href="<?= BASE_URL ?>/committee/reports?<?= htmlspecialchars(http_build_query(array_merge($paginationQuery, ['page' => $page + 1])), ENT_QUOTES, 'UTF-8') ?>"
-                           class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
-                            Next
-                        </a>
-                    <?php endif; ?>
-                </div>
-            </nav>
-        <?php endif; ?>
+        <nav class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:px-6"
+             aria-label="Committee report pagination">
+            <p class="text-xs text-gray-500">
+                Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
+                <span class="font-medium text-gray-700"><?= $totalPages ?></span>
+                <span class="hidden sm:inline">(<?= number_format($total) ?> total records)</span>
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-1">
+                <?php if ($page > 1): ?>
+                    <a href="<?= BASE_URL ?>/committee/reports?<?= htmlspecialchars(http_build_query(array_merge($paginationQuery, ['page' => $page - 1])), ENT_QUOTES, 'UTF-8') ?>"
+                       class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                        Previous
+                    </a>
+                <?php endif; ?>
+                <?php
+                $startPage = max(1, $page - 2);
+                $endPage = min($totalPages, $page + 2);
+                for ($i = $startPage; $i <= $endPage; $i++):
+                ?>
+                    <a href="<?= BASE_URL ?>/committee/reports?<?= htmlspecialchars(http_build_query(array_merge($paginationQuery, ['page' => $i])), ENT_QUOTES, 'UTF-8') ?>"
+                       <?= $i === $page ? 'aria-current="page"' : '' ?>
+                       class="rounded-lg border px-3 py-1.5 text-sm font-medium transition <?= $i === $page ? 'border-primary bg-primary text-white' : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
+                        <?= $i ?>
+                    </a>
+                <?php endfor; ?>
+                <?php if ($page < $totalPages): ?>
+                    <a href="<?= BASE_URL ?>/committee/reports?<?= htmlspecialchars(http_build_query(array_merge($paginationQuery, ['page' => $page + 1])), ENT_QUOTES, 'UTF-8') ?>"
+                       class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                        Next
+                    </a>
+                <?php endif; ?>
+            </div>
+        </nav>
     </section>
 </div>
 

@@ -25,6 +25,12 @@ $checks = [
         && str_contains($casesController, '$this->requireCaseOwnership($case, $userId)'),
     'unlinked report cells show a professional placeholder on desktop and mobile' =>
         substr_count($hearingIndex, 'Not set') >= 2,
+    'hearing table tracking header is concise' =>
+        str_contains($hearingIndex, '>Tracking Number</th>')
+        && !str_contains($hearingIndex, '>Tracking Number / Proposed Number</th>'),
+    'hearing table title shows the full active tab label' =>
+        str_contains($hearingIndex, 'htmlspecialchars($tabConfig[$tab] ?? \'Hearings\')')
+        && !str_contains($hearingIndex, '$tabConfig[$tab][0]'),
     'selected rows use blue highlighting' =>
         str_contains($hearingIndex, "'bg-blue-50', 'ring-1', 'ring-inset', 'ring-blue-300'")
         && !str_contains($hearingIndex, "'bg-emerald-50', 'ring-1', 'ring-inset', 'ring-emerald-300'"),

@@ -304,8 +304,8 @@ function legislativeTermMemberPhotoUrl(?string $photoPath): string
                                 <td class="px-6 py-4 text-xs text-gray-500">
                                     <?= !empty($leg['date_assigned']) ? date('M j, Y', strtotime($leg['date_assigned'])) : '—' ?>
                                     <?php if (!empty($leg['notes'])): ?>
-                                        <div title="<?= htmlspecialchars($leg['notes']) ?>" class="truncate max-w-[140px] text-[10px] text-gray-400 mt-0.5">
-                                            <?= htmlspecialchars($leg['notes']) ?>
+                                        <div title="&ldquo;<?= htmlspecialchars($leg['notes'], ENT_QUOTES, 'UTF-8') ?>&rdquo;" class="truncate max-w-[140px] text-[10px] italic text-gray-400 mt-0.5">
+                                            <span class="italic">&ldquo;<?= htmlspecialchars($leg['notes'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</span>
                                         </div>
                                     <?php endif; ?>
                                 </td>

@@ -213,18 +213,16 @@ ob_start();
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
-                        <th class="px-6 py-3 font-bold">Subject Matter</th>
-                        <th class="px-6 py-3 font-bold">Document Type</th>
-                        <th class="px-6 py-3 font-bold">Communication Category</th>
-                        <th class="px-6 py-3 font-bold">Reading Date</th>
-                        <th class="px-6 py-3 font-bold">Current Status</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
+                        <th class="px-6 py-3 font-bold">Date Noted</th>
+                        <th class="px-6 py-3 font-bold">Noted By</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100/90">
                     <?php if (empty($communications)): ?>
                         <tr>
-                            <td colspan="7" class="px-6 py-16 text-center">
+                            <td colspan="5" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
@@ -236,52 +234,50 @@ ob_start();
                         </tr>
                     <?php else: ?>
                         <?php foreach ($communications as $row): ?>
-                            <?php
-                            $statusColor = !empty($row['status_badge_color']) ? $row['status_badge_color'] : '#6B7280';
-                            ?>
                             <tr class="transition hover:bg-gray-50/70">
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="font-medium text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
                                     <div class="mt-0.5 text-xs text-gray-400">Received: <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?></div>
                                 </td>
-                                <td class="max-w-xs px-6 py-4">
-                                    <p class="line-clamp-2 text-sm font-medium text-gray-900"><?= htmlspecialchars($row['subject_matter']) ?></p>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>1a; color: <?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>;">
-                                        <?= htmlspecialchars($row['document_type_name'] ?? '—') ?>
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <?php if (!empty($row['communication_category_name'])): ?>
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-gray-50 px-2.5 py-0.5 text-xs font-medium text-gray-600">
-                                            <?= htmlspecialchars($row['communication_category_name']) ?>
+                                <td class="max-w-xl px-6 py-4">
+                                    <div class="break-words text-sm font-medium text-gray-900">
+                                        <?= htmlspecialchars($row['subject_matter']) ?>
+                                    </div>
+                                    <div class="mt-1">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                              style="background-color: <?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>1a; color: <?= htmlspecialchars($row['document_type_badge_color'] ?? '#2563EB') ?>;">
+                                            <?= htmlspecialchars($row['document_type_name'] ?? '—') ?>
                                         </span>
-                                    <?php else: ?>
-                                        <span class="text-xs text-gray-400">—</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-gray-900">
+                                        <?= !empty($row['noted_at']) ? htmlspecialchars(date('M j, Y', strtotime($row['noted_at']))) : '—' ?>
+                                    </div>
+                                    <?php if (!empty($row['noted_at'])): ?>
+                                        <div class="text-xs text-gray-500"><?= htmlspecialchars(date('g:i A', strtotime($row['noted_at']))) ?></div>
                                     <?php endif; ?>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">
-                                    <?= !empty($row['reading_date']) ? htmlspecialchars(date('M j, Y', strtotime($row['reading_date']))) : '<span class="text-xs italic text-gray-400">—</span>' ?>
-                                </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                        <?= htmlspecialchars($row['status'] ?? '—') ?>
-                                    </span>
+                                    <div class="text-sm font-medium text-gray-900">
+                                        <?= htmlspecialchars($row['noted_by_username'] ?? '—') ?>
+                                    </div>
+                                    <?php if (!empty(trim($row['noted_by_fullname'] ?? ''))): ?>
+                                        <div class="text-xs text-gray-400">
+                                            <?= htmlspecialchars(trim($row['noted_by_fullname'])) ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
-                                <td class="px-6 py-4 text-right whitespace-nowrap align-bottom">
+                                <td class="px-6 py-4 text-right whitespace-nowrap">
                                     <a href="<?= BASE_URL ?>/plenary/communications/show?id=<?= (int) $row['id'] ?>"
                                        aria-label="View details for <?= htmlspecialchars($row['tracking_number'], ENT_QUOTES, 'UTF-8') ?>"
                                        title="View details"
-                                       class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                                       class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                                         <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                         </svg>
-                                        <span>View details</span>
+                                        <span>View</span>
                                     </a>
                                 </td>
                             </tr>
@@ -304,7 +300,6 @@ ob_start();
                 </div>
             <?php else: ?>
                 <?php foreach ($communications as $row): ?>
-                    <?php $statusColor = !empty($row['status_badge_color']) ? $row['status_badge_color'] : '#6B7280'; ?>
                     <article class="px-5 py-5">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
@@ -323,39 +318,35 @@ ob_start();
                             <?= htmlspecialchars($row['document_type_name'] ?? '—') ?>
                         </span>
                         <dl class="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
-                            <div class="min-w-0">
-                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Category</dt>
-                                <dd class="mt-1 break-words text-sm text-gray-600"><?= htmlspecialchars($row['communication_category_name'] ?? '—') ?></dd>
+                            <div>
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Date Noted</dt>
+                                <dd class="mt-1 text-sm font-medium text-gray-900">
+                                    <?= !empty($row['noted_at']) ? htmlspecialchars(date('M j, Y', strtotime($row['noted_at']))) : '—' ?>
+                                </dd>
+                                <?php if (!empty($row['noted_at'])): ?>
+                                    <dd class="text-xs text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($row['noted_at']))) ?></dd>
+                                <?php endif; ?>
                             </div>
                             <div>
-                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Reading Date</dt>
-                                <dd class="mt-1 text-sm text-gray-700">
-                                    <?= !empty($row['reading_date'])
-                                        ? htmlspecialchars(date('M j, Y', strtotime($row['reading_date'])))
-                                        : '<span class="text-xs italic text-gray-400">—</span>' ?>
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Noted By</dt>
+                                <dd class="mt-1 break-words text-sm font-medium text-gray-700">
+                                    <?= htmlspecialchars($row['noted_by_username'] ?? '—') ?>
                                 </dd>
-                            </div>
-                            <div>
-                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Current Status</dt>
-                                <dd>
-                                    <span class="mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                        <?= htmlspecialchars($row['status'] ?? '—') ?>
-                                    </span>
-                                </dd>
+                                <?php if (!empty(trim($row['noted_by_fullname'] ?? ''))): ?>
+                                    <dd class="text-xs text-gray-400"><?= htmlspecialchars(trim($row['noted_by_fullname'])) ?></dd>
+                                <?php endif; ?>
                             </div>
                         </dl>
                         <div class="mt-4 border-t border-gray-100 pt-3">
-                            <div class="ml-auto flex w-full max-w-56 flex-col items-end gap-2">
+                            <div class="flex justify-end">
                                 <a href="<?= BASE_URL ?>/plenary/communications/show?id=<?= (int) $row['id'] ?>"
-                                   class="inline-flex max-w-full items-center justify-center gap-1.5 whitespace-normal rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-center text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                   class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                    title="View details" aria-label="View details for <?= htmlspecialchars($row['tracking_number'], ENT_QUOTES, 'UTF-8') ?>">
                                     <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                     </svg>
-                                    <span>View details</span>
+                                    <span>View</span>
                                 </a>
                             </div>
                         </div>

@@ -178,11 +178,11 @@ $isOutcomeView = isset($outcomeTabs[$currentView]);
                    class="<?= $currentView === 'inbox'
                        ? 'border-primary text-primary'
                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>
-                          shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                          inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     Inbox
                     <?php if ($pendingCount > 0): ?>
-                        <span class="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                            <?= $pendingCount ?>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'inbox' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= number_format($pendingCount) ?>
                         </span>
                     <?php endif; ?>
                 </a>
@@ -190,11 +190,11 @@ $isOutcomeView = isset($outcomeTabs[$currentView]);
                    class="<?= $currentView === 'accepted'
                        ? 'border-primary text-primary'
                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>
-                          shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                          inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     Accepted
                     <?php if ($acceptedCount > 0): ?>
-                        <span class="ml-2 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
-                            <?= $acceptedCount ?>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'accepted' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= number_format($acceptedCount) ?>
                         </span>
                     <?php endif; ?>
                 </a>
@@ -204,11 +204,11 @@ $isOutcomeView = isset($outcomeTabs[$currentView]);
                        class="<?= $currentView === $slug
                            ? 'border-primary text-primary'
                            : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>
-                              shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                              inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                         <?= htmlspecialchars($label) ?>
                         <?php if ($outcomeCount > 0): ?>
-                            <span class="ml-2 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
-                                <?= $outcomeCount ?>
+                            <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === $slug ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                                <?= number_format($outcomeCount) ?>
                             </span>
                         <?php endif; ?>
                     </a>

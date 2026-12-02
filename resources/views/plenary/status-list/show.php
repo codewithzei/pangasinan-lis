@@ -464,26 +464,6 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     <dd class="mt-1 text-sm font-medium text-emerald-700"><?= slShowDateTime($document['finalized_at'] ?? null) ?></dd>
                 <?php endif; ?>
             </div>
-            <?php if ($plenaryDetails): ?>
-                <?php if (!empty($plenaryDetails['legislative_term_name'])): ?>
-                    <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Legislative Term</dt>
-                        <dd class="mt-1">
-                            <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
-                                <?= htmlspecialchars($plenaryDetails['legislative_term_name']) ?>
-                            </span>
-                        </dd>
-                    </div>
-                <?php endif; ?>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Proposed Number</dt>
-                    <dd class="mt-1 font-mono text-sm text-gray-900">
-                        <?= !empty($plenaryDetails['proposed_number'])
-                            ? htmlspecialchars($plenaryDetails['proposed_number'])
-                            : '<span class="font-sans italic text-gray-400">—</span>' ?>
-                    </dd>
-                </div>
-            <?php endif; ?>
         </dl>
         <?php if (!empty($document['subject_matter'])): ?>
             <div class="mt-5 border-t border-gray-100 pt-4">
@@ -499,10 +479,12 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
         <?php if (!empty($document['remarks'])): ?>
             <div class="mt-4">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
-                <dd class="mt-1 whitespace-pre-line text-sm text-gray-700"><?= escape_trimmed_text($document['remarks']) ?></dd>
+                <dd class="mt-1 whitespace-pre-line text-sm italic text-gray-700">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</dd>
             </div>
         <?php endif; ?>
     </section>
+
+    <?php require __DIR__ . '/../../partials/document-workflow-details.php'; ?>
 
     <!-- Source information -->
     <?php if (!empty(array_filter($source))) : ?>
@@ -1106,7 +1088,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
             <?php if (!empty($committeeCase['final_outcome_remarks'])): ?>
             <div class="mt-4">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Outcome Remarks</dt>
-                <dd class="mt-1 whitespace-pre-line text-sm italic text-gray-600"><?= escape_trimmed_text($committeeCase['final_outcome_remarks']) ?></dd>
+                <dd class="mt-1 whitespace-pre-line text-sm italic text-gray-600">&ldquo;<?= escape_trimmed_text($committeeCase['final_outcome_remarks']) ?>&rdquo;</dd>
             </div>
             <?php endif; ?>
 
@@ -1135,7 +1117,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                 <p class="mt-0.5 text-sm text-gray-700"><?= htmlspecialchars($proc['description']) ?></p>
                             <?php endif; ?>
                             <?php if (!empty($proc['notes'])): ?>
-                                <p class="mt-0.5 text-xs italic text-gray-500"><?= htmlspecialchars($proc['notes']) ?></p>
+                                <p class="mt-0.5 text-xs italic text-gray-500">&ldquo;<?= htmlspecialchars($proc['notes'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>

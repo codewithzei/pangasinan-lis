@@ -53,6 +53,15 @@ $tabCounts = [
     'withdrawn' => $outcomeCounts['withdrawn'] ?? 0,
     'noted' => $outcomeCounts['noted'] ?? 0,
 ];
+$committeeOutcomeBadgeClasses = [
+    'APPROVED' => ['badge' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
+    'DEFERRED' => ['badge' => 'bg-amber-50 text-amber-700', 'dot' => 'bg-amber-500'],
+    'REMANDED' => ['badge' => 'bg-blue-50 text-blue-700', 'dot' => 'bg-blue-500'],
+    'WITHDRAWN' => ['badge' => 'bg-gray-100 text-gray-700', 'dot' => 'bg-gray-500'],
+    'NOTED' => ['badge' => 'bg-violet-50 text-violet-700', 'dot' => 'bg-violet-500'],
+    'TERMINATED' => ['badge' => 'bg-red-50 text-red-700', 'dot' => 'bg-red-500'],
+    'PENDING' => ['badge' => 'bg-amber-50 text-amber-700', 'dot' => 'bg-amber-500'],
+];
 
 $headerTitle = $headerTitle ?? 'Referred Documents';
 ob_start();
@@ -215,7 +224,7 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                 <a href="<?= htmlspecialchars(rtcBuildTabUrl($tabKey, $search, $documentTypeId)) ?>"
                    class="inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition <?= $tab === $tabKey ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>">
                     <?= htmlspecialchars($tabLabel) ?>
-                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600 <?= $tab === $tabKey ? 'bg-primary/10 text-primary' : '' ?>"><?= number_format((int) $tabCounts[$tabKey]) ?></span>
+                    <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $tab === $tabKey ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>"><?= number_format((int) $tabCounts[$tabKey]) ?></span>
                 </a>
             <?php endforeach; ?>
         </nav>
@@ -312,17 +321,16 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
             <table class="w-full table-fixed text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="w-[16%] px-4 py-3 font-medium">Tracking Number</th>
-                        <th class="w-[32%] px-4 py-3 font-medium">Subject Matter</th>
-                        <th class="w-[18%] px-4 py-3 font-medium">Committee(s)</th>
-                        <th class="w-[14%] px-4 py-3 font-medium">Hearing Status</th>
-                        <th class="w-[20%] px-4 py-3 font-medium text-right">Action</th>
+                        <th class="w-[19%] px-4 py-3 font-medium">Tracking Number</th>
+                        <th class="w-[37%] px-4 py-3 font-medium">Subject Matter</th>
+                        <th class="w-[18%] px-4 py-3 font-medium">Hearing Status</th>
+                        <th class="w-[26%] px-4 py-3 font-medium text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($documents)): ?>
                         <tr>
-                            <td colspan="5" class="px-6 py-16 text-center">
+                            <td colspan="4" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a4 4 0 11-8 0 4 4 0 018 0z"/>
@@ -340,23 +348,16 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                                 $typeColor    = $row['document_type_badge_color'] ?? '#2563EB';
                                 $canAdvance   = !empty($row['can_advance']);
                                 $committeeOutcome = strtoupper(trim((string) ($row['committee_hearing_outcome'] ?? '')));
+                                $committeeOutcomeKey = $committeeOutcome !== '' ? $committeeOutcome : 'PENDING';
                                 $committeeOutcomeLabel = $committeeOutcome !== ''
                                     ? ucwords(strtolower(str_replace('_', ' ', $committeeOutcome)))
                                     : 'Pending';
-                                $committeeOutcomeColors = [
-                                    'APPROVED' => '#16A34A',
-                                    'DEFERRED' => '#D97706',
-                                    'REMANDED' => '#2563EB',
-                                    'WITHDRAWN' => '#6B7280',
-                                    'NOTED' => '#7C3AED',
-                                    'TERMINATED' => '#DC2626',
-                                ];
-                                $committeeOutcomeColor = $committeeOutcomeColors[$committeeOutcome] ?? '#6B7280';
+                                $committeeOutcomeBadge = $committeeOutcomeBadgeClasses[$committeeOutcomeKey] ?? ['badge' => 'bg-gray-100 text-gray-700', 'dot' => 'bg-gray-500'];
                                 $detailUrl = rtcBuildDetailUrl((int) $row['document_id'], $tab, $page, $search, $documentTypeId);
                             ?>
                             <tr class="hover:bg-gray-50/50 transition">
                                 <td class="px-4 py-4">
-                                    <a href="<?= htmlspecialchars($detailUrl, ENT_QUOTES, 'UTF-8') ?>" class="text-sm font-medium text-gray-900 hover:text-primary hover:underline"><?= htmlspecialchars($row['tracking_number']) ?></a>
+                                    <span class="text-sm font-medium text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></span>
                                     <div class="mt-0.5 text-xs text-gray-500">
                                         <?php if (!empty($row['proposed_number'])): ?>
                                             <?= htmlspecialchars($row['proposed_number']) ?> ·
@@ -371,32 +372,16 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                                     <div class="max-w-2xl">
                                         <p class="whitespace-pre-wrap break-words text-sm font-medium leading-5 text-gray-900"><?= htmlspecialchars($row['subject_matter']) ?></p>
                                         <?php if (!empty($row['document_type_name'])): ?>
-                                            <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
-                                                  style="background-color: <?= htmlspecialchars($typeColor) ?>1a; color: <?= htmlspecialchars($typeColor) ?>;">
+                                            <span class="mt-1 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
+                                                  style="background-color: <?= htmlspecialchars($typeColor) ?>14; color: <?= htmlspecialchars($typeColor) ?>;">
                                                 <?= htmlspecialchars($row['document_type_name']) ?>
                                             </span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
-                                <?php
-                                    $committeeNames = array_values(array_filter(array_map('trim', explode(',', (string) ($row['committee_names'] ?? '')))));
-                                    $committeeCount = count($committeeNames);
-                                ?>
                                 <td class="px-4 py-4">
-                                    <?php if ($committeeCount > 0): ?>
-                                        <div class="text-sm font-medium text-gray-800" title="<?= htmlspecialchars(implode(', ', $committeeNames), ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= htmlspecialchars($committeeNames[0]) ?>
-                                            <?php if ($committeeCount > 1): ?>
-                                                <span class="ml-1 text-xs font-medium text-gray-500">+<?= $committeeCount - 1 ?> others</span>
-                                            <?php endif; ?>
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-xs italic text-gray-400">—</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="px-4 py-4">
-                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($committeeOutcomeColor) ?>1a; color: <?= htmlspecialchars($committeeOutcomeColor) ?>;">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold <?= $committeeOutcomeBadge['badge'] ?>">
+                                        <span class="h-1.5 w-1.5 shrink-0 rounded-full <?= $committeeOutcomeBadge['dot'] ?>"></span>
                                         <?= htmlspecialchars($committeeOutcomeLabel) ?>
                                     </span>
                                 </td>
@@ -485,18 +470,21 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                 <?php foreach ($documents as $row): ?>
                     <?php
                         $cardOutcome = strtoupper(trim((string) ($row['committee_hearing_outcome'] ?? '')));
+                        $cardOutcomeKey = $cardOutcome !== '' ? $cardOutcome : 'PENDING';
                         $cardOutcomeLabel = $cardOutcome !== '' ? ucwords(strtolower(str_replace('_', ' ', $cardOutcome))) : 'Pending';
-                        $cardOutcomeColors = ['APPROVED' => '#16A34A', 'DEFERRED' => '#D97706', 'REMANDED' => '#2563EB', 'WITHDRAWN' => '#6B7280', 'NOTED' => '#7C3AED', 'TERMINATED' => '#DC2626'];
-                        $cardOutcomeColor = $cardOutcomeColors[$cardOutcome] ?? '#6B7280';
-                        $cardCommittees = array_values(array_filter(array_map('trim', explode(',', (string) ($row['committee_names'] ?? '')))));
+                        $cardOutcomeBadge = $committeeOutcomeBadgeClasses[$cardOutcomeKey] ?? ['badge' => 'bg-gray-100 text-gray-700', 'dot' => 'bg-gray-500'];
+                        $cardTypeColor = $row['document_type_badge_color'] ?? '#2563EB';
                         $detailUrl = rtcBuildDetailUrl((int) $row['document_id'], $tab, $page, $search, $documentTypeId);
                         $isMobile = true;
                     ?>
                     <article class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                         <div class="border-b border-gray-100 p-4">
                             <div class="flex flex-wrap items-start justify-between gap-2">
-                                <a href="<?= htmlspecialchars($detailUrl, ENT_QUOTES, 'UTF-8') ?>" class="break-all text-sm font-semibold text-primary hover:underline"><?= htmlspecialchars($row['tracking_number']) ?></a>
-                                <span class="inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" style="background-color: <?= htmlspecialchars($cardOutcomeColor) ?>1a; color: <?= htmlspecialchars($cardOutcomeColor) ?>;"><?= htmlspecialchars($cardOutcomeLabel) ?></span>
+                                <span class="break-all text-sm font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></span>
+                                <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold <?= $cardOutcomeBadge['badge'] ?>">
+                                    <span class="h-1.5 w-1.5 rounded-full <?= $cardOutcomeBadge['dot'] ?>"></span>
+                                    <?= htmlspecialchars($cardOutcomeLabel) ?>
+                                </span>
                             </div>
                             <p class="mt-1 text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
                                 <?php if (!empty($row['proposed_number'])): ?> · <?= htmlspecialchars($row['proposed_number']) ?><?php endif; ?>
@@ -511,11 +499,14 @@ function rtcBuildDetailUrl(int $documentId, string $tab, int $pageNum, string $s
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Document type</p>
-                                    <p class="mt-1 text-sm text-gray-700"><?= htmlspecialchars($row['document_type_name'] ?? '—') ?></p>
-                                </div>
-                                <div class="min-w-0 text-right">
-                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Committee(s)</p>
-                                    <p class="mt-1 break-words text-sm text-gray-700"><?= !empty($cardCommittees) ? htmlspecialchars(implode(', ', $cardCommittees)) : '—' ?></p>
+                                    <?php if (!empty($row['document_type_name'])): ?>
+                                        <span class="mt-1 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
+                                              style="background-color: <?= htmlspecialchars($cardTypeColor) ?>14; color: <?= htmlspecialchars($cardTypeColor) ?>;">
+                                            <?= htmlspecialchars($row['document_type_name']) ?>
+                                        </span>
+                                    <?php else: ?>
+                                        <p class="mt-1 text-sm text-gray-700">Not set</p>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                             <div class="border-t border-gray-100 pt-3">

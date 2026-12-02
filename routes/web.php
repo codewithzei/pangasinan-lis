@@ -2341,57 +2341,7 @@ return [
         'action'     => 'resubmissionShow',
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
-
-    // =========================================================================
-    // Communications Process Flow ï¿½ SP Secretary Comm Inbox
-    // =========================================================================
-
-    'spsec/comm-inbox' => [
-        'method'     => 'GET',
-        'controller' => 'Spsec/SpsecCommInboxController',
-        'action'     => 'index',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
-    'spsec/comm-inbox/show' => [
-        'method'     => 'GET',
-        'controller' => 'Spsec/SpsecCommInboxController',
-        'action'     => 'show',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
-    'spsec/comm-inbox/send-to-fr' => [
-        'method'     => 'POST',
-        'controller' => 'Spsec/SpsecCommInboxController',
-        'action'     => 'sendToFirstReading',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
-    // =========================================================================
-    // Communications Process Flow ï¿½ SP Secretary Comm First Reading
-    // =========================================================================
-
-    'spsec/comm-first-reading' => [
-        'method'     => 'GET',
-        'controller' => 'Spsec/SpsecCommFirstReadingController',
-        'action'     => 'index',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
-    'spsec/comm-first-reading/show' => [
-        'method'     => 'GET',
-        'controller' => 'Spsec/SpsecCommFirstReadingController',
-        'action'     => 'show',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
-    'spsec/comm-first-reading/store' => [
-        'method'     => 'POST',
-        'controller' => 'Spsec/SpsecCommFirstReadingController',
-        'action'     => 'store',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
+    
     // =========================================================================
     // Communications Process Flow ï¿½ Plenary Communications
     // =========================================================================

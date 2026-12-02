@@ -230,23 +230,34 @@ ob_start();
         </div>
         <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
 
-        <?php $columnCount = 4 + ($currentFilter === 'approved' ? 2 : (in_array($currentFilter, ['deferred', 'withdrawn'], true) ? 1 : 0)); ?>
+        <?php
+        $columnCount = 3 + ($currentFilter === 'approved' ? 2 : (in_array($currentFilter, ['deferred', 'withdrawn'], true) ? 1 : 0));
+        $columnWidths = match ($currentFilter) {
+            'approved' => ['20%', '38%', '16%', '14%', '12%'],
+            'deferred', 'withdrawn' => ['25%', '50%', '13%', '12%'],
+            default => ['28%', '60%', '12%'],
+        };
+        ?>
         <div class="hidden overflow-x-auto xl:block">
-            <table class="w-full min-w-[900px] text-left text-sm">
+            <table class="w-full min-w-[900px] table-fixed text-left text-sm">
+                <colgroup>
+                    <?php foreach ($columnWidths as $width): ?>
+                        <col style="width: <?= $width ?>">
+                    <?php endforeach; ?>
+                </colgroup>
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                        <th class="px-5 py-3 font-bold">Tracking Number / Proposed No.</th>
-                        <th class="px-5 py-3 font-bold">Subject Matter / Type</th>
-                        <th class="px-5 py-3 font-bold">Committees</th>
+                        <th class="px-4 py-3 font-bold">Tracking Number</th>
+                        <th class="px-4 py-3 font-bold">Subject Matter / Type</th>
                         <?php if ($currentFilter === 'approved'): ?>
-                            <th class="px-5 py-3 font-bold">Approved No.</th>
-                            <th class="px-5 py-3 font-bold">Date Approved</th>
+                            <th class="px-4 py-3 font-bold">Approved No.</th>
+                            <th class="px-4 py-3 font-bold">Date Approved</th>
                         <?php elseif ($currentFilter === 'deferred'): ?>
-                            <th class="px-5 py-3 font-bold">Date Deferred</th>
+                            <th class="px-4 py-3 font-bold">Date Deferred</th>
                         <?php elseif ($currentFilter === 'withdrawn'): ?>
-                            <th class="px-5 py-3 font-bold">Date Withdrawn</th>
+                            <th class="px-4 py-3 font-bold">Date Withdrawn</th>
                         <?php endif; ?>
-                        <th class="px-5 py-3 text-right font-bold">Action</th>
+                        <th class="px-4 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -262,9 +273,8 @@ ob_start();
                         </tr>
                     <?php else: ?>
                         <?php foreach ($documents as $row): ?>
-                            <?php $committeeNames = array_values(array_filter(array_map('trim', explode(',', (string) ($row['committee_names'] ?? ''))))); ?>
                             <tr class="transition hover:bg-gray-50/60">
-                                <td class="px-5 py-4">
+                                <td class="px-4 py-4">
                                     <div class="font-semibold text-gray-900"><?= htmlspecialchars($row['tracking_number']) ?></div>
                                     <div class="mt-1 text-xs text-gray-500">
                                         <?php if (!empty($row['proposed_number'])): ?>
@@ -273,7 +283,7 @@ ob_start();
                                         <?= htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) ?>
                                     </div>
                                 </td>
-                                <td class="px-5 py-4">
+                                <td class="px-4 py-4">
                                     <div class="max-w-md">
                                         <p class="whitespace-pre-wrap break-words font-medium leading-5 text-gray-900"><?= htmlspecialchars($row['subject_matter']) ?></p>
                                         <?php if (!empty($row['document_type_name'])): ?>
@@ -284,27 +294,15 @@ ob_start();
                                         <?php endif; ?>
                                     </div>
                                 </td>
-                                <td class="px-5 py-4">
-                                    <?php if (!empty($committeeNames)): ?>
-                                        <div class="text-sm font-medium text-gray-800" title="<?= htmlspecialchars(implode(', ', $committeeNames), ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= htmlspecialchars($committeeNames[0]) ?>
-                                            <?php if (count($committeeNames) > 1): ?>
-                                                <span class="ml-1 text-xs font-medium text-gray-500">+<?= count($committeeNames) - 1 ?> others</span>
-                                            <?php endif; ?>
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-xs italic text-gray-400">—</span>
-                                    <?php endif; ?>
-                                </td>
                                 <?php if ($currentFilter === 'approved'): ?>
-                                    <td class="px-5 py-4 font-medium text-gray-800"><?= !empty($row['approved_no']) ? htmlspecialchars($row['approved_no']) : '<span class="text-xs text-gray-400">—</span>' ?></td>
-                                    <td class="px-5 py-4 text-sm text-gray-600"><?= !empty($row['date_finalized']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_finalized']))) : '—' ?></td>
+                                    <td class="px-4 py-4 font-medium text-gray-800"><?= !empty($row['approved_no']) ? htmlspecialchars($row['approved_no']) : '<span class="text-xs text-gray-400">—</span>' ?></td>
+                                    <td class="px-4 py-4 text-sm text-gray-600"><?= !empty($row['date_finalized']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_finalized']))) : '—' ?></td>
                                 <?php elseif ($currentFilter === 'deferred'): ?>
-                                    <td class="px-5 py-4 text-sm text-gray-600"><?= !empty($row['date_deferred']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_deferred']))) : '—' ?></td>
+                                    <td class="px-4 py-4 text-sm text-gray-600"><?= !empty($row['date_deferred']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_deferred']))) : '—' ?></td>
                                 <?php elseif ($currentFilter === 'withdrawn'): ?>
-                                    <td class="px-5 py-4 text-sm text-gray-600"><?= !empty($row['date_withdrawn']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_withdrawn']))) : '—' ?></td>
+                                    <td class="px-4 py-4 text-sm text-gray-600"><?= !empty($row['date_withdrawn']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_withdrawn']))) : '—' ?></td>
                                 <?php endif; ?>
-                                <td class="whitespace-nowrap px-5 py-4 text-right">
+                                <td class="whitespace-nowrap px-4 py-4 text-right">
                                     <?php $actionLabel = in_array($currentFilter, ['pending', 'deferred'], true) ? 'Process' : 'View'; ?>
                                     <a href="<?= BASE_URL ?>/plenary/second-reading/show?id=<?= (int) $row['document_id'] ?>"
                                        class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:border-primary hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
@@ -335,7 +333,6 @@ ob_start();
                 <?php foreach ($documents as $row): ?>
                     <?php
                     $actionLabel = in_array($currentFilter, ['pending', 'deferred'], true) ? 'Process' : 'View';
-                    $committeeNames = array_values(array_filter(array_map('trim', explode(',', (string) ($row['committee_names'] ?? '')))));
                     $statusBadge = [
                         'pending' => 'bg-amber-50 text-amber-700',
                         'deferred' => 'bg-orange-50 text-orange-700',
@@ -373,19 +370,6 @@ ob_start();
                             </span>
                         <?php endif; ?>
                         <div class="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
-                            <div>
-                                <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Committee(s)</p>
-                                <?php if (!empty($committeeNames)): ?>
-                                    <p class="mt-1 break-words text-sm font-medium text-gray-800" title="<?= htmlspecialchars(implode(', ', $committeeNames), ENT_QUOTES, 'UTF-8') ?>">
-                                        <?= htmlspecialchars($committeeNames[0]) ?>
-                                        <?php if (count($committeeNames) > 1): ?>
-                                            <span class="ml-1 text-xs font-medium text-gray-500">+<?= count($committeeNames) - 1 ?> others</span>
-                                        <?php endif; ?>
-                                    </p>
-                                <?php else: ?>
-                                    <p class="mt-1 text-sm text-gray-500">—</p>
-                                <?php endif; ?>
-                            </div>
                             <?php if ($currentFilter === 'approved'): ?>
                                 <div>
                                     <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Approved No.</p>

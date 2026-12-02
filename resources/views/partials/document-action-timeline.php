@@ -50,7 +50,7 @@ $documentActionTimelineTitle = $documentActionTimelineTitle ?? 'Routing History 
                         </p>
                     <?php endif; ?>
                     <?php if (!empty($event['remarks'])): ?>
-                        <p class="mt-1 whitespace-pre-line break-words text-xs italic text-gray-500"><?= htmlspecialchars($event['remarks']) ?></p>
+                        <p class="mt-1 whitespace-pre-line break-words text-xs italic text-gray-500">&ldquo;<?= htmlspecialchars($event['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>

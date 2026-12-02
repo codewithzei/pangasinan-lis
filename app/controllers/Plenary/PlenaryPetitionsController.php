@@ -91,26 +91,25 @@ class PlenaryPetitionsController
                 d.tracking_number,
                 d.subject_matter,
                 d.date_received,
-                d.current_status_id,
-                ds.name              AS status,
-                ds.badge_color       AS status_badge_color,
                 dt.name              AS document_type_name,
                 dt.badge_color       AS document_type_badge_color,
                 pcfr.id              AS first_reading_id,
                 pcfr.decision,
-                pcfr.reading_date,
+                pcfr.performed_at    AS noted_at,
                 pcfr.remarks,
-                ua.username          AS performed_by_username
+                ua.username          AS noted_by_username,
+                CONCAT(COALESCE(ui.first_name, ''), ' ', COALESCE(ui.last_name, ''))
+                                     AS noted_by_fullname
             FROM documents d
             INNER JOIN document_types dt ON dt.id = d.document_type_id
                 AND dt.is_deleted = 0
                 AND {$petitionTypeCondition}
             INNER JOIN plenary_cases_first_reading pcfr
                 ON pcfr.document_id = d.id AND pcfr.decision = 'NOTED'
-            LEFT JOIN document_statuses  ds ON ds.id  = d.current_status_id
             LEFT JOIN user_accounts      ua ON ua.id  = pcfr.performed_by
+            LEFT JOIN user_info          ui ON ui.user_account_id = ua.id
             WHERE {$whereClause}
-            ORDER BY pcfr.reading_date DESC, d.id DESC
+            ORDER BY pcfr.performed_at DESC, d.id DESC
             LIMIT ? OFFSET ?
         ";
         $listStmt = $this->pdo->prepare($listSql);

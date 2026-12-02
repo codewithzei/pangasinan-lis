@@ -21,4 +21,8 @@
         @apply bg-gray-50 text-primary;
     }
 
+    .app-layout .font-mono {
+        font-family: var(--font-sans);
+    }
+
 }

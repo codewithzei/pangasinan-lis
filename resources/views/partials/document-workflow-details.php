@@ -32,6 +32,16 @@ $workflowFormatBytes = static function (int $bytes): string {
     if ($bytes >= 1024) return number_format($bytes / 1024, 2) . ' KB';
     return $bytes . ' bytes';
 };
+$workflowRenderRemark = static function (string $text, string $source, ?string $author = null): void {
+    echo '<p class="mt-2 whitespace-pre-wrap text-sm italic text-gray-700">&ldquo;'
+        . htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
+        . '&rdquo;</p>';
+    echo '<p class="mt-1 text-xs text-gray-500">From ' . htmlspecialchars($source, ENT_QUOTES, 'UTF-8');
+    if ($author !== null && trim($author) !== '') {
+        echo ' · By ' . htmlspecialchars($author, ENT_QUOTES, 'UTF-8');
+    }
+    echo '</p>';
+};
 ?>
 
             <?php if (!empty($plenaryDetails) || !empty($plenaryReadings)): ?>
@@ -54,7 +64,7 @@ $workflowFormatBytes = static function (int $bytes): string {
                     <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
                         <div>
                             <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Proposed Number</dt>
-                            <dd class="mt-1 font-mono text-sm font-medium text-gray-900"><?= htmlspecialchars($plenaryDetails['proposed_number'] ?? '—') ?></dd>
+                            <dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($plenaryDetails['proposed_number'] ?? '—') ?></dd>
                         </div>
                         <div>
                             <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Legislative Term</dt>
@@ -111,7 +121,7 @@ $workflowFormatBytes = static function (int $bytes): string {
                                         <p class="mt-1 text-xs text-gray-500"><?= htmlspecialchars(date('F j, Y', strtotime($reading['reading_date']))) ?></p>
                                     <?php endif; ?>
                                     <?php if (!empty($reading['remarks'])): ?>
-                                        <p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($reading['remarks']) ?></p>
+                                        <?php $workflowRenderRemark((string) $reading['remarks'], $reading['remark_source'] ?? 'Plenary Reading', $reading['remark_author'] ?? null); ?>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
@@ -161,7 +171,7 @@ $workflowFormatBytes = static function (int $bytes): string {
                                             </p>
                                         <?php endif; ?>
                                         <?php if (!empty($hearing['remarks'])): ?>
-                                            <p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($hearing['remarks']) ?></p>
+                                            <?php $workflowRenderRemark((string) $hearing['remarks'], 'Committee · Hearing', $hearing['remark_author'] ?? null); ?>
                                         <?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
@@ -183,7 +193,7 @@ $workflowFormatBytes = static function (int $bytes): string {
                                     <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Final Outcome</dt><dd class="mt-1"><span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $workflowBadgeClasses[$caseOutcome] ?? 'bg-gray-100 text-gray-700' ?>"><?= htmlspecialchars(str_replace('_', ' ', $caseOutcome)) ?></span></dd></div>
                                 <?php endif; ?>
                                 <?php if (!empty($committeeCase['final_outcome_remarks'])): ?>
-                                    <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Outcome Remarks</dt><dd class="mt-1 whitespace-pre-wrap text-sm text-gray-900"><?= htmlspecialchars($committeeCase['final_outcome_remarks']) ?></dd></div>
+                                    <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Outcome Remarks</dt><dd><?php $workflowRenderRemark((string) $committeeCase['final_outcome_remarks'], 'Committee · Case Outcome', $committeeCase['outcome_remark_author'] ?? null); ?></dd></div>
                                 <?php endif; ?>
                             </dl>
                         </div>
@@ -197,7 +207,7 @@ $workflowFormatBytes = static function (int $bytes): string {
                                 <?php if (!empty($committeeCommunication['report_number'])): ?><div><dt class="text-xs text-gray-500">Committee Report</dt><dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['report_number']) ?></dd></div><?php endif; ?>
                                 <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Subject</dt><dd class="mt-1 text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['subject'] ?? '—') ?></dd></div>
                                 <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Sender Details</dt><dd class="mt-1 whitespace-pre-wrap text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['sender_details'] ?? '—') ?></dd></div>
-                                <?php if (!empty($committeeCommunication['notes'])): ?><div class="sm:col-span-2"><dt class="text-xs text-gray-500">Notes</dt><dd class="mt-1 whitespace-pre-wrap text-sm text-gray-900"><?= htmlspecialchars($committeeCommunication['notes']) ?></dd></div><?php endif; ?>
+                                <?php if (!empty($committeeCommunication['notes'])): ?><div class="sm:col-span-2"><dt class="text-xs text-gray-500">Notes</dt><dd class="mt-1 whitespace-pre-wrap text-sm italic text-gray-900">&ldquo;<?= htmlspecialchars($committeeCommunication['notes'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</dd></div><?php endif; ?>
                             </dl>
                         </div>
                     <?php endif; ?>
@@ -233,8 +243,8 @@ $workflowFormatBytes = static function (int $bytes): string {
                                             <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $workflowBadgeClasses[$endorsementBadgeKey] ?? 'bg-gray-100 text-gray-700' ?>"><?= htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $endorsementStatus)))) ?></span>
                                         </div>
                                         <p class="mt-1 text-xs text-gray-500">Cycle <?= (int) ($endorsement['cycle_number'] ?? 0) ?> · Issue <?= (int) ($endorsement['endorsement_number'] ?? 0) ?></p>
-                                        <?php if (!empty($endorsement['submission_remarks'])): ?><p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($endorsement['submission_remarks']) ?></p><?php endif; ?>
-                                        <?php if (!empty($endorsement['remarks'])): ?><p class="mt-2 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($endorsement['remarks']) ?></p><?php endif; ?>
+                                        <?php if (!empty($endorsement['submission_remarks'])): ?><?php $workflowRenderRemark((string) $endorsement['submission_remarks'], 'Opinion Office · ' . ($endorsement['office_name'] ?? 'Opinion Office'), $endorsement['submission_remark_author'] ?? null); ?><?php endif; ?>
+                                        <?php if (!empty($endorsement['remarks'])): ?><?php $workflowRenderRemark((string) $endorsement['remarks'], 'Committee · Endorsement'); ?><?php endif; ?>
                                         <?php
                                         $endorsementFiles = $committeeEndorsementFiles[(int) $endorsement['endorsement_id']] ?? [];
                                         foreach (['opinion' => 'Opinion Files', 'compliance' => 'Compliance Files'] as $fileType => $fileLabel):
@@ -282,7 +292,7 @@ $workflowFormatBytes = static function (int $bytes): string {
                                             <?php if (!empty($action['action_date'])): ?><span class="text-xs text-gray-500"><?= htmlspecialchars(date('M j, Y', strtotime($action['action_date']))) ?></span><?php endif; ?>
                                         </div>
                                         <?php if (!empty($action['description'])): ?><p class="mt-1 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($action['description']) ?></p><?php endif; ?>
-                                        <?php if (!empty($action['notes'])): ?><p class="mt-1 whitespace-pre-wrap text-sm text-gray-700"><?= htmlspecialchars($action['notes']) ?></p><?php endif; ?>
+                                        <?php if (!empty($action['notes'])): ?><?php $workflowRenderRemark((string) $action['notes'], 'Committee · Case Action', $action['notes_author'] ?? null); ?><?php endif; ?>
                                     </div>
                                 <?php endforeach; ?>
                             </div>

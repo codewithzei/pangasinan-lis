@@ -182,12 +182,23 @@ ob_start();
 
                     <!-- Committees multiselect -->
                     <div>
-                        <p class="block text-sm font-semibold text-gray-700 mb-1">
-                            Committee(s) <span class="text-red-500">*</span>
-                        </p>
-                        <p class="text-xs text-gray-400 mb-2">
-                            The committee assigned by Plenary is pre-selected and cannot be removed. You may add additional committees.
-                        </p>
+                        <div class="mb-2 flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <p class="block text-sm font-semibold text-gray-700 mb-1">
+                                    Committee(s) <span class="text-red-500">*</span>
+                                </p>
+                                <p class="text-xs text-gray-400">
+                                    The committee assigned by Plenary is pre-selected and cannot be removed. You may add additional committees.
+                                </p>
+                            </div>
+                            <?php if (!empty($allCommittees)): ?>
+                                <label for="selectAllCommittees" class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-emerald-700">
+                                    <input type="checkbox" id="selectAllCommittees"
+                                           class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                                    Select all
+                                </label>
+                            <?php endif; ?>
+                        </div>
                         <p id="committeeError" class="mb-2 hidden text-xs font-medium text-red-600">
                             At least one committee must be selected.
                         </p>
@@ -222,12 +233,23 @@ ob_start();
 
                     <!-- Chairpersons multiselect -->
                     <div>
-                        <p class="block text-sm font-semibold text-gray-700 mb-1">
-                            Chairperson(s) <span class="text-red-500">*</span>
-                        </p>
-                        <p class="text-xs text-gray-400 mb-2">
-                            Document authors are pre-selected and cannot be removed. You may add additional chairpersons.
-                        </p>
+                        <div class="mb-2 flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <p class="block text-sm font-semibold text-gray-700 mb-1">
+                                    Chairperson(s) <span class="text-red-500">*</span>
+                                </p>
+                                <p class="text-xs text-gray-400">
+                                    Document authors are pre-selected and cannot be removed. You may add additional chairpersons.
+                                </p>
+                            </div>
+                            <?php if (!empty($spMembers)): ?>
+                                <label for="selectAllChairpersons" class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-emerald-700">
+                                    <input type="checkbox" id="selectAllChairpersons"
+                                           class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                                    Select all
+                                </label>
+                            <?php endif; ?>
+                        </div>
                         <p id="chairpersonError" class="mb-2 hidden text-xs font-medium text-red-600">
                             At least one chairperson must be selected.
                         </p>
@@ -336,6 +358,33 @@ document.addEventListener('DOMContentLoaded', function () {
     const spList         = document.getElementById('spMemberList');
     let numberValidationSequence = 0;
     let numberValidationTimer = null;
+    if (!form) return;
+
+    function setupSelectAll(masterId, itemSelector) {
+        const master = document.getElementById(masterId);
+        const items = Array.from(form.querySelectorAll(itemSelector));
+        if (!master || items.length === 0) return;
+
+        function updateMaster() {
+            const checkedCount = items.filter(function (item) { return item.checked; }).length;
+            master.checked = checkedCount === items.length;
+            master.indeterminate = checkedCount > 0 && checkedCount < items.length;
+        }
+
+        master.addEventListener('change', function () {
+            items.forEach(function (item) {
+                if (!item.disabled) item.checked = master.checked;
+            });
+            updateMaster();
+        });
+        items.forEach(function (item) {
+            item.addEventListener('change', updateMaster);
+        });
+        updateMaster();
+    }
+
+    setupSelectAll('selectAllCommittees', '.committee-checkbox');
+    setupSelectAll('selectAllChairpersons', '.chairperson-checkbox');
 
     function showAgendaNumberStatus(message, available) {
         agendaNumberStatus.className = 'mt-1 text-xs ' + (available ? 'text-green-700' : 'text-red-600');

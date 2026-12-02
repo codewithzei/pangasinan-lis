@@ -28,12 +28,13 @@
                 The page you are looking for does not exist.
             </p>
 
-            <a
-                href="<?= BASE_URL ?>/"
+            <button
+                type="button"
+                onclick="window.history.back()"
                 class="inline-block mt-6 px-5 py-2.5 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition"
             >
-                Back to Home
-            </a>
+                Go Back
+            </button>
 
         </div>
 

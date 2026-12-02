@@ -448,7 +448,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
             <table class="referred-table referred-documents-table w-full text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking # / Cycle / Proposed Number</th>
+                        <th class="px-6 py-3 font-bold">Tracking #</th>
                         <th class="px-4 py-3 text-left font-bold">Subject Matter / Document Type</th>
                         <th class="px-6 py-3 font-bold">Date Referred</th>
                         <th class="px-6 py-3 font-bold">Referred By</th>
@@ -488,7 +488,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                             <tr class="transition hover:bg-gray-50/50">
 
                                 <!-- Tracking # + cycle -->
-                                <td data-label="Tracking # / Cycle / Proposed Number" class="px-6 py-4">
+                                <td data-label="Tracking #" class="px-6 py-4">
                                     <div class="font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </div>
@@ -729,7 +729,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
             <table class="referred-table for-opinion-table w-full text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking Number</th>
+                        <th class="px-6 py-3 font-bold">Tracking #</th>
                         <th class="px-4 py-3 text-left font-bold">Subject Matter</th>
                         <th class="px-4 py-3 text-left font-bold">Status</th>
                         <th class="px-6 py-3 font-bold">Offices</th>
@@ -783,7 +783,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                             <tr class="hover:bg-gray-50/50 transition align-top">
 
                                 <!-- Tracking # + cycle -->
-                                <td data-label="Tracking Number" class="px-6 py-4">
+                                <td data-label="Tracking #" class="px-6 py-4">
                                     <div class="font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </div>
@@ -1016,7 +1016,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                     <article class="p-5 sm:p-6">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Tracking Number</p>
+                                <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Tracking #</p>
                                 <p class="mt-1 break-words font-semibold text-gray-900"><?= htmlspecialchars($doc['tracking_number']) ?></p>
                             </div>
                             <?php if (!empty($doc['cycle_number'])): ?>
@@ -1197,7 +1197,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
             <table class="referred-table ready-agenda-table w-full text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking # / Cycle / Proposed Number</th>
+                        <th class="px-6 py-3 font-bold">Tracking #</th>
                         <th class="px-4 py-3 text-left font-bold">Subject Matter / Document Type</th>
                         <th class="px-4 py-3 text-left font-bold">Status / Resolution Notes</th>
                         <th class="px-6 py-3 font-bold">Date Resolved</th>
@@ -1233,7 +1233,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                             <tr class="hover:bg-gray-50/50 transition">
 
                                 <!-- Tracking # + cycle -->
-                                <td data-label="Tracking # / Cycle / Proposed Number" class="px-6 py-4">
+                                <td data-label="Tracking #" class="px-6 py-4">
                                     <div class="font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </div>
@@ -1276,8 +1276,8 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                         <span class="text-xs text-gray-400">—</span>
                                     <?php endif; ?>
                                     <?php if ($notes !== ''): ?>
-                                        <p class="mt-2 whitespace-normal break-words text-xs leading-5 text-gray-500">
-                                            <?= htmlspecialchars($notes) ?>
+                                        <p class="mt-2 whitespace-normal break-words text-xs italic leading-5 text-gray-500">
+                                            &ldquo;<?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?>&rdquo;
                                         </p>
                                     <?php else: ?>
                                         <p class="mt-2 text-xs text-gray-400">No resolution notes</p>
@@ -1344,7 +1344,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                 <dd class="mt-1">
                                     <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style="background-color:<?= $stColor ?>1a;color:<?= $stColor ?>;"><span class="h-1.5 w-1.5 rounded-full" style="background-color:<?= $stColor ?>;"></span><?= htmlspecialchars($doc['status'] ?? '—') ?></span>
                                     <?php if ($notes !== ''): ?>
-                                        <p class="mt-2 whitespace-normal break-words text-xs leading-5 text-gray-500 italic"><?= htmlspecialchars($notes) ?></p>
+                                        <p class="mt-2 whitespace-normal break-words text-xs leading-5 text-gray-500 italic">&ldquo;<?= htmlspecialchars($notes, ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                     <?php else: ?>
                                         <p class="mt-2 text-xs text-gray-400">No resolution notes</p>
                                     <?php endif; ?>
@@ -1444,7 +1444,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
             <table class="referred-table w-full text-left text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-bold">Tracking Number</th>
+                        <th class="px-6 py-3 font-bold">Tracking #</th>
                         <th class="px-4 py-3 text-left font-bold">Subject Matter</th>
                         <th class="px-4 py-3 text-left font-bold">Status</th>
                         <th class="px-6 py-3 font-bold">Withdrawn At / By</th>
@@ -1481,7 +1481,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                             <tr class="hover:bg-gray-50/50 transition">
 
                                 <!-- Tracking # + cycle -->
-                                <td data-label="Tracking Number" class="px-6 py-4">
+                                <td data-label="Tracking #" class="px-6 py-4">
                                     <div class="font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </div>

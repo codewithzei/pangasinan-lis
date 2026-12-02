@@ -21,7 +21,8 @@ $readyTable = substr($view, $readyTableStart, $readyTableEnd - $readyTableStart)
 
 $checks = [
     'tracking and subject columns are clearly labeled' =>
-        str_contains($table, 'Tracking # / Cycle / Proposed Number')
+        str_contains($table, '>Tracking #</th>')
+        && str_contains($table, 'data-label="Tracking #"')
         && str_contains($table, 'Subject Matter / Document Type'),
     'date, referrer, status, and action each have columns' =>
         str_contains($table, '>Date Referred</th>')
@@ -52,7 +53,8 @@ $checks = [
     'mobile card does not repeat referral date' =>
         substr_count($view, 'Date Referred</dt>') === 1,
     'Ready for Agenda table labels tracking and subject fields clearly' =>
-        str_contains($readyTable, 'Tracking # / Cycle / Proposed Number')
+        str_contains($readyTable, '>Tracking #</th>')
+        && str_contains($readyTable, 'data-label="Tracking #"')
         && str_contains($readyTable, 'Subject Matter / Document Type'),
     'Ready for Agenda table groups status and resolution notes' =>
         str_contains($readyTable, 'Status / Resolution Notes')

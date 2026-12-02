@@ -194,8 +194,8 @@ ob_start();
                     <tr>
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
                         <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
-                        <th class="px-6 py-3 font-bold">Reading Date</th>
-                        <th class="px-6 py-3 font-bold">Current Status</th>
+                        <th class="px-6 py-3 font-bold">Date Noted</th>
+                        <th class="px-6 py-3 font-bold">Noted By</th>
                         <th class="px-6 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
@@ -215,7 +215,6 @@ ob_start();
                     <?php else: ?>
                         <?php foreach ($petitions as $row): ?>
                             <?php
-                            $statusColor = !empty($row['status_badge_color']) ? $row['status_badge_color'] : '#6B7280';
                             $typeColor = !empty($row['document_type_badge_color']) ? $row['document_type_badge_color'] : '#2563EB';
                             $detailUrl = BASE_URL . '/plenary/petitions/show?id=' . (int) $row['id'];
                             ?>
@@ -231,15 +230,23 @@ ob_start();
                                         <?= htmlspecialchars($row['document_type_name'] ?? '—') ?>
                                     </span>
                                 </td>
-                                <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-700">
-                                    <?= !empty($row['reading_date']) ? htmlspecialchars(date('M j, Y', strtotime($row['reading_date']))) : '<span class="text-xs italic text-gray-400">—</span>' ?>
+                                <td class="whitespace-nowrap px-6 py-4">
+                                    <div class="text-sm font-medium text-gray-900">
+                                        <?= !empty($row['noted_at']) ? htmlspecialchars(date('M j, Y', strtotime($row['noted_at']))) : '—' ?>
+                                    </div>
+                                    <?php if (!empty($row['noted_at'])): ?>
+                                        <div class="text-xs text-gray-500"><?= htmlspecialchars(date('g:i A', strtotime($row['noted_at']))) ?></div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4">
-                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                        <?= htmlspecialchars($row['status'] ?? '—') ?>
-                                    </span>
+                                    <div class="text-sm font-medium text-gray-900">
+                                        <?= htmlspecialchars($row['noted_by_username'] ?? '—') ?>
+                                    </div>
+                                    <?php if (!empty(trim($row['noted_by_fullname'] ?? ''))): ?>
+                                        <div class="text-xs text-gray-400">
+                                            <?= htmlspecialchars(trim($row['noted_by_fullname'])) ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-right align-bottom">
                                     <a href="<?= htmlspecialchars($detailUrl, ENT_QUOTES, 'UTF-8') ?>"
@@ -273,7 +280,6 @@ ob_start();
             <?php else: ?>
                 <?php foreach ($petitions as $row): ?>
                     <?php
-                    $statusColor = !empty($row['status_badge_color']) ? $row['status_badge_color'] : '#6B7280';
                     $typeColor = !empty($row['document_type_badge_color']) ? $row['document_type_badge_color'] : '#2563EB';
                     $detailUrl = BASE_URL . '/plenary/petitions/show?id=' . (int) $row['id'];
                     ?>
@@ -287,23 +293,30 @@ ob_start();
                                     Received <?= !empty($row['date_received']) ? htmlspecialchars(date('M j, Y', strtotime($row['date_received']))) : '—' ?>
                                 </p>
                             </div>
-                            <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                                  style="background-color: <?= htmlspecialchars($statusColor) ?>14; color: <?= htmlspecialchars($statusColor) ?>;">
-                                <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
-                                <?= htmlspecialchars($row['status'] ?? '—') ?>
-                            </span>
                         </div>
                         <p class="mt-3 break-words text-sm font-medium text-gray-900"><?= htmlspecialchars($row['subject_matter']) ?></p>
                         <span class="mt-1.5 inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
                               style="background-color: <?= htmlspecialchars($typeColor) ?>14; color: <?= htmlspecialchars($typeColor) ?>;">
                             <?= htmlspecialchars($row['document_type_name'] ?? '—') ?>
                         </span>
-                        <dl class="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3">
+                        <dl class="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
                             <div>
-                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Reading Date</dt>
-                                <dd class="mt-1 text-sm text-gray-700">
-                                    <?= !empty($row['reading_date']) ? htmlspecialchars(date('M j, Y', strtotime($row['reading_date']))) : '<span class="text-xs italic text-gray-400">—</span>' ?>
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Date Noted</dt>
+                                <dd class="mt-1 text-sm font-medium text-gray-900">
+                                    <?= !empty($row['noted_at']) ? htmlspecialchars(date('M j, Y', strtotime($row['noted_at']))) : '—' ?>
                                 </dd>
+                                <?php if (!empty($row['noted_at'])): ?>
+                                    <dd class="text-xs text-gray-400"><?= htmlspecialchars(date('g:i A', strtotime($row['noted_at']))) ?></dd>
+                                <?php endif; ?>
+                            </div>
+                            <div>
+                                <dt class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Noted By</dt>
+                                <dd class="mt-1 break-words text-sm font-medium text-gray-700">
+                                    <?= htmlspecialchars($row['noted_by_username'] ?? '—') ?>
+                                </dd>
+                                <?php if (!empty(trim($row['noted_by_fullname'] ?? ''))): ?>
+                                    <dd class="text-xs text-gray-400"><?= htmlspecialchars(trim($row['noted_by_fullname'])) ?></dd>
+                                <?php endif; ?>
                             </div>
                         </dl>
                         <div class="mt-4 border-t border-gray-100 pt-3">

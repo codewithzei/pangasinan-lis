@@ -136,6 +136,11 @@ ob_start();
             <?php
 // MFR relationship links (Referenced Original Case / Related Motions)
 $mfrDetailRoute = 'committee/communications';
+$resubmissionSharedDetailRoute = 'committee/hearing/document-history';
+$resubmissionDetailQuery = '&' . http_build_query([
+    'source' => 'committee/communications',
+    'return_id' => $commId,
+]);
 require __DIR__ . '/../../partials/resubmission-relationship.php';
 require __DIR__ . '/../../partials/mfr-relationship.php';
 ?>
@@ -199,7 +204,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     <?php if (!empty($comm['notes'])): ?>
                         <div class="sm:col-span-2">
                             <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Notes</dt>
-                            <dd class="mt-1 break-words text-sm text-gray-700 whitespace-pre-wrap italic"><?= escape_trimmed_text($comm['notes']) ?></dd>
+                            <dd class="mt-1 break-words text-sm text-gray-700 whitespace-pre-wrap italic">&ldquo;<?= escape_trimmed_text($comm['notes']) ?>&rdquo;</dd>
                         </div>
                     <?php endif; ?>
                     <?php if (!empty($comm['source_type'])): ?>
@@ -223,6 +228,8 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
             </div>
 
             <?php require __DIR__ . '/../../partials/source-information.php'; ?>
+
+            <?php require __DIR__ . '/../../partials/document-workflow-details.php'; ?>
 
             <!-- Hearing information (if recorded) ---------------------------->
             <?php if ($linkedHearing): ?>
@@ -270,7 +277,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         <?php if (!empty($linkedHearing['remarks'])): ?>
                             <div class="sm:col-span-2">
                                 <dt class="text-xs font-medium uppercase tracking-wide text-blue-600">Remarks</dt>
-                                <dd class="mt-0.5 break-words text-sm text-blue-800 whitespace-pre-wrap"><?= escape_trimmed_text($linkedHearing['remarks']) ?></dd>
+                                <dd class="mt-0.5 break-words text-sm italic text-blue-800 whitespace-pre-wrap">&ldquo;<?= escape_trimmed_text($linkedHearing['remarks']) ?>&rdquo;</dd>
                             </div>
                         <?php endif; ?>
                     </dl>
@@ -547,14 +554,6 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         </a>
                     </div>
                 <?php endif; ?>
-
-                <!-- Back to communications list --------------------------------->
-                <a href="<?= htmlspecialchars($communicationsBackUrl) ?>"
-                   class="inline-flex w-full items-center justify-center gap-2 rounded-xl border
-                          border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600
-                          hover:bg-gray-50 transition">
-                    ← Back to Communications
-                </a>
 
             </div>
         </div><!-- /right column -->

@@ -83,7 +83,6 @@ class PlenaryCommController
                 AND dt.name LIKE '%Communication%' AND dt.is_deleted = 0
             INNER JOIN plenary_comm_first_reading pcfr
                 ON pcfr.document_id = d.id AND pcfr.decision = 'NOTED'
-            LEFT JOIN document_statuses ds ON ds.id = d.current_status_id
             WHERE {$whereClause}
         ";
         $cntStmt = $this->pdo->prepare($countSql);
@@ -99,25 +98,23 @@ class PlenaryCommController
                 d.tracking_number,
                 d.subject_matter,
                 d.date_received,
-                d.current_status_id,
-                ds.name              AS status,
-                ds.badge_color       AS status_badge_color,
                 dt.name              AS document_type_name,
                 dt.badge_color       AS document_type_badge_color,
                 pcfr.id              AS first_reading_id,
                 pcfr.decision,
-                pcfr.reading_date,
-                pcfr.communication_category_id,
-                cc.name              AS communication_category_name
+                pcfr.performed_at    AS noted_at,
+                noted_by.username   AS noted_by_username,
+                CONCAT(COALESCE(noted_by_info.first_name, ''), ' ', COALESCE(noted_by_info.last_name, ''))
+                                    AS noted_by_fullname
             FROM documents d
             INNER JOIN document_types dt ON dt.id = d.document_type_id
                 AND dt.name LIKE '%Communication%' AND dt.is_deleted = 0
             INNER JOIN plenary_comm_first_reading pcfr
                 ON pcfr.document_id = d.id AND pcfr.decision = 'NOTED'
-            LEFT JOIN document_statuses  ds ON ds.id = d.current_status_id
-            LEFT JOIN communication_categories cc ON cc.id = pcfr.communication_category_id
+            LEFT JOIN user_accounts noted_by ON noted_by.id = pcfr.performed_by
+            LEFT JOIN user_info noted_by_info ON noted_by_info.user_account_id = noted_by.id
             WHERE {$whereClause}
-            ORDER BY pcfr.reading_date DESC, d.id DESC
+            ORDER BY pcfr.performed_at DESC, d.id DESC
             LIMIT ? OFFSET ?
         ";
         $listStmt = $this->pdo->prepare($listSql);
@@ -165,11 +162,27 @@ class PlenaryCommController
                    dt.name        AS document_type_name,
                    dt.badge_color AS document_type_badge_color,
                    ds.name        AS status,
-                   ds.badge_color AS status_badge_color
+                   ds.badge_color AS status_badge_color,
+                   st.name        AS source_type,
+                   eo.name        AS external_office_name,
+                   eo.abbreviation AS external_office_abbr,
+                   h.name         AS hospital_name,
+                   m.name         AS municipality_name,
+                   m.type         AS municipality_type,
+                   cc.name        AS communication_category_name,
+                   creator.username AS created_by_username,
+                   updater.username AS updated_by_username
             FROM documents d
             INNER JOIN document_types dt ON dt.id = d.document_type_id
                 AND dt.name LIKE '%Communication%' AND dt.is_deleted = 0
             LEFT  JOIN document_statuses ds ON ds.id = d.current_status_id
+            LEFT JOIN source_types st ON st.id = d.source_type_id
+            LEFT JOIN provincial_government_offices eo ON eo.id = d.external_office_id
+            LEFT JOIN hospitals h ON h.id = d.hospital_id
+            LEFT JOIN municities m ON m.id = d.municipality_id
+            LEFT JOIN communication_categories cc ON cc.id = d.communication_category_id
+            LEFT JOIN user_accounts creator ON creator.id = d.created_by
+            LEFT JOIN user_accounts updater ON updater.id = d.updated_by
             WHERE d.id = ?
             LIMIT 1
         ");
@@ -230,6 +243,16 @@ class PlenaryCommController
         $assignmentsStmt->execute([$documentId]);
         $assignments = $assignmentsStmt->fetchAll();
 
+        $attachmentsStmt = $this->pdo->prepare("
+            SELECT da.*, ua.username AS uploaded_by_username
+            FROM document_attachments da
+            LEFT JOIN user_accounts ua ON ua.id = da.uploaded_by
+            WHERE da.document_id = ?
+            ORDER BY da.created_at ASC, da.id ASC
+        ");
+        $attachmentsStmt->execute([$documentId]);
+        $attachments = $attachmentsStmt->fetchAll(PDO::FETCH_ASSOC);
+
         $docService = new DocumentService($this->pdo);
         $documentEvents = $docService->getDocumentEvents($documentId);
         $resubmissionReference = $docService->getResubmissionReference($documentId);
@@ -237,6 +260,7 @@ class PlenaryCommController
         $resubmissionDetailRoute = 'plenary/inbox';
 
         $pageTitle = 'Communication — ' . htmlspecialchars($document['tracking_number'] ?? '');
+        $pageSubtitle = 'Plenary communication details and history';
         require __DIR__ . '/../../../resources/views/plenary/communications/show.php';
     }
 

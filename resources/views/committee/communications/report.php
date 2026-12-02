@@ -104,7 +104,7 @@ ob_start();
                     </p>
                 <?php endif; ?>
                 <?php if (!empty($hearing['remarks'])): ?>
-                    <p class="text-xs text-emerald-700 italic"><?= htmlspecialchars($hearing['remarks']) ?></p>
+                    <p class="text-xs italic text-emerald-700">&ldquo;<?= htmlspecialchars($hearing['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                 <?php endif; ?>
             </div>
 

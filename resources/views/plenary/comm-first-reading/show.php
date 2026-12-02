@@ -247,7 +247,7 @@ ob_start();
                                         <p class="mt-1 text-xs text-gray-500">Status: <?= htmlspecialchars($ev['to_status_name'], ENT_QUOTES, 'UTF-8') ?></p>
                                     <?php endif; ?>
                                     <?php if (!empty($ev['remarks'])): ?>
-                                        <p class="mt-1 whitespace-pre-line text-xs italic text-gray-500"><?= htmlspecialchars($ev['remarks'], ENT_QUOTES, 'UTF-8') ?></p>
+                                        <p class="mt-1 whitespace-pre-line text-xs italic text-gray-500">&ldquo;<?= htmlspecialchars($ev['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                     <?php endif; ?>
                                 </li>
                             <?php endforeach; ?>

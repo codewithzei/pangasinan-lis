@@ -140,4 +140,32 @@ verifyLinkedDocument(
     'The shared detail page must render linked MFR documents through the history view.'
 );
 
+$committeeViews = [
+    'inbox/show.php' => ['committee/inbox', '$documentId'],
+    'communications/show.php' => ['committee/communications', '$commId'],
+    'cases/show.php' => ['committee/cases', '$caseId'],
+];
+foreach ($committeeViews as $viewPath => [$source, $returnId]) {
+    $view = file_get_contents(__DIR__ . '/../resources/views/committee/' . $viewPath);
+    verifyLinkedDocument(
+        $view !== false
+            && str_contains($view, "\$resubmissionSharedDetailRoute = 'committee/hearing/document-history';")
+            && str_contains($view, "'source' => '{$source}'")
+            && str_contains($view, "'return_id' => {$returnId}"),
+        "Resubmission links from committee/{$viewPath} must use Committee history and preserve their origin."
+    );
+}
+verifyLinkedDocument(
+    $readingController !== false
+        && str_contains($readingController, "'committee/inbox' => [")
+        && str_contains($readingController, "'committee/communications' => [")
+        && str_contains($readingController, "'committee/cases' => [")
+        && str_contains($readingController, "\$documentHistoryBackRoute = \$returnRoute;")
+        && $sidebar !== false
+        && str_contains($sidebar, "'committee/inbox',")
+        && str_contains($sidebar, "'committee/communications',")
+        && str_contains($sidebar, "'committee/cases',"),
+    'Committee history links must return to the originating section and highlight its navigation.'
+);
+
 echo "Linked document viewing checks passed." . PHP_EOL;

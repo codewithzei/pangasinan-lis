@@ -200,6 +200,8 @@ ob_start();
         </div>
     </section>
 
+    <?php require __DIR__ . '/../../partials/document-workflow-details.php'; ?>
+
     <?php require __DIR__ . '/../../partials/source-information.php'; ?>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -224,7 +226,7 @@ ob_start();
                     <?php if (!empty($firstReading['remarks'])): ?>
                         <div>
                             <p class="text-xs font-medium text-gray-500">Remarks</p>
-                            <p class="mt-1 whitespace-pre-line text-sm text-gray-700"><?= htmlspecialchars($firstReading['remarks']) ?></p>
+                            <p class="mt-1 whitespace-pre-line text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($firstReading['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -412,7 +414,7 @@ ob_start();
                         <div><p class="text-xs text-emerald-700">Date Withdrawn</p><p class="text-sm text-emerald-800"><?= htmlspecialchars(date('F j, Y', strtotime($secondReadingDetails['date_withdrawn']))) ?></p></div>
                     <?php endif; ?>
                     <?php if (!empty($secondReadingDetails['withdrawal_remark'])): ?>
-                        <div><p class="text-xs text-emerald-700">Remark</p><p class="text-sm text-emerald-800"><?= htmlspecialchars($secondReadingDetails['withdrawal_remark']) ?></p></div>
+                        <div><p class="text-xs text-emerald-700">Remark</p><p class="text-sm italic text-emerald-800">&ldquo;<?= htmlspecialchars($secondReadingDetails['withdrawal_remark'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p></div>
                     <?php endif; ?>
                 <?php endif; ?>
             </div>
@@ -451,7 +453,7 @@ ob_start();
                                 <p class="mt-1 text-xs text-gray-500">Status: <?= htmlspecialchars($ev['to_status_name']) ?></p>
                             <?php endif; ?>
                             <?php if (!empty($ev['remarks'])): ?>
-                                <p class="mt-1 whitespace-pre-line text-xs italic text-gray-500"><?= htmlspecialchars($ev['remarks']) ?></p>
+                                <p class="mt-1 whitespace-pre-line text-xs italic text-gray-500">&ldquo;<?= htmlspecialchars($ev['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>

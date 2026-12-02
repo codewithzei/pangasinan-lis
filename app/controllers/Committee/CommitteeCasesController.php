@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../services/DocumentService.php';
+require_once __DIR__ . '/../../services/DocumentWorkflowDetailsService.php';
 
 /**
  * CommitteeCasesController
@@ -135,7 +136,6 @@ class CommitteeCasesController
                 cc.complainant_municipality,
                 cc.respondents,
                 cc.nature_of_case,
-                cc.created_at,
                 d.id              AS document_id,
                 d.tracking_number,
                 d.subject_matter,
@@ -853,6 +853,16 @@ class CommitteeCasesController
         }
         $resubmissionReference = $this->docService->getResubmissionReference((int) $case['document_id']);
         $relatedResubmissions = $this->docService->getRelatedResubmissions((int) $case['document_id']);
+        $workflowDetails = (new DocumentWorkflowDetailsService($this->pdo))->fetch((int) $case['document_id']);
+        $plenaryDetails = $workflowDetails['plenaryDetails'];
+        $plenaryReadings = $workflowDetails['plenaryReadings'];
+        $committeeHearings = $workflowDetails['committeeHearings'];
+        $committeeCase = $workflowDetails['committeeCase'];
+        $committeeCommunication = $workflowDetails['committeeCommunication'];
+        $committeeReports = $workflowDetails['committeeReports'];
+        $committeeEndorsements = $workflowDetails['committeeEndorsements'];
+        $committeeEndorsementFiles = $workflowDetails['committeeEndorsementFiles'];
+        $committeeCaseActions = $workflowDetails['committeeCaseActions'];
 
         $errors  = flash_peek('errors', []);
         $actionErrors = flash_get('action_errors', []);

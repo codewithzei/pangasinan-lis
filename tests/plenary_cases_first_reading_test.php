@@ -764,8 +764,9 @@ check('11.5d petitions page uses a wide-screen table and stacked mobile cards',
     $petitionsViewHtml !== false
     && strpos($petitionsViewHtml, 'hidden overflow-x-auto xl:block') !== false
     && strpos($petitionsViewHtml, 'divide-y divide-gray-100 xl:hidden') !== false
-    && strpos($petitionsViewHtml, 'Reading Date') !== false
-    && strpos($petitionsViewHtml, 'Current Status') !== false);
+    && strpos($petitionsViewHtml, 'Date Noted') !== false
+    && strpos($petitionsViewHtml, 'Noted By') !== false
+    && strpos($petitionsViewHtml, 'Current Status') === false);
 check('11.5g subject and document type share one column with full subject text',
     $petitionsViewHtml !== false
     && strpos($petitionsViewHtml, 'Subject Matter / Document Type') !== false

@@ -298,7 +298,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
             <?php if (!empty($document['remarks'])): ?>
                 <div class="sm:col-span-2">
                     <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
-                    <dd class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-6"><?= escape_trimmed_text($document['remarks']) ?></dd>
+                    <dd class="mt-1 text-sm italic text-gray-900 whitespace-pre-wrap leading-6">&ldquo;<?= escape_trimmed_text($document['remarks']) ?>&rdquo;</dd>
                 </div>
             <?php endif; ?>
         </dl>
@@ -1380,7 +1380,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         </p>
                         <?php if (!empty($ev['remarks'])): ?>
                             <p class="mt-1 break-words text-xs text-gray-500 italic">
-                                <?= htmlspecialchars($ev['remarks']) ?>
+                                &ldquo;<?= htmlspecialchars($ev['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;
                             </p>
                         <?php endif; ?>
                     </li>

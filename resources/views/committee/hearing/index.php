@@ -286,7 +286,7 @@ ob_start();
         <!-- Toolbar: title + record count + search -->
         <div class="flex min-w-0 flex-col gap-4 border-b border-gray-100 px-5 py-5 md:px-6 xl:flex-row xl:items-center xl:justify-between">
             <div class="min-w-0">
-                <h2 class="font-semibold text-gray-900"><?= htmlspecialchars($tabConfig[$tab][0] ?? 'Hearings') ?></h2>
+                <h2 class="font-semibold text-gray-900"><?= htmlspecialchars($tabConfig[$tab] ?? 'Hearings') ?></h2>
                 <p class="mt-1 text-xs text-gray-500">
                     <?= number_format($total) ?> record<?= $total !== 1 ? 's' : '' ?> found
                 </p>
@@ -441,7 +441,7 @@ ob_start();
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="w-10 px-4 py-3 font-bold" aria-label="Select document"></th>
-                        <th class="px-4 py-3 font-bold">Tracking Number / Proposed Number</th>
+                        <th class="px-4 py-3 font-bold">Tracking Number</th>
                         <th class="px-4 py-3 font-bold">Subject Matter / Document Type</th>
                         <th class="px-4 py-3 font-bold">Outcome / Status</th>
                         <th class="px-4 py-3 font-bold">Agenda / Recorded By</th>

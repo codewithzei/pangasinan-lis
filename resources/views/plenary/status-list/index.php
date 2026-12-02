@@ -139,10 +139,10 @@ function slDecisionLabel(string $decision): string {
                 ?>
                 <a href="<?= slTabUrl($tabKey, $search) ?>"
                    class="<?= $isActive ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?>
-                          shrink-0 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                          inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     <?= htmlspecialchars($tabInfo['label']) ?>
-                    <span class="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold
-                                 <?= $isActive ? 'bg-primary text-white' : 'bg-gray-100 text-gray-700' ?>">
+                    <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold
+                                 <?= $isActive ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
                         <?= number_format($tabInfo['count']) ?>
                     </span>
                 </a>

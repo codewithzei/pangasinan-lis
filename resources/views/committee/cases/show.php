@@ -205,7 +205,7 @@ ob_start();
                         <?php if (!empty($outcomeRemarks)): ?>
                             <div class="sm:col-span-2">
                                 <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Remarks</dt>
-                                <dd class="mt-1 text-sm text-gray-700 whitespace-pre-wrap"><?= escape_trimmed_text($outcomeRemarks) ?></dd>
+                                <dd class="mt-1 text-sm italic text-gray-700 whitespace-pre-wrap">&ldquo;<?= escape_trimmed_text($outcomeRemarks) ?>&rdquo;</dd>
                             </div>
                         <?php endif; ?>
                     </dl>
@@ -369,6 +369,11 @@ ob_start();
             <?php
             // MFR relationship links — Cases show related MFRs; use committee/inbox for document detail links
             $mfrDetailRoute = 'committee/inbox';
+            $resubmissionSharedDetailRoute = 'committee/hearing/document-history';
+            $resubmissionDetailQuery = '&' . http_build_query([
+                'source' => 'committee/cases',
+                'return_id' => $caseId,
+            ]);
             require __DIR__ . '/../../partials/resubmission-relationship.php';
             require __DIR__ . '/../../partials/mfr-relationship.php';
             ?>
@@ -586,7 +591,7 @@ ob_start();
                                             <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
                                                 Notes
                                             </p>
-                                            <p class="whitespace-pre-wrap break-words text-sm leading-6 text-gray-600"><?= escape_trimmed_text($action['notes']) ?></p>
+                                            <p class="whitespace-pre-wrap break-words text-sm italic leading-6 text-gray-600">&ldquo;<?= escape_trimmed_text($action['notes']) ?>&rdquo;</p>
                                         </div>
                                     <?php endif; ?>
 
@@ -716,10 +721,12 @@ ob_start();
                     <?php if (!empty($case['remarks'])): ?>
                         <div class="mt-4">
                             <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks</dt>
-                            <dd class="mt-1 whitespace-pre-line text-sm text-gray-700"><?= escape_trimmed_text($case['remarks']) ?></dd>
+                            <dd class="mt-1 whitespace-pre-line text-sm italic text-gray-700">&ldquo;<?= escape_trimmed_text($case['remarks']) ?>&rdquo;</dd>
                         </div>
                     <?php endif; ?>
                 </section>
+
+                <?php require __DIR__ . '/../../partials/document-workflow-details.php'; ?>
 
                 <?php require __DIR__ . '/../../partials/source-information.php'; ?>
 
