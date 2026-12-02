@@ -34,6 +34,7 @@ $tabCounts         = $tabCounts         ?? [
 ];
 $errors            = $errors            ?? [];
 
+$headerTitle = $headerTitle ?? 'First Reading';
 ob_start();
 
 function frTabUrl(string $targetTab, string $search = '', string $sessionType = ''): string {

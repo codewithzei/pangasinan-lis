@@ -365,6 +365,7 @@ if ($casesAdoption && !$hasCasesAdoptionEvent) {
 }
 usort($timeline, static fn($a, $b) => strcmp((string) $a['ts'], (string) $b['ts']));
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 
@@ -405,8 +406,10 @@ ob_start();
     <!-- Document details -->
     <?php
 // Linked resubmission and Motion for Reconsideration details use the read-only history page.
-$mfrDetailRoute = 'plenary/resubmissions';
-$resubmissionDetailRoute = 'plenary/resubmissions';
+$mfrSharedDetailRoute = $mfrSharedDetailRoute ?? 'plenary/resubmissions';
+$mfrDetailRoute = $mfrDetailRoute ?? $mfrSharedDetailRoute;
+$resubmissionSharedDetailRoute = $resubmissionSharedDetailRoute ?? 'plenary/resubmissions';
+$resubmissionDetailRoute = $resubmissionDetailRoute ?? $resubmissionSharedDetailRoute;
 require __DIR__ . '/../../partials/resubmission-relationship.php';
 require __DIR__ . '/../../partials/mfr-relationship.php';
 ?>

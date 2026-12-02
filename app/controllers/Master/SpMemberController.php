@@ -56,6 +56,7 @@ class SpMemberController
         $countStmt->execute($params);
         $totalRows  = (int)$countStmt->fetchColumn();
         $totalPages = max(1, (int)ceil($totalRows / $perPage));
+        $page       = min($page, $totalPages);
         $offset     = ($page - 1) * $perPage;
 
         $sql = "SELECT sm.*, d.name AS district_name
@@ -110,12 +111,15 @@ class SpMemberController
             'last_name'   => trim($_POST['last_name'] ?? ''),
             'suffix'      => trim($_POST['suffix'] ?? '') ?: null,
             'position'    => trim($_POST['position'] ?? ''),
+            'membership_type' => trim($_POST['membership_type'] ?? '') ?: 'na',
             'district_id' => ($_POST['district_id'] ?? '') !== '' ? (int)$_POST['district_id'] : null,
             'sort_order'  => (int)($_POST['sort_order'] ?? 0),
             'is_active'   => isset($_POST['is_active']) ? 1 : 0,
         ];
 
-        $errors = $this->validateSpMember($data);
+        $profileErrors = [];
+        $data = array_merge($data, $this->profileDataFromRequest($data, $profileErrors));
+        $errors = array_merge($this->validateSpMember($data), $profileErrors);
 
         if (!empty($errors)) {
             flash_set('error', implode('<br>', $errors));
@@ -140,9 +144,10 @@ class SpMemberController
             $this->pdo->beginTransaction();
             $stmt = $this->pdo->prepare(
                 "INSERT INTO sp_members
-                    (first_name, middle_name, last_name, suffix, photo_path, position,
+                    (first_name, middle_name, last_name, suffix, photo_path, profile_slug,
+                     representation, biography, education, experience, committees, position, membership_type,
                      district_id, sort_order, is_active, created_by, updated_by)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             $stmt->execute([
                 $data['first_name'],
@@ -150,7 +155,14 @@ class SpMemberController
                 $data['last_name'],
                 $data['suffix'],
                 $photoPath,
+                $data['profile_slug'],
+                $data['representation'],
+                $this->encodeProfileField($data['biography']),
+                $this->encodeProfileField($data['education']),
+                $this->encodeProfileField($data['experience']),
+                $this->encodeProfileField($data['committees']),
                 $data['position'],
+                $data['membership_type'],
                 $data['district_id'],
                 $data['sort_order'],
                 $data['is_active'],
@@ -235,6 +247,11 @@ class SpMemberController
             exit;
         }
 
+        foreach (['biography', 'education', 'experience', 'committees'] as $field) {
+            $decoded = json_decode((string) ($spMember[$field] ?? '[]'), true);
+            $spMember[$field] = is_array($decoded) ? $decoded : [];
+        }
+
         header('Content-Type: application/json');
         echo json_encode(['success' => true, 'data' => $spMember]);
         exit;
@@ -260,12 +277,15 @@ class SpMemberController
             'last_name'   => trim($_POST['last_name'] ?? ''),
             'suffix'      => trim($_POST['suffix'] ?? '') ?: null,
             'position'    => trim($_POST['position'] ?? ''),
+            'membership_type' => trim($_POST['membership_type'] ?? '') ?: 'na',
             'district_id' => ($_POST['district_id'] ?? '') !== '' ? (int)$_POST['district_id'] : null,
             'sort_order'  => (int)($_POST['sort_order'] ?? 0),
             'is_active'   => isset($_POST['is_active']) ? 1 : 0,
         ];
 
-        $errors = $this->validateSpMember($data);
+        $profileErrors = [];
+        $data = array_merge($data, $this->profileDataFromRequest($data, $profileErrors));
+        $errors = array_merge($this->validateSpMember($data, $id), $profileErrors);
         if (!empty($errors)) {
             flash_set('error', implode('<br>', $errors));
             redirect('master/sp-members');
@@ -302,8 +322,9 @@ class SpMemberController
             $stmt = $this->pdo->prepare(
                 "UPDATE sp_members
                  SET first_name = ?, middle_name = ?, last_name = ?, suffix = ?,
-                     photo_path = ?, position = ?, district_id = ?,
-                     sort_order = ?, is_active = ?, updated_by = ?
+                     photo_path = ?, profile_slug = ?, representation = ?,
+                     biography = ?, education = ?, experience = ?, committees = ?,
+                     position = ?, membership_type = ?, district_id = ?, sort_order = ?, is_active = ?, updated_by = ?
                  WHERE sp_member_id = ? AND is_deleted = 0"
             );
             $stmt->execute([
@@ -312,7 +333,14 @@ class SpMemberController
                 $data['last_name'],
                 $data['suffix'],
                 $photoPath,
+                $data['profile_slug'],
+                $data['representation'],
+                $this->encodeProfileField($data['biography']),
+                $this->encodeProfileField($data['education']),
+                $this->encodeProfileField($data['experience']),
+                $this->encodeProfileField($data['committees']),
                 $data['position'],
+                $data['membership_type'],
                 $data['district_id'],
                 $data['sort_order'],
                 $data['is_active'],
@@ -517,7 +545,7 @@ class SpMemberController
     // -------------------------------------------------------------------------
     // validateSpMember — shared validation for store and update
     // -------------------------------------------------------------------------
-    protected function validateSpMember(array $data): array
+    protected function validateSpMember(array $data, int $memberId = 0): array
     {
         $errors = [];
 
@@ -547,6 +575,10 @@ class SpMemberController
             $errors[] = 'Position must not exceed 150 characters.';
         }
 
+        if (!in_array($data['membership_type'], ['na', 'board', 'ex_officio', 'sectoral', 'secretariat'], true)) {
+            $errors[] = 'Invalid SP member type selected.';
+        }
+
         if ($data['district_id'] !== null && $data['district_id'] <= 0) {
             $errors[] = 'Invalid district selected.';
         }
@@ -555,7 +587,129 @@ class SpMemberController
             $errors[] = 'Sort order must be a non-negative integer.';
         }
 
+        if ($data['profile_slug'] === '') {
+            $errors[] = 'Profile URL slug is required.';
+        } elseif (mb_strlen($data['profile_slug']) > 191) {
+            $errors[] = 'Profile URL slug must not exceed 191 characters.';
+        } elseif (!preg_match('/\A[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*\z/u', $data['profile_slug'])) {
+            $errors[] = 'Profile URL slug may contain letters, numbers, and single hyphens only.';
+        } else {
+            $stmt = $this->pdo->prepare("
+                SELECT COUNT(*)
+                FROM sp_members
+                WHERE profile_slug = ?
+                  AND sp_member_id <> ?
+                  AND is_deleted = 0
+            ");
+            $stmt->execute([$data['profile_slug'], $memberId]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                $errors[] = 'That profile URL slug is already in use.';
+            }
+        }
+
+        if ($data['representation'] !== null && mb_strlen($data['representation']) > 255) {
+            $errors[] = 'Representation must not exceed 255 characters.';
+        }
+
         return $errors;
+    }
+
+    private function profileDataFromRequest(array $identity, array &$errors): array
+    {
+        $profileSlug = $this->postText('profile_slug');
+        if ($profileSlug === '') {
+            $profileSlug = $this->generateProfileSlug($identity);
+        }
+
+        $biography = $this->postText('biography');
+        $paragraphs = $biography === ''
+            ? []
+            : (preg_split('/\R\s*\R/u', $biography) ?: []);
+        $paragraphs = array_values(array_filter(
+            array_map('trim', $paragraphs),
+            static fn(string $paragraph): bool => $paragraph !== ''
+        ));
+
+        return [
+            'profile_slug' => $profileSlug,
+            'representation' => $this->postText('representation') ?: null,
+            'biography' => $paragraphs,
+            'education' => $this->parseProfileLines($this->postText('education')),
+            'experience' => $this->parseGroupedProfileLines(
+                $this->postText('experience'),
+                'Public service and experience',
+                $errors
+            ),
+            'committees' => $this->parseGroupedProfileLines(
+                $this->postText('committees'),
+                'Committee assignments',
+                $errors
+            ),
+        ];
+    }
+
+    private function postText(string $key): string
+    {
+        $value = $_POST[$key] ?? '';
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    private function parseProfileLines(string $value): array
+    {
+        $lines = preg_split('/\R/u', $value) ?: [];
+
+        return array_values(array_filter(
+            array_map('trim', $lines),
+            static fn(string $line): bool => $line !== ''
+        ));
+    }
+
+    private function parseGroupedProfileLines(string $value, string $label, array &$errors): array
+    {
+        $groups = [];
+        $lines = preg_split('/\R/u', $value) ?: [];
+        foreach ($lines as $index => $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+
+            $parts = explode('|', $line, 2);
+            $category = trim($parts[0]);
+            $item = trim($parts[1] ?? '');
+            if ($category === '' || $item === '') {
+                $lineNumber = $index + 1;
+                $errors[] = "{$label}, line {$lineNumber}, must use the format Category | item.";
+                continue;
+            }
+
+            $groups[$category][] = $item;
+        }
+
+        return $groups;
+    }
+
+    private function generateProfileSlug(array $identity): string
+    {
+        $slug = mb_strtolower($this->buildFullName($identity), 'UTF-8');
+        $slug = preg_replace('/[^\p{L}\p{N}]+/u', '-', $slug);
+
+        return trim((string) $slug, '-');
+    }
+
+    private function encodeProfileField(array $value): ?string
+    {
+        if ($value === []) {
+            return null;
+        }
+
+        $encoded = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($encoded === false) {
+            throw new RuntimeException('Failed to encode SP member profile data: ' . json_last_error_msg());
+        }
+
+        return $encoded;
     }
 
     // -------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 // Safe variable defaults to prevent undefined warnings
 $user = auth();
 $pageTitle = isset($pageTitle) ? $pageTitle : 'Route Document';
+$headerTitle = $headerTitle ?? 'Receive Document';
 $trackingNumberPreview = isset($trackingNumberPreview) ? $trackingNumberPreview : '';
 $documentTypes = (isset($documentTypes) && is_array($documentTypes)) ? $documentTypes : [];
 $sourceTypes = (isset($sourceTypes) && is_array($sourceTypes)) ? $sourceTypes : [];

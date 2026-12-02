@@ -20,7 +20,7 @@ class SpMemberSeeder extends Seeder
             // Board Members — alphabetical by last name
             [
                 'first_name'  => 'Apolonia',
-                'middle_name' => null,
+                'middle_name' => 'DG.',
                 'last_name'   => 'Bacay',
                 'suffix'      => null,
                 'position'    => 'Board Member',
@@ -155,26 +155,158 @@ class SpMemberSeeder extends Seeder
             ],
         ];
 
+        $profileSlugs = [
+            'Apolonia|Bacay' => 'apolonia-dg-bacay',
+            'Sheila Marie|Baniqued' => 'shiela-f-baniqued',
+            'Napoleon|Fontelera' => 'napoleon-c-fontelera-jr',
+            'Haidee|Pacheco' => 'haidee-s-pacheco',
+            'Philip Theodore|Cruz' => 'philip-theodore-e-cruz',
+            'Vici|Ventanilla' => 'vici-c-ventanilla',
+            'Jerry Agerico|Rosario' => 'jerry-agerico-b-rosario',
+            'Marinor|De Guzman' => 'marinor-b-de-guzman',
+            'Nichol Jan Louie|Sison' => 'nicholi-jan-louie-q-sison',
+            'Noel|Bince' => 'hon-noel-fernando-r-bince-jr',
+        ];
+        $profileMiddleNames = [
+            'apolonia-dg-bacay' => 'DG.',
+            'shiela-f-baniqued' => 'F.',
+            'napoleon-c-fontelera-jr' => 'C.',
+            'haidee-s-pacheco' => 'S.',
+            'philip-theodore-e-cruz' => 'E.',
+            'vici-c-ventanilla' => 'C.',
+            'jerry-agerico-b-rosario' => 'B.',
+            'marinor-b-de-guzman' => 'B.',
+            'nicholi-jan-louie-q-sison' => 'Q.',
+            'hon-noel-fernando-r-bince-jr' => 'Fernando R.',
+        ];
+
+        foreach ($members as &$member) {
+            $member['profile_slug'] = $profileSlugs[$member['first_name'] . '|' . $member['last_name']] ?? null;
+            if ($member['profile_slug'] !== null) {
+                $member['middle_name'] = $profileMiddleNames[$member['profile_slug']] ?? $member['middle_name'];
+            }
+        }
+        unset($member);
+
+        $members = array_merge($members, [
+            [
+                'first_name' => 'Rosalina',
+                'middle_name' => 'C.',
+                'last_name' => 'Apaga',
+                'suffix' => null,
+                'position' => 'Board Member',
+                'district' => '5th District',
+                'sort_order' => 17,
+                'profile_slug' => 'rosalina-c-apaga',
+            ],
+            [
+                'first_name' => 'Ranjit',
+                'middle_name' => 'R.',
+                'last_name' => 'Shahani',
+                'suffix' => null,
+                'position' => 'Board Member',
+                'district' => '6th District',
+                'sort_order' => 18,
+                'profile_slug' => 'ranjit-r-shahani',
+            ],
+            [
+                'first_name' => 'Raul',
+                'middle_name' => null,
+                'last_name' => 'Sabangan',
+                'suffix' => null,
+                'position' => 'Board Member',
+                'district' => null,
+                'sort_order' => 19,
+                'profile_slug' => 'raul-ramirez-sabangan',
+                'membership_type' => 'ex_officio',
+            ],
+            [
+                'first_name' => 'Martin Raul',
+                'middle_name' => 'S.',
+                'last_name' => 'Sision',
+                'suffix' => 'II',
+                'position' => 'Board Member',
+                'district' => null,
+                'sort_order' => 20,
+                'profile_slug' => 'hon-martin-raul-s-sision-ii',
+                'membership_type' => 'ex_officio',
+            ],
+            [
+                'first_name' => 'Joyce',
+                'middle_name' => null,
+                'last_name' => 'Fernandez',
+                'suffix' => null,
+                'position' => 'Sectoral Representative',
+                'district' => null,
+                'sort_order' => 21,
+                'profile_slug' => 'joyce-fernandez',
+                'membership_type' => 'sectoral',
+            ],
+            [
+                'first_name' => 'Verna',
+                'middle_name' => 'T.',
+                'last_name' => 'Nava-Perez',
+                'suffix' => null,
+                'position' => 'Sangguniang Panlalawigan Secretariat',
+                'district' => null,
+                'sort_order' => 22,
+                'profile_slug' => 'atty-verna-t-nava-perez',
+                'membership_type' => 'secretariat',
+            ],
+        ]);
+
+        $publicMembersBySlug = [];
+        foreach (require __DIR__ . '/../../app/data/public_board_members.php' as $publicMember) {
+            $publicSlug = pathinfo((string) $publicMember['image_path'], PATHINFO_FILENAME);
+            $publicMembersBySlug[$publicSlug] = $publicMember;
+        }
+        $profileDetails = require __DIR__ . '/../../app/data/public_member_profiles.php';
+        $encodeProfile = static function ($value): ?string {
+            if ($value === null || $value === []) {
+                return null;
+            }
+
+            $encoded = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($encoded === false) {
+                throw new RuntimeException('Failed to encode SP member profile data: ' . json_last_error_msg());
+            }
+
+            return $encoded;
+        };
+
         $districtStmt = $this->pdo->prepare("SELECT id FROM districts WHERE name = ? LIMIT 1");
 
         $rows = [];
         foreach ($members as $member) {
-            $districtStmt->execute([$member['district']]);
-            $district = $districtStmt->fetch();
+            $district = null;
+            if ($member['district'] !== null) {
+                $districtStmt->execute([$member['district']]);
+                $district = $districtStmt->fetch();
+            }
 
-            if (!$district) {
+            if ($member['district'] !== null && !$district) {
                 echo "   SKIP {$member['first_name']} {$member['last_name']}: District '{$member['district']}' not found." . PHP_EOL;
                 continue;
             }
 
+            $profileSlug = $member['profile_slug'] ?? null;
+            $publicMember = $profileSlug !== null ? ($publicMembersBySlug[$profileSlug] ?? []) : [];
+            $profile = $profileSlug !== null ? ($profileDetails[$profileSlug] ?? []) : [];
             $rows[] = [
                 'first_name'  => $member['first_name'],
                 'middle_name' => $member['middle_name'],
                 'last_name'   => $member['last_name'],
                 'suffix'      => $member['suffix'],
-                'photo_path'  => null,
+                'photo_path'  => $publicMember['image_path'] ?? null,
+                'profile_slug' => $profileSlug,
+                'representation' => $publicMember['representation'] ?? null,
+                'biography' => $encodeProfile($profile['biography'] ?? null),
+                'education' => $encodeProfile($profile['education'] ?? null),
+                'experience' => $encodeProfile($profile['experience'] ?? null),
+                'committees' => $encodeProfile($profile['committees'] ?? null),
                 'position'    => $member['position'],
-                'district_id' => $district['id'],
+                'membership_type' => $member['membership_type'] ?? 'board',
+                'district_id' => $district['id'] ?? null,
                 'sort_order'  => $member['sort_order'],
                 'is_active'   => 1,
                 'is_deleted'  => 0,
@@ -189,8 +321,75 @@ class SpMemberSeeder extends Seeder
             echo "   Queued: {$member['first_name']} {$member['last_name']} ({$member['position']} - {$member['district']})" . PHP_EOL;
         }
 
-        $this->insertOrIgnore('sp_members', $rows);
+        if ($rows !== []) {
+            $columns = array_keys($rows[0]);
+            $columnList = implode(', ', array_map(static fn(string $column): string => "`{$column}`", $columns));
+            $placeholders = implode(', ', array_fill(0, count($columns), '?'));
+            $insertStmt = $this->pdo->prepare("INSERT INTO sp_members ({$columnList}) VALUES ({$placeholders})");
+            $findBySlugStmt = $this->pdo->prepare("
+                SELECT sp_member_id
+                FROM sp_members
+                WHERE profile_slug = ?
+                LIMIT 1
+            ");
+            $findByNameStmt = $this->pdo->prepare("
+                SELECT sp_member_id
+                FROM sp_members
+                WHERE first_name = ?
+                  AND last_name = ?
+                  AND COALESCE(suffix, '') = COALESCE(?, '')
+                  AND is_deleted = 0
+                ORDER BY sp_member_id
+                LIMIT 1
+            ");
+            $updateStmt = $this->pdo->prepare("
+                UPDATE sp_members
+                SET middle_name = COALESCE(middle_name, ?),
+                    profile_slug = COALESCE(NULLIF(profile_slug, ''), ?),
+                    photo_path = COALESCE(photo_path, ?),
+                    representation = COALESCE(representation, ?),
+                    biography = COALESCE(biography, ?),
+                    education = COALESCE(education, ?),
+                    experience = COALESCE(experience, ?),
+                    committees = COALESCE(committees, ?)
+                WHERE sp_member_id = ?
+            ");
 
-        echo "  Inserted " . count($rows) . " SP members." . PHP_EOL;
+            foreach ($rows as $row) {
+                $memberId = false;
+                if ($row['profile_slug'] !== null) {
+                    $findBySlugStmt->execute([$row['profile_slug']]);
+                    $memberId = $findBySlugStmt->fetchColumn();
+                }
+
+                if ($memberId === false) {
+                    $findByNameStmt->execute([$row['first_name'], $row['last_name'], $row['suffix']]);
+                    $memberId = $findByNameStmt->fetchColumn();
+                }
+
+                if ($memberId === false) {
+                    $insertStmt->execute(array_values($row));
+                    continue;
+                }
+
+                if ($row['profile_slug'] === null) {
+                    continue;
+                }
+
+                $updateStmt->execute([
+                    $row['middle_name'],
+                    $row['profile_slug'],
+                    $row['photo_path'],
+                    $row['representation'],
+                    $row['biography'],
+                    $row['education'],
+                    $row['experience'],
+                    $row['committees'],
+                    $memberId,
+                ]);
+            }
+        }
+
+        echo "  Processed " . count($rows) . " SP members." . PHP_EOL;
     }
 }

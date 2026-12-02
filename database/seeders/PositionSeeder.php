@@ -62,6 +62,17 @@ class PositionSeeder extends Seeder
                 'created_by' => 1,
                 'updated_by' => 1,
             ],
+            [
+                'name' => 'Sangguniang Panlalawigan Secretariat',
+                'abbreviation' => 'SPS',
+                'description' => 'Administrative office serving the Sangguniang Panlalawigan',
+                'sort_order' => 6,
+                'is_active' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'created_by' => 1,
+                'updated_by' => 1,
+            ],
         ];
 
         $this->insertOrIgnore('positions', $positions);

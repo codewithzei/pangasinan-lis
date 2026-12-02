@@ -15,6 +15,30 @@ if ($currentRoute === 'admin/inbox/show' && ($_GET['from'] ?? '') === 'noted') {
     $currentRoute = 'spsec/noted-documents';
 } elseif ($currentRoute === 'committee/hearing/document-history/show') {
     $currentRoute = 'committee/hearing';
+} elseif ($currentRoute === 'admin/document-history/show') {
+    $adminHistorySource = isset($_GET['source']) ? $_GET['source'] : 'admin/routed';
+    if (!in_array($adminHistorySource, [
+        'admin/inbox',
+        'admin/routed',
+        'admin/communications',
+        'admin/filed',
+    ], true)) {
+        $adminHistorySource = 'admin/routed';
+    }
+    $currentRoute = $adminHistorySource;
+} elseif ($currentRoute === 'spsec/document-history/show') {
+    $spsecHistoryNavRoutes = ['spsec/routed' => 'spsec/routed'];
+    $spsecHistorySource = (string) (isset($_GET['source']) ? $_GET['source'] : 'spsec/routed');
+    if (!in_array($spsecHistorySource, [
+        'spsec/inbox',
+        'spsec/routed',
+        'spsec/communications',
+        'spsec/comm-inbox',
+        'spsec/comm-first-reading',
+    ], true)) {
+        $spsecHistorySource = 'spsec/routed';
+    }
+    $currentRoute = $spsecHistorySource;
 } elseif ($currentRoute === 'plenary/resubmissions/show') {
     if (($_GET['source'] ?? '') === 'committee/hearing') {
         $currentRoute = 'committee/hearing';

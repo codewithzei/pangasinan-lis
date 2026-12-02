@@ -92,8 +92,13 @@ function historyActionClass(string $action): string
         ?>
         <style>
             @media (max-width: 1279px) {
+                #user-history-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:first-child {
+                    padding-right: 0;
+                }
+
                 #user-history-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
                     position: static;
+                    display: block;
                     width: auto;
                     margin: 0;
                     padding: 0;
@@ -258,9 +263,9 @@ function historyActionClass(string $action): string
                                         <?= htmlspecialchars(ucfirst(strtolower((string) $log['action']))) ?>
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-gray-700"><?= htmlspecialchars($log['description'] ?: 'No description recorded.') ?></td>
+                                <td class="break-words px-6 py-4 text-gray-700"><?= htmlspecialchars($log['description'] ?: 'No description recorded.') ?></td>
                                 <td class="px-6 py-4">
-                                    <div class="font-medium text-gray-800"><?= htmlspecialchars($relatedLabel !== '' ? $relatedLabel : '—') ?></div>
+                                    <div class="break-words font-medium text-gray-800"><?= htmlspecialchars($relatedLabel !== '' ? $relatedLabel : '—') ?></div>
                                     <?php if ($relatedSubject !== ''): ?>
                                         <div class="mt-0.5 max-w-sm text-xs text-gray-500"><?= htmlspecialchars($relatedSubject) ?></div>
                                     <?php endif; ?>
@@ -283,7 +288,7 @@ function historyActionClass(string $action): string
                 Showing <span class="font-medium text-gray-700"><?= number_format($firstRow) ?>–<?= number_format($lastRow) ?></span>
                 of <span class="font-medium text-gray-700"><?= number_format($totalRows) ?></span> records
             </p>
-            <nav class="flex items-center gap-1" aria-label="Activity history pages">
+            <nav class="flex max-w-full flex-wrap items-center justify-center gap-1" aria-label="Activity history pages">
                 <?php if ($page > 1): ?>
                     <a href="?<?= htmlspecialchars(http_build_query($query + ['page' => $page - 1]), ENT_QUOTES, 'UTF-8') ?>"
                        class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">Prev</a>

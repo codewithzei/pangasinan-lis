@@ -328,6 +328,24 @@ class SpsecCommunicationsController
         $attStmt->execute([$documentId]);
         $attachments = $attStmt->fetchAll();
 
+        // Checklist items
+        $checklistStmt = $this->pdo->prepare("
+            SELECT
+                dci.id,
+                dci.is_completed,
+                dci.completed_at,
+                c.name AS checklist_name,
+                c.description AS checklist_description,
+                completed_by.username AS completed_by_username
+            FROM document_checklist_items dci
+            INNER JOIN checklists c ON c.id = dci.checklist_id
+            LEFT JOIN user_accounts completed_by ON completed_by.id = dci.completed_by
+            WHERE dci.document_id = ?
+            ORDER BY c.name ASC
+        ");
+        $checklistStmt->execute([$documentId]);
+        $checklistItems = $checklistStmt->fetchAll();
+
         $docService = new DocumentService($this->pdo);
         $documentEvents = $docService->getDocumentEvents($documentId);
         $resubmissionReference = $docService->getResubmissionReference($documentId);

@@ -33,6 +33,19 @@
     var pdfPageLabel;
     var pdfZoomLabel;
     var pdfControls;
+    var docxControls;
+    var imageControls;
+    var docxPageLabel;
+    var docxZoomLabel;
+    var recordDetailsContainer;
+    var docxPageViewer;
+    var imagePreview;
+    var maximizeButton;
+    var maximizeIcon;
+    var maximizeLabel;
+    var pdfPageWrap;
+    var pdfFitScale = 1;
+    var pdfZoom = 1;
     var previewToken = 0;
 
     function getExtension(url) {
@@ -47,12 +60,25 @@
 
         modal = document.getElementById('documentAttachmentPreview');
         if (!modal) return;
+        if (document.getElementById('sidebar')) {
+            modal.classList.add('app-shell-preview');
+        } else if (document.querySelector('.portal-header-band')) {
+            modal.classList.add('public-shell-preview');
+        }
         title = modal.querySelector('#attachmentPreviewTitle');
         content = modal.querySelector('[data-preview-content]');
         downloadLink = modal.querySelector('[data-preview-download]');
         pdfPageLabel = modal.querySelector('[data-pdf-page]');
         pdfZoomLabel = modal.querySelector('[data-pdf-zoom]');
         pdfControls = modal.querySelector('[data-pdf-controls]');
+        docxControls = modal.querySelector('[data-docx-controls]');
+        imageControls = modal.querySelector('[data-image-controls]');
+        docxPageLabel = modal.querySelector('[data-docx-page]');
+        docxZoomLabel = modal.querySelector('[data-docx-zoom]');
+        maximizeButton = modal.querySelector('[data-preview-maximize]');
+        maximizeIcon = modal.querySelector('[data-preview-maximize-icon]');
+        maximizeLabel = modal.querySelector('[data-preview-maximize-label]');
+        recordDetailsContainer = modal.querySelector('[data-preview-record-details]');
 
         modal.querySelectorAll('[data-preview-close]').forEach(function (element) {
             element.addEventListener('click', closeModal);
@@ -70,22 +96,149 @@
             }
         });
         modal.querySelector('[data-pdf-zoom-out]').addEventListener('click', function () {
-            setPdfScale(pdfScale - 0.1);
+            setPdfScale(pdfZoom - 0.1);
         });
         modal.querySelector('[data-pdf-zoom-in]').addEventListener('click', function () {
-            setPdfScale(pdfScale + 0.1);
+            setPdfScale(pdfZoom + 0.1);
+        });
+        modal.querySelector('[data-image-zoom-out]').addEventListener('click', function () {
+            setImageZoom(imagePreview ? imagePreview.zoom - 0.1 : 1);
+        });
+        modal.querySelector('[data-image-zoom-in]').addEventListener('click', function () {
+            setImageZoom(imagePreview ? imagePreview.zoom + 0.1 : 1);
+        });
+        maximizeButton.addEventListener('click', function () {
+            setPreviewMaximized(!modal.classList.contains('preview-maximized'));
         });
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
-                closeModal();
+                if (modal.classList.contains('preview-maximized')) {
+                    setPreviewMaximized(false);
+                } else {
+                    closeModal();
+                }
             }
         });
+        window.addEventListener('resize', updateModalPdfOnResize);
+    }
+
+    function setPreviewMaximized(isMaximized) {
+        modal.classList.toggle('preview-maximized', isMaximized);
+        maximizeButton.setAttribute('aria-label', isMaximized ? 'Minimize preview' : 'Maximize preview');
+        maximizeButton.title = isMaximized ? 'Minimize preview' : 'Maximize preview';
+        maximizeIcon.setAttribute('d', isMaximized
+            ? 'M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5'
+            : 'M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3');
+        maximizeLabel.textContent = isMaximized ? 'Minimize' : 'Maximize';
+        window.dispatchEvent(new Event('resize'));
+    }
+
+    function renderRecordDetails() {
+        recordDetailsContainer.replaceChildren();
+        var detailPage = document.querySelector('.detail-page');
+        var informationSection = detailPage
+            ? Array.prototype.slice.call(detailPage.querySelectorAll('section')).find(function (section) {
+                var heading = section.querySelector('h2');
+                return heading && heading.textContent.trim().toLowerCase() === 'document information';
+            })
+            : null;
+        var details = informationSection
+            ? Array.prototype.slice.call(informationSection.querySelectorAll('p.text-xs.font-medium.text-gray-500')).map(function (label) {
+                var value = label.nextElementSibling;
+                return value
+                    ? {
+                        label: label.textContent.trim(),
+                        value: value.textContent.trim().replace(/\s+/g, ' '),
+                        badge: value.matches('span.inline-flex') ? value.cloneNode(true) : null
+                    }
+                    : null;
+            }).filter(function (detail) {
+                return detail && detail.label && detail.value;
+            })
+            : [];
+        var detailsGrid = informationSection ? informationSection.querySelector('.grid') : null;
+        if (!details.length && detailsGrid) {
+            details = Array.prototype.slice.call(detailsGrid.children).map(function (cell) {
+                var label = cell.querySelector('p');
+                if (!label) return null;
+                var value = Array.prototype.slice.call(cell.children).filter(function (child) {
+                    return child !== label;
+                }).map(function (child) {
+                    return child.textContent.trim().replace(/\s+/g, ' ');
+                }).filter(Boolean).join(' ');
+                return value ? { label: label.textContent.trim(), value: value } : null;
+            }).filter(Boolean);
+        }
+
+        if (!details.length) {
+            var recordPanel = Array.prototype.slice.call(document.querySelectorAll('aside, section')).find(function (panel) {
+                if (panel.closest('#documentAttachmentPreview')) return false;
+                var heading = panel.querySelector('h2, h3');
+                return heading && heading.textContent.trim().toLowerCase() === 'record details';
+            });
+            var recordList = recordPanel ? recordPanel.querySelector('dl') : null;
+            if (recordList) {
+                details = Array.prototype.slice.call(recordList.children).map(function (item) {
+                    var label = item.querySelector('dt');
+                    var value = item.querySelector('dd');
+                    return label && value
+                        ? { label: label.textContent.trim(), value: value.textContent.trim().replace(/\s+/g, ' ') }
+                        : null;
+                }).filter(Boolean);
+            }
+        }
+
+        if (!details.length && detailPage) {
+            var pageHeading = detailPage.querySelector('h1');
+            var headingText = pageHeading ? pageHeading.textContent.trim() : '';
+            if (headingText) details.push({ label: 'Record', value: headingText });
+        }
+
+        if (!details.length) {
+            var empty = document.createElement('p');
+            empty.className = 'text-sm text-slate-500';
+            empty.textContent = 'Record details are not available on this page.';
+            recordDetailsContainer.appendChild(empty);
+            return '';
+        }
+
+        details.forEach(function (detail) {
+            var item = document.createElement('div');
+            var label = document.createElement('dt');
+            var value = document.createElement('dd');
+            label.className = 'text-xs text-slate-500';
+            label.textContent = detail.label;
+            value.className = 'mt-0.5 break-words text-sm text-slate-900';
+            if (/^(tracking number|document number)$/i.test(detail.label)) {
+                value.classList.add('font-semibold');
+            }
+            if (detail.badge) {
+                detail.badge.classList.remove('mt-1');
+                value.appendChild(detail.badge);
+            } else {
+                value.textContent = detail.value;
+            }
+            item.append(label, value);
+            recordDetailsContainer.appendChild(item);
+        });
+
+        var titleDetail = details.find(function (detail) {
+            return /tracking number|document number/i.test(detail.label);
+        }) || details.find(function (detail) {
+            return /subject matter/i.test(detail.label);
+        }) || details.find(function (detail) {
+            return /^record$/i.test(detail.label);
+        });
+        return titleDetail ? titleDetail.value : '';
     }
 
     function closeModal() {
         if (!modal) return;
         previewToken += 1;
         destroyPdfPreview();
+        destroyDocxPageViewer();
+        destroyImagePreview();
+        setPreviewMaximized(false);
         modal.classList.add('hidden');
         modal.classList.remove('flex');
         content.replaceChildren();
@@ -102,13 +255,68 @@
             pdfLoadingTask = null;
         }
         pdfCanvas = null;
+        pdfPageWrap = null;
         pdfPageNumber = 1;
         pdfScale = 1;
+        pdfFitScale = 1;
+        pdfZoom = 1;
+    }
+
+    function destroyDocxPageViewer() {
+        if (!docxPageViewer) return;
+        docxPageViewer.destroy();
+        docxPageViewer = null;
+    }
+
+    function destroyImagePreview() {
+        if (!imagePreview) return;
+        window.removeEventListener('resize', updateImagePreviewScale);
+        imagePreview.image.removeEventListener('load', imagePreview.onLoad);
+        imagePreview.image.removeEventListener('error', imagePreview.onError);
+        imagePreview = null;
+    }
+
+    function setImageZoom(zoom) {
+        if (!imagePreview) return;
+        imagePreview.zoom = Math.max(0.25, Math.min(2, Math.round(zoom * 10) / 10));
+        updateImagePreviewScale();
+    }
+
+    function updateImagePreviewScale() {
+        if (!imagePreview || !imagePreview.image.naturalWidth || !imagePreview.image.naturalHeight) return;
+
+        var image = imagePreview.image;
+        var contentStyle = window.getComputedStyle(content);
+        var paddingX = (parseFloat(contentStyle.paddingLeft) || 0)
+            + (parseFloat(contentStyle.paddingRight) || 0);
+        var paddingY = (parseFloat(contentStyle.paddingTop) || 0)
+            + (parseFloat(contentStyle.paddingBottom) || 0);
+        var availableWidth = Math.max(1, content.clientWidth - paddingX - 24);
+        var availableHeight = Math.max(1, content.clientHeight - paddingY - 24);
+        imagePreview.fitScale = Math.min(
+            1,
+            availableWidth / image.naturalWidth,
+            availableHeight / image.naturalHeight
+        );
+
+        var scale = imagePreview.fitScale * imagePreview.zoom;
+        var width = Math.round(image.naturalWidth * scale);
+        var height = Math.round(image.naturalHeight * scale);
+        var baseWidth = Math.max(1, content.clientWidth - paddingX);
+        var baseHeight = Math.max(1, content.clientHeight - paddingY);
+        imagePreview.wrapper.style.width = Math.max(baseWidth, width + 24) + 'px';
+        imagePreview.wrapper.style.height = Math.max(baseHeight, height + 24) + 'px';
+        image.style.width = width + 'px';
+        image.style.height = height + 'px';
+
+        modal.querySelector('[data-image-zoom]').textContent = Math.round(imagePreview.zoom * 100) + '%';
+        modal.querySelector('[data-image-zoom-out]').disabled = imagePreview.zoom <= 0.25;
+        modal.querySelector('[data-image-zoom-in]').disabled = imagePreview.zoom >= 2;
     }
 
     function setPdfScale(scale) {
         if (!pdfDocument) return;
-        pdfScale = Math.max(0.5, Math.min(2, Math.round(scale * 10) / 10));
+        pdfZoom = Math.max(0.25, Math.min(2, Math.round(scale * 10) / 10));
         renderPdfPage();
     }
 
@@ -121,10 +329,19 @@
 
         var currentDocument = pdfDocument;
         currentDocument.getPage(pdfPageNumber).then(function (page) {
-            if (currentDocument !== pdfDocument || !pdfCanvas) return;
+            if (currentDocument !== pdfDocument || !pdfCanvas || !pdfPageWrap) return;
+            var naturalWidth = page.getViewport({ scale: 1 }).width;
+            var contentStyle = window.getComputedStyle(content);
+            var contentPadding = (parseFloat(contentStyle.paddingLeft) || 0)
+                + (parseFloat(contentStyle.paddingRight) || 0);
+            var availableWidth = Math.max(1, content.clientWidth - contentPadding - 24);
+            pdfFitScale = Math.min(1, availableWidth / naturalWidth);
+            pdfScale = pdfFitScale * pdfZoom;
             var viewport = page.getViewport({ scale: pdfScale });
             var pixelRatio = window.devicePixelRatio || 1;
             var context = pdfCanvas.getContext('2d');
+            pdfPageWrap.style.width = (viewport.width + 24) + 'px';
+            pdfPageWrap.style.height = (viewport.height + 24) + 'px';
             pdfCanvas.width = Math.floor(viewport.width * pixelRatio);
             pdfCanvas.height = Math.floor(viewport.height * pixelRatio);
             pdfCanvas.style.width = viewport.width + 'px';
@@ -132,11 +349,11 @@
             context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
             pdfPageLabel.textContent = pdfPageNumber + ' / ' + currentDocument.numPages;
-            pdfZoomLabel.textContent = Math.round(pdfScale * 100) + '%';
+            pdfZoomLabel.textContent = Math.round(pdfZoom * 100) + '%';
             modal.querySelector('[data-pdf-previous]').disabled = pdfPageNumber <= 1;
             modal.querySelector('[data-pdf-next]').disabled = pdfPageNumber >= currentDocument.numPages;
-            modal.querySelector('[data-pdf-zoom-out]').disabled = pdfScale <= 0.5;
-            modal.querySelector('[data-pdf-zoom-in]').disabled = pdfScale >= 2;
+            modal.querySelector('[data-pdf-zoom-out]').disabled = pdfZoom <= 0.25;
+            modal.querySelector('[data-pdf-zoom-in]').disabled = pdfZoom >= 2;
             var renderTask = page.render({ canvasContext: context, viewport: viewport });
             pdfRenderTask = renderTask;
             return renderTask.promise.then(function () {
@@ -146,10 +363,14 @@
                 }
             });
         }).catch(function (error) {
-            if (error && error.name !== 'RenderingCancelledException') {
+            if (currentDocument === pdfDocument && error && error.name !== 'RenderingCancelledException') {
                 showPreviewError(error.message || 'Unable to render this PDF.');
             }
         });
+    }
+
+    function updateModalPdfOnResize() {
+        if (pdfDocument) renderPdfPage();
     }
 
     function loadPdfPreview(url, token) {
@@ -165,6 +386,7 @@
         }
 
         showPreviewStatus('Loading PDF…');
+        pdfZoom = 1;
         pdfPreviewPromise.then(function (pdfjs) {
             if (token !== previewToken) return null;
             pdfLoadingTask = pdfjs.getDocument({ url: url, withCredentials: true });
@@ -177,12 +399,18 @@
             }
             pdfDocument = documentProxy;
             pdfPageNumber = 1;
-            pdfScale = 1;
+            pdfZoom = 1;
             content.replaceChildren();
             var pageWrap = document.createElement('div');
-            pageWrap.className = 'flex min-h-[60vh] min-w-full justify-center';
+            pageWrap.style.display = 'flex';
+            pageWrap.style.alignItems = 'center';
+            pageWrap.style.justifyContent = 'center';
+            pageWrap.style.boxSizing = 'border-box';
+            pageWrap.style.padding = '12px';
+            pageWrap.style.margin = '0 auto 16px';
             pdfCanvas = document.createElement('canvas');
             pdfCanvas.className = 'h-fit max-w-none bg-white shadow-lg';
+            pdfPageWrap = pageWrap;
             pageWrap.appendChild(pdfCanvas);
             content.appendChild(pageWrap);
             renderPdfPage();
@@ -207,6 +435,7 @@
     }
 
     function showPreviewError(message) {
+        destroyImagePreview();
         content.replaceChildren();
         var status = document.createElement('div');
         status.className = 'flex min-h-[45vh] flex-col items-center justify-center gap-2 rounded-lg bg-red-50 px-4 text-center text-sm text-red-700';
@@ -228,6 +457,7 @@
         var fileUrl = viewer.getAttribute('data-pdf-url');
         var status = viewer.querySelector('[data-standalone-pdf-status]');
         var pagesContainer = viewer.querySelector('[data-standalone-pdf-pages]');
+        var scrollViewer = viewer.closest('[data-document-preview-viewer]') || viewer;
         var controlRoot = viewer.closest('[aria-label="Document preview"]') || viewer;
         var pageLabel = controlRoot.querySelector('[data-standalone-pdf-page]');
         var zoomLabel = controlRoot.querySelector('[data-standalone-pdf-zoom]');
@@ -244,13 +474,14 @@
         var pageObserver = null;
         var pageNumber = 1;
         var scale = 1;
+        var fitScale = 1;
 
         function updateControls() {
             pageLabel.textContent = pdf ? pageNumber + ' / ' + pdf.numPages : '— / —';
             zoomLabel.textContent = Math.round(scale * 100) + '%';
             previousButton.disabled = !pdf || pageNumber <= 1;
             nextButton.disabled = !pdf || pageNumber >= pdf.numPages;
-            zoomOutButton.disabled = !pdf || scale <= 0.5;
+            zoomOutButton.disabled = !pdf || scale <= 0.25;
             zoomInButton.disabled = !pdf || scale >= 2;
         }
 
@@ -262,7 +493,7 @@
         function updateCurrentPage() {
             if (!pages.length) return;
             if (!pageObserver) renderVisiblePages();
-            var viewerCenter = viewer.getBoundingClientRect().top + viewer.clientHeight / 2;
+            var viewerCenter = scrollViewer.getBoundingClientRect().top + scrollViewer.clientHeight / 2;
             var closestPage = pageNumber;
             var closestDistance = Infinity;
 
@@ -333,15 +564,15 @@
             var pageEntry = pages[Math.max(1, Math.min(nextPageNumber, pdf.numPages)) - 1];
             setCurrentPage(pageEntry.number);
             var top = pageEntry.element.getBoundingClientRect().top
-                - viewer.getBoundingClientRect().top
-                + viewer.scrollTop;
-            viewer.scrollTo({ top: top, behavior: 'smooth' });
+                - scrollViewer.getBoundingClientRect().top
+                + scrollViewer.scrollTop;
+            scrollViewer.scrollTo({ top: top, behavior: 'smooth' });
             renderPage(pageEntry);
         }
 
         function changeZoom(nextScale) {
             if (!pdf) return;
-            scale = Math.max(0.5, Math.min(2, Math.round(nextScale * 10) / 10));
+            scale = Math.max(0.25, Math.min(2, Math.round(nextScale * 10) / 10));
             pages.forEach(function (pageEntry) {
                 if (pageEntry.renderTask) {
                     pageEntry.renderTask.cancel();
@@ -355,6 +586,10 @@
         }
 
         function createPageView(pageObjects) {
+            var naturalWidth = pageObjects[0].getViewport({ scale: 1 }).width;
+            var availableWidth = Math.max(160, scrollViewer.clientWidth - (window.innerWidth < 640 ? 24 : 48));
+            fitScale = Math.max(0.25, Math.min(1, availableWidth / naturalWidth));
+            scale = fitScale;
             pages = pageObjects.map(function (page, index) {
                 var pageElement = document.createElement('div');
                 pageElement.className = 'flex justify-center bg-white shadow-lg';
@@ -393,7 +628,7 @@
             }
 
             updateControls();
-            viewer.addEventListener('scroll', updateCurrentPage, { passive: true });
+            scrollViewer.addEventListener('scroll', updateCurrentPage, { passive: true });
             renderVisiblePages();
             updateCurrentPage();
             status.textContent = 'PDF preview';
@@ -438,8 +673,8 @@
         });
     }
 
-    function initializeStandaloneDocxViewer() {
-        var viewer = document.querySelector('[data-standalone-docx-viewer]');
+    function initializeStandaloneDocxViewer(viewer) {
+        viewer = viewer || document.querySelector('[data-standalone-docx-viewer]');
         if (!viewer) return;
 
         var fileUrl = viewer.getAttribute('data-document-url');
@@ -464,14 +699,47 @@
         var pages = [];
         var pageNumber = 1;
         var scale = 1;
+        var zoom = 1;
+        var pageLayouts = [];
+        var widestPageWidth = 0;
+        var fitScale = 1;
+        var isActive = true;
+
+        function handlePreviousPage() {
+            navigateToPage(pageNumber - 1);
+        }
+
+        function handleNextPage() {
+            navigateToPage(pageNumber + 1);
+        }
+
+        function handleZoomOut() {
+            changeZoom(zoom - 0.1);
+        }
+
+        function handleZoomIn() {
+            changeZoom(zoom + 0.1);
+        }
+
+        function handleScroll() {
+            if (isActive) updateCurrentPage();
+        }
+
+        function handleResize() {
+            if (!isActive || !pages.length) return;
+            var currentPageNumber = pageNumber;
+            applyResponsiveLayout();
+            navigateToPage(currentPageNumber);
+            window.requestAnimationFrame(updateCurrentPage);
+        }
 
         function updateControls() {
             pageLabel.textContent = pages.length ? pageNumber + ' / ' + pages.length : '— / —';
-            zoomLabel.textContent = Math.round(scale * 100) + '%';
+            zoomLabel.textContent = Math.round(zoom * 100) + '%';
             previousButton.disabled = !pages.length || pageNumber <= 1;
             nextButton.disabled = !pages.length || pageNumber >= pages.length;
-            zoomOutButton.disabled = !pages.length || scale <= 0.5;
-            zoomInButton.disabled = !pages.length || scale >= 2;
+            zoomOutButton.disabled = !pages.length || zoom <= 0.25;
+            zoomInButton.disabled = !pages.length || zoom >= 2;
         }
 
         function setCurrentPage(nextPageNumber) {
@@ -504,49 +772,193 @@
             var top = page.getBoundingClientRect().top
                 - scrollViewer.getBoundingClientRect().top
                 + scrollViewer.scrollTop;
-            scrollViewer.scrollTo({ top: top, behavior: 'smooth' });
+            var maxTop = Math.max(0, scrollViewer.scrollHeight - scrollViewer.clientHeight);
+            top = Math.min(Math.max(0, top - 12), maxTop);
+            scrollViewer.scrollTop = top;
         }
 
-        function changeZoom(nextScale) {
+        function changeZoom(nextZoom) {
             if (!pages.length) return;
-            scale = Math.max(0.5, Math.min(2, Math.round(nextScale * 10) / 10));
-            var wrapper = preview.querySelector('.docx-wrapper');
-            if (wrapper) wrapper.style.zoom = String(scale);
-            updateControls();
-            window.requestAnimationFrame(updateCurrentPage);
+            zoom = Math.max(0.25, Math.min(2, Math.round(nextZoom * 10) / 10));
+            applyResponsiveLayout();
         }
 
         function initializePageControls() {
-            pages = Array.prototype.slice.call(preview.querySelectorAll('.docx-wrapper > section.docx'));
-            if (!pages.length) {
+            var wrapper = preview.querySelector('.docx-wrapper');
+            var renderedSections = wrapper
+                ? Array.prototype.slice.call(wrapper.children).filter(function (element) {
+                    return element.matches('section.docx');
+                })
+                : [];
+            if (!renderedSections.length) {
                 throw new Error('No pages were rendered for this DOCX file.');
             }
+            pageLayouts = renderedSections.map(function (renderedSection) {
+                var renderedStyle = window.getComputedStyle(renderedSection);
+                var naturalWidth = parseCssPixels(renderedStyle.width, renderedSection.getBoundingClientRect().width);
+                var naturalHeight = parseCssPixels(renderedStyle.minHeight, 0)
+                    || parseCssPixels(renderedStyle.height, renderedSection.getBoundingClientRect().height);
+                var paddingTop = parseCssPixels(renderedStyle.paddingTop, 0);
+                var paddingRight = parseCssPixels(renderedStyle.paddingRight, 0);
+                var paddingBottom = parseCssPixels(renderedStyle.paddingBottom, 0);
+                var paddingLeft = parseCssPixels(renderedStyle.paddingLeft, 0);
+                var contentWidth = Math.max(1, naturalWidth - paddingLeft - paddingRight);
+                preparePageContent(renderedSection, contentWidth);
 
-            previousButton.addEventListener('click', function () {
-                navigateToPage(pageNumber - 1);
+                return {
+                    template: renderedSection.cloneNode(true),
+                    naturalWidth: naturalWidth,
+                    naturalHeight: naturalHeight,
+                    paddingTop: paddingTop,
+                    paddingBottom: paddingBottom,
+                    paddingLeft: paddingLeft,
+                    contentWidth: contentWidth,
+                    usableHeight: Math.max(1, naturalHeight - paddingTop - paddingBottom),
+                    contentHeight: renderedSection.querySelector('article').scrollHeight
+                };
             });
-            nextButton.addEventListener('click', function () {
-                navigateToPage(pageNumber + 1);
-            });
-            zoomOutButton.addEventListener('click', function () {
-                changeZoom(scale - 0.1);
-            });
-            zoomInButton.addEventListener('click', function () {
-                changeZoom(scale + 0.1);
-            });
-            scrollViewer.addEventListener('scroll', updateCurrentPage, { passive: true });
+            widestPageWidth = pageLayouts.reduce(function (widest, layout) {
+                return Math.max(widest, layout.naturalWidth);
+            }, 1);
+            applyResponsiveLayout();
+
+            previousButton.addEventListener('click', handlePreviousPage);
+            nextButton.addEventListener('click', handleNextPage);
+            zoomOutButton.addEventListener('click', handleZoomOut);
+            zoomInButton.addEventListener('click', handleZoomIn);
+            scrollViewer.addEventListener('scroll', handleScroll, { passive: true });
+            window.addEventListener('resize', handleResize);
             updateControls();
             updateCurrentPage();
         }
 
+        function parseCssPixels(value, fallback) {
+            var parsed = parseFloat(value);
+            return isNaN(parsed) ? fallback : parsed;
+        }
+
+        function preparePageContent(section, contentWidth) {
+            var article = section.querySelector('article');
+            if (!article) {
+                throw new Error('The rendered DOCX page has no content area.');
+            }
+            article.style.width = contentWidth + 'px';
+            article.style.maxWidth = contentWidth + 'px';
+            article.style.margin = '0';
+
+            Array.prototype.slice.call(article.children).forEach(function (element) {
+                if (element.tagName !== 'TABLE') return;
+
+                element.style.setProperty('width', contentWidth + 'px', 'important');
+                element.style.setProperty('max-width', contentWidth + 'px', 'important');
+                element.style.setProperty('min-width', '0', 'important');
+                element.style.setProperty('float', 'none', 'important');
+                element.style.setProperty('margin', '0', 'important');
+                element.style.setProperty('box-sizing', 'border-box', 'important');
+                element.style.tableLayout = 'fixed';
+
+                var columns = Array.prototype.slice.call(element.querySelectorAll('col'));
+                var columnWidths = columns.map(function (column) {
+                    return column.getBoundingClientRect().width || contentWidth / Math.max(1, columns.length);
+                });
+                var totalColumnWidth = columnWidths.reduce(function (total, width) {
+                    return total + width;
+                }, 0) || contentWidth;
+                columns.forEach(function (column, index) {
+                    var width = contentWidth * columnWidths[index] / totalColumnWidth;
+                    column.style.setProperty('width', width + 'px', 'important');
+                });
+
+                var rows = Array.prototype.slice.call(element.rows);
+                rows.forEach(function (row) {
+                    var columnIndex = 0;
+                    Array.prototype.slice.call(row.cells).forEach(function (cell) {
+                        var span = Math.max(1, cell.colSpan || 1);
+                        var cellWidth = columnWidths.slice(columnIndex, columnIndex + span)
+                            .reduce(function (total, width) { return total + width; }, 0);
+                        cell.style.setProperty('width', (contentWidth * cellWidth / totalColumnWidth) + 'px', 'important');
+                        columnIndex += span;
+                    });
+                });
+            });
+        }
+
+        function createPage(layout, pageIndex, scaleValue) {
+            var section = layout.template.cloneNode(true);
+            var article = section.querySelector('article');
+            if (!article) {
+                throw new Error('The rendered DOCX page has no content area.');
+            }
+            if (pageIndex > 0) article.setAttribute('aria-hidden', 'true');
+            section.style.width = (layout.naturalWidth * scaleValue) + 'px';
+            section.style.height = (layout.naturalHeight * scaleValue) + 'px';
+            section.style.minWidth = '0';
+            section.style.minHeight = '0';
+            section.style.padding = '0';
+            section.style.margin = '0 0 ' + (12 * scaleValue) + 'px';
+            section.style.overflow = 'hidden';
+            section.style.position = 'relative';
+            section.style.flex = 'none';
+
+            var contentViewport = document.createElement('div');
+            contentViewport.style.position = 'absolute';
+            contentViewport.style.left = (layout.paddingLeft * scaleValue) + 'px';
+            contentViewport.style.top = (layout.paddingTop * scaleValue) + 'px';
+            contentViewport.style.width = (layout.contentWidth * scaleValue + 1) + 'px';
+            contentViewport.style.height = (layout.usableHeight * scaleValue) + 'px';
+            contentViewport.style.overflow = 'hidden';
+
+            article.style.position = 'absolute';
+            article.style.left = '0';
+            article.style.top = (-pageIndex * layout.usableHeight * scaleValue) + 'px';
+            article.style.width = layout.contentWidth + 'px';
+            article.style.maxWidth = layout.contentWidth + 'px';
+            article.style.margin = '0';
+            article.style.transform = 'scale(' + scaleValue + ')';
+            article.style.transformOrigin = 'top left';
+            section.appendChild(contentViewport);
+            contentViewport.appendChild(article);
+            return section;
+        }
+
+        function applyResponsiveLayout() {
+            if (!pageLayouts.length) return;
+
+            var gutter = 24;
+            var availableWidth = Math.max(1, preview.clientWidth - gutter);
+            fitScale = Math.min(1, availableWidth / widestPageWidth);
+            scale = Math.max(0.05, Math.min(2, fitScale * zoom));
+            var wrapper = preview.querySelector('.docx-wrapper');
+            if (!wrapper) return;
+
+            wrapper.replaceChildren();
+            pages = [];
+            pageLayouts.forEach(function (layout) {
+                var pageCount = Math.max(1, Math.ceil(layout.contentHeight / layout.usableHeight));
+                for (var pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+                    var page = createPage(layout, pageIndex, scale);
+                    wrapper.appendChild(page);
+                    pages.push(page);
+                }
+            });
+
+            wrapper.style.width = (widestPageWidth * scale + 24) + 'px';
+            wrapper.style.padding = '12px';
+            pageNumber = Math.min(pageNumber, pages.length);
+            updateControls();
+        }
+
         loadDocxPreviewLibraries().then(function () {
+            if (!isActive) return null;
             return fetch(fileUrl, { credentials: 'same-origin' });
         }).then(function (response) {
+            if (!response || !isActive) return null;
             if (!response.ok) {
                 throw new Error('Attachment preview failed (HTTP ' + response.status + ').');
             }
             return response.arrayBuffer();
         }).then(function (buffer) {
+            if (!buffer || !isActive) return null;
             if (!window.docx || typeof window.docx.renderAsync !== 'function') {
                 throw new Error('The document preview library did not load.');
             }
@@ -554,13 +966,35 @@
                 ignoreLastRenderedPageBreak: false
             });
         }).then(function () {
+            if (!isActive) return;
             initializePageControls();
             status.remove();
+            if (viewer.closest('#documentAttachmentPreview')) {
+                updatePreviewStatus('Document preview');
+            }
         }).catch(function (error) {
+            if (!isActive) return;
             preview.replaceChildren();
             status.className = 'mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
             status.textContent = error.message || 'Unable to preview this document.';
+            if (viewer.closest('#documentAttachmentPreview')) {
+                updatePreviewStatus('Preview unavailable');
+            }
         });
+
+        return {
+            destroy: function () {
+                if (!isActive) return;
+                isActive = false;
+                previousButton.removeEventListener('click', handlePreviousPage);
+                nextButton.removeEventListener('click', handleNextPage);
+                zoomOutButton.removeEventListener('click', handleZoomOut);
+                zoomInButton.removeEventListener('click', handleZoomIn);
+                scrollViewer.removeEventListener('scroll', handleScroll);
+                window.removeEventListener('resize', handleResize);
+                preview.replaceChildren();
+            }
+        };
     }
 
     function initializeStandaloneImageViewer() {
@@ -633,8 +1067,13 @@
         var extension = getExtension(filename || url);
         var token = ++previewToken;
         destroyPdfPreview();
+        destroyDocxPageViewer();
+        destroyImagePreview();
+        setPreviewMaximized(false);
         content.replaceChildren();
         pdfControls.classList.toggle('hidden', extension !== 'pdf');
+        docxControls.classList.toggle('hidden', extension !== 'docx');
+        imageControls.classList.toggle('hidden', ['png', 'jpg', 'jpeg', 'gif', 'webp'].indexOf(extension) === -1);
         modal.querySelector('[data-preview-toolbar-name]').textContent = filename || 'Attachment';
         modal.querySelector('[data-preview-detail-name]').textContent = filename || 'Attachment';
         modal.querySelector('[data-preview-detail-type]').textContent = extension ? extension.toUpperCase() : 'Unknown';
@@ -642,6 +1081,8 @@
         updatePreviewStatus('Preparing preview…');
         pdfPageLabel.textContent = '— / —';
         pdfZoomLabel.textContent = '100%';
+        docxPageLabel.textContent = '— / —';
+        docxZoomLabel.textContent = '100%';
 
         if (extension === 'pdf') {
             loadPdfPreview(url, token);
@@ -649,57 +1090,66 @@
         }
 
         if (['png', 'jpg', 'jpeg', 'gif', 'webp'].indexOf(extension) !== -1) {
-            updatePreviewStatus('Image preview');
-            var imageWrap = document.createElement('div');
-            imageWrap.className = 'flex min-h-[60vh] items-center justify-center';
-            var image = document.createElement('img');
-            image.src = url;
-            image.alt = filename;
-            image.className = 'max-h-[75vh] max-w-full object-contain shadow-lg';
-            image.addEventListener('error', function () {
-                showPreviewError('Unable to load this image.');
-            }, { once: true });
-            imageWrap.appendChild(image);
-            content.appendChild(imageWrap);
+            updatePreviewStatus('Loading image…');
+            loadImagePreview(url, filename);
             return;
         }
 
         if (extension === 'docx') {
+            var viewer = document.createElement('div');
+            viewer.className = 'w-full';
+            viewer.setAttribute('data-standalone-docx-viewer', '');
+            viewer.setAttribute('data-document-url', url);
             var status = document.createElement('p');
-            status.className = 'text-sm text-gray-600';
+            status.className = 'mb-3 text-center text-sm text-slate-600';
+            status.setAttribute('role', 'status');
+            status.setAttribute('data-standalone-docx-status', '');
             status.textContent = 'Preparing document preview…';
             var preview = document.createElement('div');
-            preview.className = 'min-h-[60vh] overflow-auto bg-white p-6 shadow-lg';
-            content.append(status, preview);
+            preview.className = 'mx-auto max-w-full';
+            preview.setAttribute('data-standalone-docx-content', '');
+            preview.setAttribute('data-preview-docx', '');
+            viewer.append(status, preview);
+            content.appendChild(viewer);
             updatePreviewStatus('Loading DOCX…');
-
-            loadDocxPreviewLibraries().then(function () {
-                return fetch(url, { credentials: 'same-origin' });
-            }).then(function (response) {
-                if (!response.ok) {
-                    throw new Error('Attachment preview failed (HTTP ' + response.status + ').');
-                }
-                return response.arrayBuffer();
-            }).then(function (buffer) {
-                if (!window.docx || typeof window.docx.renderAsync !== 'function') {
-                    throw new Error('The document preview library did not load.');
-                }
-                if (!window.JSZip || typeof window.JSZip.loadAsync !== 'function') {
-                    throw new Error('The ZIP preview library did not initialize correctly.');
-                }
-                return window.docx.renderAsync(buffer, preview);
-            }).then(function () {
-                status.remove();
-                updatePreviewStatus('Document preview');
-            }).catch(function (error) {
-                status.className = 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700';
-                status.textContent = error.message || 'Unable to preview this document.';
-                updatePreviewStatus('Preview unavailable');
-            });
+            docxPageViewer = initializeStandaloneDocxViewer(viewer);
             return;
         }
 
         showDownloadFallback('Preview is not available for this file type. Use Download to open it in a compatible application.');
+    }
+
+    function loadImagePreview(url, filename) {
+        var imageWrap = document.createElement('div');
+        imageWrap.className = 'attachment-preview-image-wrap';
+        imageWrap.setAttribute('data-preview-image-wrap', '');
+        var image = document.createElement('img');
+        image.className = 'attachment-preview-image';
+        image.alt = filename || 'Document preview';
+        image.draggable = false;
+        var onLoad = function () {
+            if (!imagePreview || imagePreview.image !== image) return;
+            updateImagePreviewScale();
+            updatePreviewStatus('Image preview');
+        };
+        var onError = function () {
+            if (!imagePreview || imagePreview.image !== image) return;
+            showPreviewError('Unable to load this image.');
+        };
+        imagePreview = {
+            image: image,
+            wrapper: imageWrap,
+            zoom: 1,
+            onLoad: onLoad,
+            onError: onError
+        };
+        image.addEventListener('load', onLoad);
+        image.addEventListener('error', onError);
+        window.addEventListener('resize', updateImagePreviewScale);
+        imageWrap.appendChild(image);
+        content.appendChild(imageWrap);
+        image.src = url;
+        if (image.complete && image.naturalWidth > 0) onLoad();
     }
 
     function loadDocxPreviewLibraries() {
@@ -820,7 +1270,8 @@
             || link.getAttribute('download')
             || decodeURIComponent((link.href.split('?')[0].split('#')[0].split('/').pop() || '').replace(/\+/g, ' '));
 
-        title.textContent = filename || 'Attachment Preview';
+        var recordTitle = renderRecordDetails();
+        title.textContent = recordTitle || filename || 'Attachment Preview';
         downloadLink.href = link.getAttribute('data-download-url') || link.href;
         downloadLink.setAttribute('download', '');
         modal.classList.remove('hidden');

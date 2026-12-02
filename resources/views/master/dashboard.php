@@ -4,6 +4,7 @@ $user = auth();
 $userName = $user['full_name'] ?? 'System Administrator';
 
 $pageTitle = $pageTitle ?? 'Super Admin Dashboard';
+$headerTitle = $headerTitle ?? 'Dashboard';
 $pageSubtitle = $pageSubtitle ?? 'Master Control Panel';
 $stats = $stats ?? [];
 $roleBreakdown = $roleBreakdown ?? [];
@@ -100,15 +101,15 @@ ob_start();
 
     <section aria-labelledby="master-current-term-title" class="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <div class="flex flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
-            <div class="flex items-start gap-4">
+            <div class="flex min-w-0 items-start gap-4">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                 </div>
-                <div>
+                <div class="min-w-0 flex-1">
                     <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Legislative Management</p>
-                    <h2 id="master-current-term-title" class="mt-1 text-xl font-semibold text-gray-900">
+                    <h2 id="master-current-term-title" class="mt-1 break-words text-xl font-semibold text-gray-900">
                         <?= $currentTerm ? htmlspecialchars($currentTerm['name']) : 'No active legislative term' ?>
                     </h2>
                     <?php if ($currentTerm): ?>
@@ -123,7 +124,7 @@ ob_start();
                 </div>
             </div>
             <?php if ($currentTerm): ?>
-                <div class="grid grid-cols-2 gap-6 sm:min-w-64">
+                <div class="grid w-full min-w-0 grid-cols-2 gap-4 sm:w-auto sm:min-w-64 sm:gap-6">
                     <div>
                         <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Session</p>
                         <p class="mt-1 text-lg font-semibold text-gray-900"><?= number_format((int) $currentTerm['session_number']) ?></p>
@@ -153,7 +154,7 @@ ob_start();
     </section>
 
     <section>
-        <div class="mb-4 flex items-center justify-between">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Platform health</p>
                 <h2 class="mt-1 text-xl font-semibold text-gray-900">Audit &amp; Monitoring</h2>
@@ -162,7 +163,7 @@ ob_start();
                     Total Audit Logs: <span class="font-semibold text-gray-700"><?= (int)$logTotals['audit_logs'] ?></span>
                 </p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <a href="<?= BASE_URL ?>/master/system-logs" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:border-primary hover:text-primary">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/></svg>
                     System Logs
@@ -312,8 +313,28 @@ ob_start();
 
     </section>
 
-    <section class="rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+    <section id="master-dashboard-audit-list" class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <?php
+        $responsiveInboxId = 'master-dashboard-audit-list';
+        $responsiveInboxLabels = ['When', 'Actor', 'Action', 'Target', 'IP', 'Description'];
+        require __DIR__ . '/../partials/responsive-inbox-table.php';
+        ?>
+        <style>
+            @media (max-width: 1279px) {
+                #master-dashboard-audit-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
+                    position: static;
+                    display: block;
+                    width: auto;
+                    margin: 0;
+                    padding: 0;
+                    text-align: left;
+                }
+                #master-dashboard-audit-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child::before {
+                    content: "Description";
+                }
+            }
+        </style>
+        <div class="flex flex-col gap-3 border-b border-gray-200 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">Recent Audit Activity</h2>
                 <p class="mt-1 text-xs text-gray-500">Latest user actions and system events across the platform</p>
@@ -324,15 +345,15 @@ ob_start();
             <?php if (empty($recentActivity)): ?>
                 <div class="py-10 text-center text-sm text-gray-500">No recent audit activity yet. Log in, create or modify records to see events appear here.</div>
             <?php else: ?>
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+            <table class="inbox-responsive-table w-full text-left text-sm">
+                <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-medium">When</th>
-                        <th class="px-6 py-3 font-medium">Actor</th>
-                        <th class="px-6 py-3 font-medium">Action</th>
-                        <th class="px-6 py-3 font-medium">Target</th>
-                        <th class="px-6 py-3 font-medium">IP</th>
-                        <th class="px-6 py-3 font-medium">Description</th>
+                        <th class="px-6 py-3 font-bold">When</th>
+                        <th class="px-6 py-3 font-bold">Actor</th>
+                        <th class="px-6 py-3 font-bold">Action</th>
+                        <th class="px-6 py-3 font-bold">Target</th>
+                        <th class="px-6 py-3 font-bold">IP</th>
+                        <th class="px-6 py-3 font-bold">Description</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -357,19 +378,19 @@ ob_start();
                         $cls = $actionColors[$row['action']] ?? 'bg-gray-50 text-gray-700';
                     ?>
                     <tr>
-                        <td class="px-6 py-4 text-xs text-gray-500 whitespace-nowrap"><?= htmlspecialchars($row['created_at'] ?? '—') ?></td>
+                        <td class="px-6 py-4 text-xs text-gray-500"><?= htmlspecialchars($row['created_at'] ?? '—') ?></td>
                         <td class="px-6 py-4 font-medium text-gray-800"><?= htmlspecialchars($actorName) ?></td>
                         <td class="px-6 py-4">
                             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold <?= $cls ?>">
                                 <?= htmlspecialchars($row['action']) ?>
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-xs text-gray-600 whitespace-nowrap">
+                        <td class="px-6 py-4 text-xs text-gray-600">
                             <?= htmlspecialchars($row['entity_type'] ?? '—') ?>
                             <?= !empty($row['entity_id']) ? ' <span class="text-gray-400">#' . htmlspecialchars($row['entity_id']) . '</span>' : '' ?>
                         </td>
                         <td class="px-6 py-4 text-xs text-gray-500 font-mono"><?= htmlspecialchars($row['ip_address'] ?? '—') ?></td>
-                        <td class="px-6 py-4 text-xs text-gray-600 max-w-xs truncate"><?= htmlspecialchars($row['description'] ?? '') ?></td>
+                        <td class="px-6 py-4 max-w-xs break-words text-xs text-gray-600 xl:truncate"><?= htmlspecialchars($row['description'] ?? '') ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -378,8 +399,28 @@ ob_start();
         </div>
     </section>
 
-    <section class="rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+    <section id="master-dashboard-recent-users" class="rounded-xl border border-gray-200 bg-white shadow-sm">
+        <?php
+        $responsiveInboxId = 'master-dashboard-recent-users';
+        $responsiveInboxLabels = ['Name', 'Username', 'Role', 'Status', 'Created'];
+        require __DIR__ . '/../partials/responsive-inbox-table.php';
+        ?>
+        <style>
+            @media (max-width: 1279px) {
+                #master-dashboard-recent-users .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
+                    position: static;
+                    display: block;
+                    width: auto;
+                    margin: 0;
+                    padding: 0;
+                    text-align: left;
+                }
+                #master-dashboard-recent-users .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child::before {
+                    content: "Created";
+                }
+            }
+        </style>
+        <div class="flex flex-col gap-3 border-b border-gray-200 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">Recently Created Accounts</h2>
                 <p class="mt-1 text-xs text-gray-500">Latest users registered on the platform</p>
@@ -390,14 +431,14 @@ ob_start();
             <?php if (empty($recentUsers)): ?>
                 <div class="py-10 text-center text-sm text-gray-500">No recent accounts. Run seeders or register users.</div>
             <?php else: ?>
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+            <table class="inbox-responsive-table w-full text-left text-sm">
+                <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-medium">Name</th>
-                        <th class="px-6 py-3 font-medium">Username</th>
-                        <th class="px-6 py-3 font-medium">Role</th>
-                        <th class="px-6 py-3 font-medium">Status</th>
-                        <th class="px-6 py-3 font-medium">Created</th>
+                        <th class="px-6 py-3 font-bold">Name</th>
+                        <th class="px-6 py-3 font-bold">Username</th>
+                        <th class="px-6 py-3 font-bold">Role</th>
+                        <th class="px-6 py-3 font-bold">Status</th>
+                        <th class="px-6 py-3 font-bold">Created</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">

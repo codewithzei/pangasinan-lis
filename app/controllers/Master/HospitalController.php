@@ -38,6 +38,7 @@ class HospitalController
         $countStmt->execute($params);
         $totalRows = (int)$countStmt->fetchColumn();
         $totalPages = max(1, (int)ceil($totalRows / $perPage));
+        $page = min($page, $totalPages);
         $offset = ($page - 1) * $perPage;
 
         $sql = "SELECT h.* FROM hospitals h

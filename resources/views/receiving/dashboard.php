@@ -21,6 +21,7 @@ $phaseLabels = [
 ];
 
 $pageTitle = 'Receiving Dashboard';
+$headerTitle = $headerTitle ?? 'Dashboard';
 ob_start();
 ?>
 
@@ -30,16 +31,16 @@ ob_start();
         <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
         <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         <div class="relative z-10 flex flex-col gap-6 px-6 py-7 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
-            <div class="max-w-3xl">
+            <div class="min-w-0 max-w-3xl">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">Receiving Section</p>
-                <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Receiving Dashboard</h1>
+                <h1 class="mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">Receiving Dashboard</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
                     Welcome back, <?= htmlspecialchars($userName) ?>. Log incoming legislative documents, keep track of your submissions, and follow items returned for correction.
                 </p>
             </div>
             <div class="flex items-center gap-3 border-t border-white/15 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
                 <span class="flex h-2.5 w-2.5 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20"></span>
-                <div>
+                <div class="min-w-0 flex-1">
                     <p class="text-xs font-medium text-white">Receiving operations</p>
                     <p class="mt-0.5 text-xs text-blue-100/80"><?= htmlspecialchars(date('l, F j, Y')) ?></p>
                 </div>
@@ -119,12 +120,12 @@ ob_start();
     <section class="grid grid-cols-1 gap-5 xl:grid-cols-5">
         <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6 xl:col-span-3">
             <div class="flex items-start justify-between gap-4">
-                <div>
+                <div class="min-w-0">
                     <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Intake trend</p>
                     <h2 class="mt-1 text-lg font-semibold text-gray-900">Documents logged</h2>
                     <p class="mt-1 text-xs text-gray-500">Monthly submissions entered by you · last six months</p>
                 </div>
-                <span class="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-medium text-primary">6 months</span>
+                <span class="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-medium text-primary">6 months</span>
             </div>
             <?php if (empty($monthTrend)): ?>
                 <div class="mt-6 flex h-44 items-center justify-center rounded-lg bg-gray-50 text-xs text-gray-500">
@@ -164,7 +165,7 @@ ob_start();
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v16m8-8H4"/>
                         </svg>
                     </span>
-                    <span>
+                    <span class="min-w-0">
                         <span class="block text-sm font-medium text-gray-800 group-hover:text-primary">Receive Document</span>
                         <span class="mt-0.5 block text-xs text-gray-500">Register a submission and its attachments</span>
                     </span>
@@ -175,7 +176,7 @@ ob_start();
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 14l-4-4 4-4m-4 4h10a4 4 0 010 8h-1"/>
                         </svg>
                     </span>
-                    <span>
+                    <span class="min-w-0">
                         <span class="block text-sm font-medium text-gray-800 group-hover:text-rose-700">Returned Documents</span>
                         <span class="mt-0.5 block text-xs text-gray-500">Review items sent back by Admin</span>
                     </span>
@@ -186,7 +187,7 @@ ob_start();
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                         </svg>
                     </span>
-                    <span>
+                    <span class="min-w-0">
                         <span class="block text-sm font-medium text-gray-800 group-hover:text-indigo-700">Routed Documents</span>
                         <span class="mt-0.5 block text-xs text-gray-500">Track documents across legislative offices</span>
                     </span>
@@ -202,7 +203,7 @@ ob_start();
                 <h2 class="mt-1 font-semibold text-gray-900">Recently Received Documents</h2>
                 <p class="mt-1 text-xs text-gray-500">Latest documents registered under your account</p>
             </div>
-            <a href="<?= BASE_URL ?>/receiving/routed-documents" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:border-primary hover:text-primary">
+            <a href="<?= BASE_URL ?>/receiving/routed-documents" class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:border-primary hover:text-primary">
                 View routed documents
                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6l6 6-6 6"/>
@@ -242,6 +243,7 @@ ob_start();
                                     <span aria-hidden="true">·</span>
                                 <?php endif; ?>
                                 <?= htmlspecialchars(date('M j, Y', strtotime($document['created_at']))) ?>
+                                <span class="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-primary sm:hidden"><?= htmlspecialchars($phaseLabel) ?></span>
                             </span>
                         </span>
                         <span class="hidden rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-primary sm:inline-flex"><?= htmlspecialchars($phaseLabel) ?></span>

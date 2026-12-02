@@ -29,6 +29,7 @@
 $document             = $document             ?? [];
 $activeAssignment     = $activeAssignment     ?? false;
 $allAssignments       = $allAssignments       ?? [];
+$headerTitle          = $headerTitle          ?? 'Document Details';
 $plenaryDetails       = $plenaryDetails       ?? null;
 $authors              = $authors              ?? [];
 $coAuthors            = $coAuthors            ?? [];

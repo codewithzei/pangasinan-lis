@@ -40,6 +40,7 @@ $reportTypeLabel = $isJoint ? 'Joint Committee Report' : 'Committee Report';
 // existing assignments are preserved until the user unchecks them.
 $oldCommitteeIds = array_map('intval', (array) $effectiveCommitteeIds);
 
+$headerTitle = $headerTitle ?? 'Reports';
 ob_start();
 ?>
 

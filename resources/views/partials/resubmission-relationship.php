@@ -1,7 +1,9 @@
 <?php
 $resubmissionReference = $resubmissionReference ?? null;
 $relatedResubmissions = $relatedResubmissions ?? [];
-$resubmissionSharedDetailRoute = $resubmissionSharedDetailRoute ?? 'plenary/resubmissions';
+$resubmissionSharedDetailRoute = $resubmissionSharedDetailRoute
+    ?? $resubmissionDetailRoute
+    ?? 'plenary/resubmissions';
 $resubmissionDetailAction = $resubmissionDetailAction ?? 'show';
 $resubmissionDetailQuery = (string) ($resubmissionDetailQuery ?? '');
 $resubmissionTopMargin = $resubmissionTopMargin ?? 'mt-6';

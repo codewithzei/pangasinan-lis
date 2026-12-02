@@ -1222,5 +1222,6 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php
 $content   = ob_get_clean();
 $pageTitle = $isAccepted ? 'Edit Returned Document' : 'View Returned Document';
+$headerTitle = $headerTitle ?? ($isAccepted ? 'Edit Document' : 'Document Details');
 require __DIR__ . '/../../layouts/app.php';
 ?>

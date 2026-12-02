@@ -47,6 +47,7 @@ class MuniCityController
         $countStmt->execute($params);
         $totalRows = (int)$countStmt->fetchColumn();
         $totalPages = max(1, (int)ceil($totalRows / $perPage));
+        $page = min($page, $totalPages);
         $offset = ($page - 1) * $perPage;
 
         $sql = "SELECT m.*, d.name AS district_name

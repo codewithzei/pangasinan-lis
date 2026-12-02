@@ -52,6 +52,7 @@ $viewTitles = [
     'accepted' => ['title' => 'Accepted Documents', 'subtitle' => 'Documents you have accepted and are currently processing'],
 ];
 $pageTitle = $viewTitles[$currentView]['title'] ?? 'Admin Inbox';
+$headerTitle = $headerTitle ?? 'Inbox';
 $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
 ?>
 

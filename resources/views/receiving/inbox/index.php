@@ -61,6 +61,7 @@ $viewTitles = [
     'accepted'  => ['title' => 'Accepted Documents', 'subtitle' => 'Documents corrected and re-routed to Admin'],
 ];
 $pageTitle = $viewTitles[$currentView]['title'] ?? 'Receiving Inbox';
+$headerTitle = $headerTitle ?? 'Inbox';
 $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
 $documentTypeId = $documentTypeId ?? 0;
 $documentTypes = $documentTypes ?? [];

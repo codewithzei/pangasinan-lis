@@ -43,6 +43,7 @@ $reportStatusColors = match ($reportStatus) {
     default => ['badge' => 'bg-emerald-50 text-emerald-700', 'dot' => 'bg-emerald-500'],
 };
 
+$headerTitle = $headerTitle ?? 'Report Details';
 ob_start();
 ?>
 

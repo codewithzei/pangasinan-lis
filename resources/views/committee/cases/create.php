@@ -45,6 +45,7 @@ function casesCreateOld(array $old, string $key, string $fallback = ''): string
     return htmlspecialchars($fallback);
 }
 
+$headerTitle = $headerTitle ?? 'Cases';
 ob_start();
 ?>
 

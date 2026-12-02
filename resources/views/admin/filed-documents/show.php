@@ -6,6 +6,7 @@ $committees        = $committees        ?? [];
 $finalScannedAttachments = $finalScannedAttachments ?? [];
 $allAttachments    = $allAttachments    ?? [];
 $pageTitle         = $pageTitle         ?? 'Filed Document Details';
+$headerTitle       = $headerTitle       ?? 'Document Details';
 $pageSubtitle      = $pageSubtitle      ?? '';
 
 $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_badge_color'] : '#6B7280';
@@ -80,7 +81,13 @@ function _typeLabel(string $type): string
         <div class="lg:col-span-2 space-y-6">
 
             <!-- Document Information -->
-            <?php $resubmissionTopMargin = 'mt-0'; ?>
+            <?php
+            $resubmissionSharedDetailRoute = 'admin/document-history';
+            $resubmissionDetailQuery = '&source=admin%2Ffiled';
+            $mfrSharedDetailRoute = 'admin/document-history';
+            $mfrDetailQuery = '&source=admin%2Ffiled';
+            $resubmissionTopMargin = 'mt-0';
+            ?>
             <?php require __DIR__ . '/../../partials/resubmission-relationship.php'; ?>
             <?php unset($resubmissionTopMargin); ?>
             <?php

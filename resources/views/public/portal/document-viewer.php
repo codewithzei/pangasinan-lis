@@ -158,7 +158,7 @@ foreach ($attachments as $attachment) {
                     <?php elseif ($isDocxPreview && $previewUrl !== ''): ?>
                         <div data-standalone-docx-viewer data-document-url="<?= htmlspecialchars($previewUrl, ENT_QUOTES, 'UTF-8') ?>">
                             <div class="mb-3 text-center text-sm text-slate-600" role="status" data-standalone-docx-status>Preparing DOCX preview…</div>
-                            <div class="mx-auto max-w-full overflow-auto" data-standalone-docx-content></div>
+                            <div class="mx-auto max-w-full" data-standalone-docx-content></div>
                         </div>
                     <?php elseif ($isImagePreview && $previewUrl !== ''): ?>
                         <div class="flex min-h-[50vh] flex-col items-center justify-center gap-3">
@@ -233,6 +233,55 @@ foreach ($attachments as $attachment) {
 </main>
 
 <style>
+[data-standalone-docx-content] {
+    width: 100%;
+}
+
+[data-standalone-docx-content] .docx-wrapper {
+    margin: 0 auto;
+    box-sizing: border-box;
+}
+
+[data-standalone-docx-content] .docx-wrapper > section.docx {
+    margin: 0 auto 1rem !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    flex: none !important;
+}
+
+[data-standalone-docx-content] .docx-wrapper table,
+[data-standalone-docx-content] .docx-wrapper img {
+    max-width: 100% !important;
+}
+
+[data-standalone-docx-content] .docx-wrapper table {
+    table-layout: fixed;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    float: none !important;
+    box-sizing: border-box !important;
+}
+
+[data-standalone-docx-content] .docx-wrapper section.docx > article {
+    margin: 0;
+}
+
+[data-document-preview-viewer] {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+[data-document-preview-viewer] canvas {
+    max-width: 100%;
+}
+
+@media (max-width: 640px) {
+    [data-document-preview-card] [data-standalone-page-zoom-controls] {
+        max-width: calc(100vw - 8rem);
+    }
+}
+
 [data-document-preview-card]:fullscreen {
     display: flex;
     flex-direction: column;

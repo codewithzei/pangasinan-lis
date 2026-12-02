@@ -54,6 +54,7 @@ $tabCounts = [
     'noted' => $outcomeCounts['noted'] ?? 0,
 ];
 
+$headerTitle = $headerTitle ?? 'Referred Documents';
 ob_start();
 
 function rtcSessionLabel(string $type): string {

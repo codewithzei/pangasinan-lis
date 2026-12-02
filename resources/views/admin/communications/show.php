@@ -7,6 +7,7 @@ $routes      = $routes      ?? [];
 $assignments = $assignments ?? [];
 $events      = $events      ?? [];
 $pageTitle   = $pageTitle   ?? 'Communication Details';
+$headerTitle = $headerTitle ?? 'Document Details';
 $pageSubtitle = $pageSubtitle ?? '';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -90,7 +91,11 @@ $statusBadgeColor = !empty($document['status_badge_color'])
         <div class="order-2 flex flex-col gap-6 lg:order-1 lg:col-span-2">
 
             <!-- Document Information ─────────────────────────────────────────── -->
-            <?php require __DIR__ . '/../../partials/resubmission-relationship.php'; ?>
+            <?php
+            $resubmissionSharedDetailRoute = 'admin/document-history';
+            $resubmissionDetailQuery = '&source=admin%2Fcommunications';
+            require __DIR__ . '/../../partials/resubmission-relationship.php';
+            ?>
 
             <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 class="text-base font-semibold text-gray-900">Document Information</h2>

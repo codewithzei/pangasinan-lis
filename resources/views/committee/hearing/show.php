@@ -97,6 +97,7 @@ $outcomeConfig = [
     ],
 ];
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

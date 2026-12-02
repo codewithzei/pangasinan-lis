@@ -32,6 +32,7 @@ function caseReportOldVal(array $old, string $key, string $default = ''): string
     return htmlspecialchars((string) ($old[$key] ?? $default));
 }
 
+$headerTitle = $headerTitle ?? 'Reports';
 ob_start();
 ?>
 

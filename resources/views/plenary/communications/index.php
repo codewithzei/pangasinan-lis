@@ -29,6 +29,7 @@ $tab            = $tab            ?? 'noted';
 $tabCounts      = $tabCounts      ?? ['noted' => 0];
 $categories     = $categories     ?? [];
 $filterCat      = $filterCat      ?? '';
+$headerTitle    = $headerTitle    ?? 'Communications';
 
 ob_start();
 ?>

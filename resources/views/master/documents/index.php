@@ -1,4 +1,7 @@
-<?php ob_start(); ?>
+<?php
+$headerTitle = $headerTitle ?? 'Document Registry';
+ob_start();
+?>
 <?php
 $filterType = $filterType ?? '';
 $filterStatus = $filterStatus ?? '';
@@ -8,10 +11,14 @@ $documentStatuses = $documentStatuses ?? [];
 ?>
 <div class="space-y-6">
     <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="px-6 py-8 sm:px-8">
-            <p class="text-sm font-medium text-blue-100">SUPER ADMIN · SYSTEM-WIDE TRACKING</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl"><?= htmlspecialchars($pageTitle) ?></h1>
-            <p class="mt-2 text-sm leading-6 text-blue-100"><?= htmlspecialchars($pageSubtitle) ?></p>
+        <div class="relative px-6 py-7 sm:px-8">
+            <div class="relative z-10 max-w-3xl">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">SUPER ADMIN · SYSTEM-WIDE TRACKING</p>
+                <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl"><?= htmlspecialchars($pageTitle) ?></h1>
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100"><?= htmlspecialchars($pageSubtitle) ?></p>
+            </div>
+            <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+            <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         </div>
     </section>
 
@@ -35,23 +42,48 @@ $documentStatuses = $documentStatuses ?? [];
         </a>
     </section>
 
-    <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+    <section id="master-document-registry-list" class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <?php
+        $responsiveInboxId = 'master-document-registry-list';
+        $responsiveInboxLabels = ['Tracking Number', 'Subject Matter / Type', 'Status', 'Division', 'Date Routed', 'Routed By', 'Actions'];
+        require __DIR__ . '/../../partials/responsive-inbox-table.php';
+        ?>
+        <style>
+            @media (max-width: 1279px) {
+                #master-document-registry-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
+                    position: static;
+                    display: flex;
+                    width: 100%;
+                    margin-top: 0.25rem;
+                    padding: 0.75rem 0 0;
+                    justify-content: flex-end;
+                    border-top: 1px solid #f3f4f6;
+                }
+                #master-document-registry-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:first-child {
+                    padding-right: 0;
+                }
+            }
+        </style>
+        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">Document Registry</h2>
                 <p class="mt-1 text-xs text-gray-500"><?= number_format($totalRows) ?> record<?= $totalRows !== 1 ? 's' : '' ?> found</p>
             </div>
-            <form method="GET" action="<?= BASE_URL ?>/master/documents" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <div class="relative w-full sm:w-72">
+            <form method="GET" action="<?= BASE_URL ?>/master/documents"
+                  class="hidden w-full min-w-0 flex-wrap items-center justify-end gap-2 2xl:flex 2xl:flex-1">
+                <?php if ($filterEditedByMe): ?>
+                    <input type="hidden" name="edited_by" value="me">
+                <?php endif; ?>
+                <div class="relative min-w-0 2xl:w-64 2xl:flex-none">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                     <input type="search" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Search tracking no., subject, source..."
-                        class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </div>
                 <label class="sr-only" for="registry-type-filter">Document type</label>
                 <select id="registry-type-filter" name="type"
-                    class="w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-48">
+                        class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
                     <option value="">All Document Types</option>
                     <?php foreach ($documentTypes as $type): ?>
                         <option value="<?= (int)$type['id'] ?>" <?= $filterType === (string)$type['id'] ? 'selected' : '' ?>>
@@ -61,7 +93,7 @@ $documentStatuses = $documentStatuses ?? [];
                 </select>
                 <label class="sr-only" for="registry-status-filter">Document status</label>
                 <select id="registry-status-filter" name="status"
-                    class="w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-48">
+                        class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
                     <option value="">All Statuses</option>
                     <?php foreach ($documentStatuses as $status): ?>
                         <option value="<?= (int)$status['id'] ?>" <?= $filterStatus === (string)$status['id'] ? 'selected' : '' ?>>
@@ -69,33 +101,104 @@ $documentStatuses = $documentStatuses ?? [];
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                <button type="submit"
+                        class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                     Filter
                 </button>
                 <?php if ($search !== '' || $filterType !== '' || $filterStatus !== '' || $filterEditedByMe): ?>
                     <a href="<?= BASE_URL ?>/master/documents"
-                       class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                       class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Clear
                     </a>
                 <?php endif; ?>
             </form>
+
+            <div class="flex min-w-0 items-center gap-2 2xl:hidden">
+                <form method="GET" action="<?= BASE_URL ?>/master/documents" class="relative min-w-0 flex-1">
+                    <input type="hidden" name="type" value="<?= htmlspecialchars($filterType, ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="status" value="<?= htmlspecialchars($filterStatus, ENT_QUOTES, 'UTF-8') ?>">
+                    <?php if ($filterEditedByMe): ?>
+                        <input type="hidden" name="edited_by" value="me">
+                    <?php endif; ?>
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="search" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Search documents..."
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                </form>
+                <button type="button" data-inbox-filter-target="#master-documents-filter-sheet"
+                        aria-label="Open filters" aria-haspopup="dialog"
+                        class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
+                    </svg>
+                    <?php if ($filterType !== '' || $filterStatus !== '' || $filterEditedByMe): ?>
+                        <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
+                    <?php endif; ?>
+                </button>
+            </div>
         </div>
+
+        <div id="master-documents-filter-sheet" class="fixed inset-0 z-50 hidden 2xl:hidden">
+            <button type="button" class="inbox-filter-backdrop absolute inset-0 bg-gray-950/40" aria-label="Close filters"></button>
+            <form method="GET" action="<?= BASE_URL ?>/master/documents" role="dialog" aria-modal="true"
+                  aria-labelledby="master-documents-filter-title"
+                  class="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl">
+                <input type="hidden" name="search" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                <?php if ($filterEditedByMe): ?>
+                    <input type="hidden" name="edited_by" value="me">
+                <?php endif; ?>
+                <div class="mb-5 flex items-center justify-between">
+                    <h3 id="master-documents-filter-title" class="font-semibold text-gray-900">Filters</h3>
+                    <button type="button" class="inbox-filter-close rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">Close</button>
+                </div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-documents-mobile-type">Document type</label>
+                <select id="master-documents-mobile-type" name="type"
+                        class="mb-4 block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                    <option value="">All Document Types</option>
+                    <?php foreach ($documentTypes as $type): ?>
+                        <option value="<?= (int)$type['id'] ?>" <?= $filterType === (string)$type['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($type['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-documents-mobile-status">Document status</label>
+                <select id="master-documents-mobile-status" name="status"
+                        class="mb-5 block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                    <option value="">All Statuses</option>
+                    <?php foreach ($documentStatuses as $status): ?>
+                        <option value="<?= (int)$status['id'] ?>" <?= $filterStatus === (string)$status['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($status['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <div class="grid <?= $search !== '' || $filterType !== '' || $filterStatus !== '' || $filterEditedByMe ? 'grid-cols-2' : 'grid-cols-1' ?> gap-3">
+                    <button type="submit" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:opacity-90">Apply Filters</button>
+                    <?php if ($search !== '' || $filterType !== '' || $filterStatus !== '' || $filterEditedByMe): ?>
+                        <a href="<?= BASE_URL ?>/master/documents"
+                           class="flex w-full items-center justify-center rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50">Clear</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+        </div>
+        <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
+
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+            <table class="inbox-responsive-table w-full text-left text-sm">
+                <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-medium">Tracking Number</th>
-                        <th class="px-6 py-3 font-medium">Subject Matter / Type</th>
-                        <th class="px-6 py-3 font-medium">Status</th>
-                        <th class="px-6 py-3 font-medium">Division</th>
-                        <th class="px-6 py-3 font-medium">Date Routed</th>
-                        <th class="px-6 py-3 font-medium">Routed By</th>
-                        <th class="px-6 py-3 text-right font-medium">Actions</th>
+                        <th class="px-6 py-3 font-bold">Tracking Number</th>
+                        <th class="px-6 py-3 font-bold">Subject Matter / Type</th>
+                        <th class="px-6 py-3 font-bold">Status</th>
+                        <th class="px-6 py-3 font-bold">Division</th>
+                        <th class="px-6 py-3 font-bold">Date Routed</th>
+                        <th class="px-6 py-3 font-bold">Routed By</th>
+                        <th class="px-6 py-3 text-right font-bold">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if ($documents === []): ?>
-                        <tr>
+                        <tr class="inbox-empty-row">
                             <td colspan="7" class="px-6 py-16 text-center">
                                 <p class="text-sm font-medium text-gray-700">No documents found.</p>
                                 <p class="mt-1 text-xs text-gray-500">Try changing your search terms.</p>
@@ -165,14 +268,14 @@ $documentStatuses = $documentStatuses ?? [];
                 </tbody>
             </table>
         </div>
-        <?php if ($totalPages > 1): ?>
-            <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
+            <nav aria-label="Document registry pagination"
+                 class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
                 <p class="text-xs text-gray-500">
                     Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
                     <span class="font-medium text-gray-700"><?= $totalPages ?></span>
                     (<?= number_format($totalRows) ?> total records)
                 </p>
-                <div class="flex items-center gap-1">
+                <div class="flex flex-wrap items-center justify-center gap-1">
                     <?php
                     $query = [];
                     if ($search !== '') $query['search'] = $search;
@@ -183,6 +286,7 @@ $documentStatuses = $documentStatuses ?? [];
                     ?>
                     <?php if ($page > 1): ?>
                         <a href="?page=<?= $page - 1 ?><?= $queryString ?>"
+                           aria-label="Previous page"
                            class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                             Prev
                         </a>
@@ -193,6 +297,7 @@ $documentStatuses = $documentStatuses ?? [];
                     for ($i = $startPage; $i <= $endPage; $i++):
                     ?>
                         <a href="?page=<?= $i ?><?= $queryString ?>"
+                           aria-label="Page <?= $i ?>" <?= $i === $page ? 'aria-current="page"' : '' ?>
                            class="rounded-lg border px-3 py-1.5 text-sm font-medium transition <?= $i === $page
                            ? 'border-primary bg-primary text-white'
                            : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
@@ -201,13 +306,13 @@ $documentStatuses = $documentStatuses ?? [];
                     <?php endfor; ?>
                     <?php if ($page < $totalPages): ?>
                         <a href="?page=<?= $page + 1 ?><?= $queryString ?>"
+                           aria-label="Next page"
                            class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                             Next
                         </a>
                     <?php endif; ?>
                 </div>
-            </div>
-        <?php endif; ?>
+            </nav>
     </section>
 </div>
 <?php

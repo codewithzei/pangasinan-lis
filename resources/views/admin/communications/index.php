@@ -2,6 +2,7 @@
 ob_start();
 
 $pageTitle               = $pageTitle               ?? 'Communications';
+$headerTitle             = $headerTitle             ?? 'Communications';
 $pageSubtitle            = $pageSubtitle            ?? '';
 $totalNoted              = $totalNoted              ?? 0;
 $totalRows               = $totalRows               ?? 0;

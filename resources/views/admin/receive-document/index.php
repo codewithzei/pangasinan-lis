@@ -27,6 +27,7 @@ $spMembers               = $spMembers               ?? [];
 $municities              = $municities              ?? [];
 $routingOptions          = $routingOptions          ?? [];
 $communicationCategories = $communicationCategories ?? [];
+$headerTitle             = $headerTitle             ?? 'Receive Document';
 
 ob_start();
 ?>

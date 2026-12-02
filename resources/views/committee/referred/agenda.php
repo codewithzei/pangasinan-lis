@@ -32,6 +32,7 @@ $agendaSourceUrl = $isResetReschedule
 // Old input helper for repopulation
 $oldCommitteeIds   = old_get()['committee_ids']   ?? $assignedCommitteeIds;
 $oldChairpersonIds = old_get()['chairperson_ids'] ?? $preselectedChairpersonIds;
+$headerTitle       = $headerTitle ?? 'Agenda';
 
 ob_start();
 ?>

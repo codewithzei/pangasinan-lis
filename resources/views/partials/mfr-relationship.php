@@ -41,7 +41,7 @@
 
 $mfrLink        = $mfrLink        ?? null;
 $relatedMotions = $relatedMotions ?? [];
-$mfrDetailRoute = 'plenary/resubmissions';
+$mfrDetailRoute = $mfrSharedDetailRoute ?? 'plenary/resubmissions';
 $mfrDetailAction = $mfrDetailAction ?? 'show';
 $mfrDetailQuery = (string) ($mfrDetailQuery ?? '');
 $mfrRelationshipTopMargin = $mfrRelationshipTopMargin ?? 'mt-6';

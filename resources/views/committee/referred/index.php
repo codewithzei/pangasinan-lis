@@ -33,6 +33,7 @@ $forOpinionCount     = $forOpinionCount     ?? 0;
 $readyForAgendaCount = $readyForAgendaCount ?? 0;
 $withdrawnCount      = $withdrawnCount      ?? 0;
 
+$headerTitle = $headerTitle ?? 'Referred Documents';
 ob_start();
 
 // ─────────────────────────────────────────────────────────────────────────────

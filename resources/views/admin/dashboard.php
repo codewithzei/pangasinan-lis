@@ -22,6 +22,7 @@ $legislativeOverview = $legislativeOverview ?? [
 
 $user     = auth();
 $userName = $user['full_name'] ?? ($user['username'] ?? 'Admin Officer');
+$headerTitle = $headerTitle ?? 'Dashboard';
 $monthTrend = $legislativeOverview['month_trend'];
 $phaseBreakdown = $legislativeOverview['phase_breakdown'];
 $trendMax = max(1, ...array_column($monthTrend, 'count'));
@@ -46,9 +47,9 @@ ob_start();
         <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
         <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         <div class="relative z-10 flex flex-col gap-6 px-6 py-7 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
-            <div class="max-w-3xl">
+            <div class="min-w-0 max-w-3xl">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">Pangasinan Provincial Legislature</p>
-                <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Legislative Dashboard</h1>
+                <h1 class="mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">Legislative Dashboard</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
                     Good day, <?= htmlspecialchars($userName) ?>. A consolidated view of legislative measures, workflow, and your administration desk.
                 </p>
@@ -120,15 +121,15 @@ ob_start();
     <!-- Current term -------------------------------------------------------->
     <section aria-labelledby="current-term-title" class="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <div class="flex flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
-            <div class="flex items-start gap-4">
+            <div class="flex min-w-0 items-start gap-4">
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3l2.2 5.2L20 10l-4.3 3.4L17 19l-5-3-5 3 1.3-5.6L4 10l5.8-1.8L12 3z"/>
                     </svg>
                 </div>
-                <div>
+                <div class="min-w-0 flex-1">
                     <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Current Legislative Term</p>
-                    <h2 id="current-term-title" class="mt-1 text-xl font-semibold text-gray-900">
+                    <h2 id="current-term-title" class="mt-1 break-words text-xl font-semibold text-gray-900">
                         <?= $currentTerm ? htmlspecialchars($currentTerm['name']) : 'No active legislative term' ?>
                     </h2>
                     <?php if ($currentTerm): ?>
@@ -143,7 +144,7 @@ ob_start();
                 </div>
             </div>
             <?php if ($currentTerm): ?>
-                <div class="grid grid-cols-3 gap-5 sm:min-w-72">
+                <div class="grid w-full min-w-0 grid-cols-3 gap-2 sm:w-auto sm:min-w-72 sm:gap-5">
                     <div>
                         <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Session</p>
                         <p class="mt-1 text-lg font-semibold text-gray-900"><?= number_format((int) $currentTerm['session_number']) ?></p>
@@ -320,7 +321,7 @@ ob_start();
 
         <!-- Pending queue (up to 5 most recent) ----------------------------->
         <div class="rounded-2xl border border-gray-200 bg-white xl:col-span-3">
-            <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5">
+            <div class="flex flex-col gap-3 border-b border-gray-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="font-semibold text-gray-900">Pending Queue</h2>
                     <p class="mt-1 text-xs text-gray-500">
@@ -328,7 +329,7 @@ ob_start();
                     </p>
                 </div>
                 <a href="<?= BASE_URL ?>/admin/inbox?view=inbox"
-                   class="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition">
+                   class="shrink-0 self-start rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition sm:self-auto">
                     View All
                 </a>
             </div>
@@ -364,7 +365,7 @@ ob_start();
                                 <p class="mt-0.5 truncate text-xs text-gray-500">
                                     <?= htmlspecialchars(mb_substr($item['subject_matter'], 0, 80)) ?>
                                 </p>
-                                <div class="mt-1 flex items-center gap-2">
+                                <div class="mt-1 flex flex-wrap items-center gap-2">
                                     <?php if (!empty($item['document_type_name'])): ?>
                                         <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
                                               style="background-color: <?= htmlspecialchars($item['document_type_badge_color'] ?? '#2563EB') ?>1a;

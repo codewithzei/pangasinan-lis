@@ -117,6 +117,7 @@ function committeeShowEvent(string $et): string
     };
 }
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

@@ -59,6 +59,7 @@ function rtcHistoryFileUrl(string $path): string
     return BASE_URL . '/public/' . ltrim($path, '/\\');
 }
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 <div class="detail-page space-y-6">

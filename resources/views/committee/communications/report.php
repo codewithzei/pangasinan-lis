@@ -35,6 +35,7 @@ $reportTypeLabel = $isJoint ? 'Joint Committee Report' : 'Committee Report';
 $effectiveCommitteeIds = $effectiveCommitteeIds ?? $agendaCommitteeIds ?? [];
 $oldCommitteeIds       = array_map('intval', (array) $effectiveCommitteeIds);
 
+$headerTitle = $headerTitle ?? 'Reports';
 ob_start();
 ?>
 

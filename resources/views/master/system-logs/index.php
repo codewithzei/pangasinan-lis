@@ -4,6 +4,7 @@ ob_start();
 $success = $success ?? null;
 $error = $error ?? null;
 $pageTitle = $pageTitle ?? 'System Logs';
+$headerTitle = $headerTitle ?? 'System Logs';
 $pageSubtitle = $pageSubtitle ?? '';
 $totalLogs = $totalLogs ?? 0;
 $errorLogs = $errorLogs ?? 0;
@@ -45,14 +46,14 @@ function methodBadgeClass(string $method): string {
 <div class="space-y-6">
 
     <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-8 sm:px-8">
-            <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div class="relative px-6 py-7 sm:px-8">
+            <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-3xl">
-                    <p class="text-sm font-medium text-blue-100">SYSTEM MONITORING</p>
-                    <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">SYSTEM MONITORING</p>
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                         <?= htmlspecialchars($pageTitle) ?>
                     </h1>
-                    <p class="mt-2 max-w-xl text-sm leading-6 text-blue-100">
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
                         <?= htmlspecialchars($pageSubtitle) ?>
                     </p>
                 </div>
@@ -151,16 +152,43 @@ function methodBadgeClass(string $method): string {
         </div>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white">
-        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5">
+    <section id="master-system-logs-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <?php
+        $responsiveInboxId = 'master-system-logs-list';
+        $responsiveInboxLabels = ['Level', 'Message', 'User / IP', 'Request', 'Timestamp', 'Actions'];
+        require __DIR__ . '/../../partials/responsive-inbox-table.php';
+        ?>
+        <style>
+            @media (max-width: 1279px) {
+                #master-system-logs-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
+                    position: static;
+                    display: flex;
+                    width: 100%;
+                    margin-top: 0.25rem;
+                    padding: 0.75rem 0 0;
+                    justify-content: flex-end;
+                    border-top: 1px solid #f3f4f6;
+                }
+                #master-system-logs-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:first-child {
+                    padding-right: 0;
+                }
+                #master-system-logs-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child > div {
+                    flex-direction: row;
+                    align-items: center;
+                    justify-content: flex-end;
+                }
+            }
+        </style>
+        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">System Logs List</h2>
                 <p class="mt-1 text-xs text-gray-500">
                     <?= $totalRows ?> record<?= $totalRows !== 1 ? 's' : '' ?> found
                 </p>
             </div>
-            <form method="GET" action="<?= BASE_URL ?>/master/system-logs" class="grid w-full grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,2fr)_minmax(7.5rem,1fr)_minmax(7.5rem,1fr)_minmax(8rem,1.1fr)_minmax(8rem,1.1fr)_auto]">
-                <div class="relative min-w-0 sm:col-span-2 xl:col-span-1">
+            <form method="GET" action="<?= BASE_URL ?>/master/system-logs"
+                  class="hidden w-full min-w-0 flex-wrap items-center justify-end gap-2 2xl:flex 2xl:flex-1">
+                <div class="relative min-w-0 2xl:w-64 2xl:flex-none">
                     <label for="system-log-search" class="sr-only">Search system logs</label>
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -168,10 +196,10 @@ function methodBadgeClass(string $method): string {
                               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                     <input id="system-log-search" type="text" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Search message, URL, IP..."
-                        class="w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </div>
                 <label class="sr-only" for="system-log-level">Log level</label>
-                <select id="system-log-level" name="level" class="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <select id="system-log-level" name="level" class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
                         <option value="">All Levels</option>
                         <option value="DEBUG" <?= $filterLevel === 'DEBUG' ? 'selected' : '' ?>>DEBUG</option>
                         <option value="INFO" <?= $filterLevel === 'INFO' ? 'selected' : '' ?>>INFO</option>
@@ -181,7 +209,7 @@ function methodBadgeClass(string $method): string {
                         <option value="CRITICAL" <?= $filterLevel === 'CRITICAL' ? 'selected' : '' ?>>CRITICAL</option>
                 </select>
                 <label class="sr-only" for="system-log-method">Request method</label>
-                <select id="system-log-method" name="method" class="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <select id="system-log-method" name="method" class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
                         <option value="">All Methods</option>
                         <option value="GET" <?= $filterMethod === 'GET' ? 'selected' : '' ?>>GET</option>
                         <option value="POST" <?= $filterMethod === 'POST' ? 'selected' : '' ?>>POST</option>
@@ -190,39 +218,121 @@ function methodBadgeClass(string $method): string {
                 </select>
                 <label class="sr-only" for="system-log-date-from">From date</label>
                 <input id="system-log-date-from" type="date" name="date_from" value="<?= htmlspecialchars($filterDateFrom) ?>"
-                    class="min-w-0 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                       class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
                 <label class="sr-only" for="system-log-date-to">To date</label>
                 <input id="system-log-date-to" type="date" name="date_to" value="<?= htmlspecialchars($filterDateTo) ?>"
-                    class="min-w-0 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                <div class="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
-                    <button type="submit" class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                       class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
+                <div class="flex shrink-0 items-center gap-2">
+                    <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Filter
                     </button>
                     <?php if ($search !== '' || $filterLevel !== '' || $filterMethod !== '' || $filterDateFrom !== '' || $filterDateTo !== ''): ?>
                         <a href="<?= BASE_URL ?>/master/system-logs"
-                           class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition text-center">
+                           class="inline-flex items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                             Clear
                         </a>
                     <?php endif; ?>
                 </div>
             </form>
+
+            <div class="flex min-w-0 items-center gap-2 2xl:hidden">
+                <form method="GET" action="<?= BASE_URL ?>/master/system-logs" class="relative min-w-0 flex-1">
+                    <input type="hidden" name="level" value="<?= htmlspecialchars((string)$filterLevel, ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="method" value="<?= htmlspecialchars((string)$filterMethod, ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="date_from" value="<?= htmlspecialchars((string)$filterDateFrom, ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="date_to" value="<?= htmlspecialchars((string)$filterDateTo, ENT_QUOTES, 'UTF-8') ?>">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="search" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Search message, URL, IP..."
+                           aria-label="Search system logs"
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                </form>
+                <button type="button" data-inbox-filter-target="#master-system-logs-filter-sheet"
+                        aria-label="Open filters" aria-haspopup="dialog"
+                        class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
+                    </svg>
+                    <?php if ($filterLevel !== '' || $filterMethod !== '' || $filterDateFrom !== '' || $filterDateTo !== ''): ?>
+                        <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
+                    <?php endif; ?>
+                </button>
+            </div>
         </div>
 
+        <div id="master-system-logs-filter-sheet" class="fixed inset-0 z-50 hidden 2xl:hidden">
+            <button type="button" class="inbox-filter-backdrop absolute inset-0 bg-gray-950/40" aria-label="Close filters"></button>
+            <form method="GET" action="<?= BASE_URL ?>/master/system-logs" role="dialog" aria-modal="true"
+                  aria-labelledby="master-system-logs-filter-title"
+                  class="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl">
+                <input type="hidden" name="search" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                <div class="mb-5 flex items-center justify-between">
+                    <h3 id="master-system-logs-filter-title" class="font-semibold text-gray-900">Filters</h3>
+                    <button type="button" class="inbox-filter-close rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">Close</button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-system-logs-mobile-level">Log level</label>
+                        <select id="master-system-logs-mobile-level" name="level" class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                            <option value="">All Levels</option>
+                            <option value="DEBUG" <?= $filterLevel === 'DEBUG' ? 'selected' : '' ?>>DEBUG</option>
+                            <option value="INFO" <?= $filterLevel === 'INFO' ? 'selected' : '' ?>>INFO</option>
+                            <option value="NOTICE" <?= $filterLevel === 'NOTICE' ? 'selected' : '' ?>>NOTICE</option>
+                            <option value="WARNING" <?= $filterLevel === 'WARNING' ? 'selected' : '' ?>>WARNING</option>
+                            <option value="ERROR" <?= $filterLevel === 'ERROR' ? 'selected' : '' ?>>ERROR</option>
+                            <option value="CRITICAL" <?= $filterLevel === 'CRITICAL' ? 'selected' : '' ?>>CRITICAL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-system-logs-mobile-method">Request method</label>
+                        <select id="master-system-logs-mobile-method" name="method" class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                            <option value="">All Methods</option>
+                            <option value="GET" <?= $filterMethod === 'GET' ? 'selected' : '' ?>>GET</option>
+                            <option value="POST" <?= $filterMethod === 'POST' ? 'selected' : '' ?>>POST</option>
+                            <option value="PUT" <?= $filterMethod === 'PUT' ? 'selected' : '' ?>>PUT</option>
+                            <option value="DELETE" <?= $filterMethod === 'DELETE' ? 'selected' : '' ?>>DELETE</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-system-logs-mobile-date-from">From date</label>
+                            <input id="master-system-logs-mobile-date-from" type="date" name="date_from" value="<?= htmlspecialchars($filterDateFrom) ?>"
+                                   class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-system-logs-mobile-date-to">To date</label>
+                            <input id="master-system-logs-mobile-date-to" type="date" name="date_to" value="<?= htmlspecialchars($filterDateTo) ?>"
+                                   class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-5 grid <?= $search !== '' || $filterLevel !== '' || $filterMethod !== '' || $filterDateFrom !== '' || $filterDateTo !== '' ? 'grid-cols-2' : 'grid-cols-1' ?> gap-3">
+                    <button type="submit" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:opacity-90">Apply Filters</button>
+                    <?php if ($search !== '' || $filterLevel !== '' || $filterMethod !== '' || $filterDateFrom !== '' || $filterDateTo !== ''): ?>
+                        <a href="<?= BASE_URL ?>/master/system-logs"
+                           class="flex w-full items-center justify-center rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50">Clear</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+        </div>
+        <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
+
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+            <table class="inbox-responsive-table w-full text-left text-sm">
+                <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-medium">Level</th>
-                        <th class="px-6 py-3 font-medium">Message</th>
-                        <th class="px-6 py-3 font-medium">User / IP</th>
-                        <th class="px-6 py-3 font-medium">Request</th>
-                        <th class="px-6 py-3 font-medium">Timestamp</th>
-                        <th class="px-6 py-3 font-medium text-right">Actions</th>
+                        <th class="px-6 py-3 font-bold">Level</th>
+                        <th class="px-6 py-3 font-bold">Message</th>
+                        <th class="px-6 py-3 font-bold">User / IP</th>
+                        <th class="px-6 py-3 font-bold">Request</th>
+                        <th class="px-6 py-3 font-bold">Timestamp</th>
+                        <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($logs)): ?>
-                        <tr>
+                        <tr class="inbox-empty-row">
                             <td colspan="6" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -306,14 +416,14 @@ function methodBadgeClass(string $method): string {
             </table>
         </div>
 
-        <?php if ($totalPages > 1): ?>
-        <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
+        <nav aria-label="System logs pagination"
+             class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
             <p class="text-xs text-gray-500">
                 Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
                 <span class="font-medium text-gray-700"><?= $totalPages ?></span>
                 (<?= $totalRows ?> total records)
             </p>
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center justify-center gap-1">
                 <?php
                 $query = [];
                 if ($search !== '') $query['search'] = $search;
@@ -325,6 +435,7 @@ function methodBadgeClass(string $method): string {
                 ?>
                 <?php if ($page > 1): ?>
                     <a href="?page=<?= $page - 1 ?><?= $queryString ?>"
+                       aria-label="Previous page"
                        class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Prev
                     </a>
@@ -335,6 +446,7 @@ function methodBadgeClass(string $method): string {
                 for ($i = $startPage; $i <= $endPage; $i++):
                 ?>
                     <a href="?page=<?= $i ?><?= $queryString ?>"
+                       aria-label="Page <?= $i ?>" <?= $i === $page ? 'aria-current="page"' : '' ?>
                        class="rounded-lg border px-3 py-1.5 text-sm font-medium transition <?= $i === $page
                            ? 'border-primary bg-primary text-white'
                            : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
@@ -343,13 +455,13 @@ function methodBadgeClass(string $method): string {
                 <?php endfor; ?>
                 <?php if ($page < $totalPages): ?>
                     <a href="?page=<?= $page + 1 ?><?= $queryString ?>"
+                       aria-label="Next page"
                        class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Next
                     </a>
                 <?php endif; ?>
             </div>
-        </div>
-        <?php endif; ?>
+        </nav>
     </section>
 
 </div>

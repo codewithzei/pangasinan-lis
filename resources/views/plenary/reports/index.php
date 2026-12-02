@@ -20,6 +20,7 @@ $lastPage = min((int) $totalPages, $firstPage + 4);
 $firstResult = $total > 0 ? (((int) $page - 1) * $perPage) + 1 : 0;
 $lastResult = min((int) $total, (int) $page * $perPage);
 
+$headerTitle = $headerTitle ?? 'Reports';
 ob_start();
 ?>
 <div class="space-y-6">

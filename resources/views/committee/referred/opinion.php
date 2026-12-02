@@ -29,6 +29,7 @@ $submittedFiles   = $submittedFiles   ?? ['opinion' => [], 'compliance' => []];
 $submission       = $submission       ?? null;
 $otherAttachments = $otherAttachments ?? [];
 $issueHistory = $issueHistory ?? [];
+$headerTitle = $headerTitle ?? 'Submit Opinion';
 
 // Files selected on a failed submission — browsers cannot restore file inputs,
 // so we surface the names so the user knows what to re-attach.

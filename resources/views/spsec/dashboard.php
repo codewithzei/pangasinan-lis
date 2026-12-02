@@ -6,6 +6,7 @@ $routingStats = $routingStats ?? [];
 $currentTerm = $currentTerm ?? null;
 $recentQueue = $recentQueue ?? [];
 $pageTitle = $pageTitle ?? 'SP Secretary Dashboard';
+$headerTitle = $headerTitle ?? 'Dashboard';
 
 $plenaryCount = (int) ($routingStats['plenary_count'] ?? 0);
 $committeeCount = (int) ($routingStats['committee_count'] ?? 0);

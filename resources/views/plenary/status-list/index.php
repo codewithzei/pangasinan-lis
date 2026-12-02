@@ -35,6 +35,7 @@ $listTitle = $tab === 'communications'
     ? 'Finalized Communications'
     : ($tab === 'petitions' ? 'Finalized Petitions' : 'Finalized Documents');
 
+$headerTitle = $headerTitle ?? 'Documents';
 ob_start();
 
 function slTabUrl(string $targetTab, string $search = ''): string {

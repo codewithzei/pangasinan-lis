@@ -20,6 +20,7 @@
 
 $records       = $records       ?? [];
 $pageTitle     = $pageTitle     ?? 'Archived Records';
+$headerTitle   = $headerTitle   ?? 'Archive Records';
 $total         = $total         ?? 0;
 $totalCount    = $totalCount    ?? 0;
 $publishedCount = $publishedCount ?? 0;

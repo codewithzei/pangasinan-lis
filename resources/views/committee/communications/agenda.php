@@ -29,6 +29,7 @@ function agendaOld(string $key, string $default = ''): string
     return htmlspecialchars((string) ($old[$key] ?? $default));
 }
 
+$headerTitle = $headerTitle ?? 'Agenda';
 ob_start();
 ?>
 

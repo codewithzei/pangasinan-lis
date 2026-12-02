@@ -14,6 +14,7 @@ $userId   = auth_id();
 $userName = $user['full_name'] ?? ($user['first_name'] ?? 'Committee Staff');
 
 $pageTitle = 'Committee Dashboard';
+$headerTitle = $headerTitle ?? 'Dashboard';
 
 // ── Live statistics ───────────────────────────────────────────────────────────
 $forReviewCount  = 0;
@@ -169,9 +170,9 @@ ob_start();
         <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
         <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         <div class="relative z-10 flex flex-col gap-6 px-6 py-7 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
-            <div class="max-w-3xl">
+            <div class="min-w-0 max-w-3xl">
                 <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">Pangasinan Provincial Legislature</p>
-                <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Committee Dashboard</h1>
+                <h1 class="mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">Committee Dashboard</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
                     Good day, <?= htmlspecialchars($userName) ?>. Review referred measures, coordinate opinions and hearings, and prepare committee reports for Plenary.
                 </p>
@@ -284,7 +285,7 @@ ob_start();
         <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
             <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Current Legislative Term</p>
             <?php if ($currentTerm): ?>
-                <h2 class="mt-2 text-lg font-semibold text-gray-900"><?= htmlspecialchars($currentTerm['name']) ?></h2>
+                <h2 class="mt-2 break-words text-lg font-semibold text-gray-900"><?= htmlspecialchars($currentTerm['name']) ?></h2>
                 <p class="mt-1 text-sm text-gray-500">
                     <?= htmlspecialchars(trim(($currentTerm['session_number'] ? 'Session ' . $currentTerm['session_number'] . ' · ' : '') . ($currentTerm['year'] ?? ''))) ?>
                 </p>
@@ -346,16 +347,16 @@ ob_start();
 
         <!-- Recent Committee Inbox (3/5 columns) ---------------------------->
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:col-span-3">
-            <div class="flex items-center justify-between border-b border-gray-100 px-5 py-5 sm:px-6">
+            <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <div>
                     <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Active assignments</p>
                     <h2 class="mt-1 font-semibold text-gray-900">Recent Committee Inbox</h2>
                     <p class="mt-1 text-xs text-gray-500">Pending items and documents accepted by you</p>
                 </div>
                 <a href="<?= BASE_URL ?>/committee/inbox"
-                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2
+                   class="inline-flex shrink-0 self-start items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-2
                           text-xs font-medium text-gray-600 hover:border-primary hover:bg-blue-50
-                          hover:text-primary transition">
+                          hover:text-primary transition sm:self-auto">
                     View All
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -405,13 +406,14 @@ ob_start();
 
                             <!-- Content -->
                             <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="font-mono text-xs font-semibold text-primary">
+                                <div class="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-2">
+                                    <span class="min-w-0 break-all text-xs font-medium text-gray-900">
                                         <?= htmlspecialchars($doc['tracking_number']) ?>
                                     </span>
-                                    <span class="inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                                          style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>;
-                                                 color: white;">
+                                    <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold"
+                                          style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>1a;
+                                                 color: <?= htmlspecialchars($statusBadgeColor) ?>;">
+                                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusBadgeColor) ?>;"></span>
                                         <?= htmlspecialchars($doc['status'] ?? '—') ?>
                                     </span>
                                 </div>
@@ -427,15 +429,16 @@ ob_start();
                                         </span>
                                     <?php endif; ?>
                                     <?php if (!empty($doc['committee_names'])): ?>
-                                        <span class="text-[10px] text-gray-400">
+                                        <span class="min-w-0 break-words text-[10px] text-gray-400">
                                             <?= htmlspecialchars($doc['committee_names']) ?>
                                         </span>
                                     <?php endif; ?>
                                     <span class="text-[10px] text-gray-400">
                                         <?= htmlspecialchars(date('M j, Y', strtotime($doc['date_received']))) ?>
                                     </span>
-                                    <span class="inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-medium
+                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold
                                                  <?= $isPending ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600' ?>">
+                                        <span class="h-1 w-1 rounded-full <?= $isPending ? 'bg-amber-500' : 'bg-blue-500' ?>"></span>
                                         <?= $isPending ? 'Pending' : 'Accepted' ?>
                                     </span>
                                 </div>
@@ -473,7 +476,7 @@ ob_start();
                                   d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
                         </svg>
                     </span>
-                    <div>
+                    <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium text-gray-800 group-hover:text-primary">Open Inbox</p>
                         <p class="text-xs text-gray-500">
                             <?php if ($forReviewCount > 0): ?>
@@ -499,7 +502,7 @@ ob_start();
                                   d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
                     </span>
-                    <div>
+                    <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium text-gray-800 group-hover:text-indigo-700">Accepted Documents</p>
                         <p class="text-xs text-gray-500">
                             <?= $acceptedCount ?> document<?= $acceptedCount !== 1 ? 's' : '' ?> in progress
@@ -514,7 +517,7 @@ ob_start();
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5h6m-6 4h6m-6 4h6m-6 4h4"/>
                         </svg>
                     </span>
-                    <div>
+                    <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium text-gray-800 group-hover:text-sky-700">Referred Documents</p>
                         <p class="text-xs text-gray-500">Manage opinions, agenda, and referrals</p>
                     </div>
@@ -527,7 +530,7 @@ ob_start();
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381M16 16l6-6m-.5.5-8-8M8 8l6-6m-5.5 5.5 8 8"/>
                         </svg>
                     </span>
-                    <div>
+                    <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium text-gray-800 group-hover:text-slate-700">Hearings</p>
                         <p class="text-xs text-gray-500">Review scheduled hearings and outcomes</p>
                     </div>
@@ -540,7 +543,7 @@ ob_start();
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 22a2 2 0 01-2-2V4a2 2 0 012-2h8l6 6v12a2 2 0 01-2 2zM14 2v6h6M8 13h8m-8 4h8"/>
                         </svg>
                     </span>
-                    <div>
+                    <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium text-gray-800 group-hover:text-primary">Committee Reports</p>
                         <p class="text-xs text-gray-500">Prepare and track reports sent to Plenary</p>
                     </div>

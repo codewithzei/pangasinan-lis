@@ -34,6 +34,7 @@ $trackingNumber = $document['tracking_number']          ?? '';
 $subjectMatter  = $document['subject_matter']           ?? '';
 $targetDate     = $plenaryDetails['target_first_reading_date'] ?? '';
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

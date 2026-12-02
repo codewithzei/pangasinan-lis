@@ -37,6 +37,7 @@ $formatPetitionDate = static function (?string $value, string $format = 'F j, Y'
     return $timestamp ? date($format, $timestamp) : '—';
 };
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

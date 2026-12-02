@@ -72,6 +72,7 @@ foreach ($outcomeTabs as $slug => $label) {
     ];
 }
 $pageTitle    = $viewTitles[$currentView]['title']    ?? 'Plenary Inbox';
+$headerTitle  = $headerTitle ?? 'Inbox';
 $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
 $isOutcomeView = isset($outcomeTabs[$currentView]);
 ?>

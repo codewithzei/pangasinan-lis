@@ -72,6 +72,7 @@ foreach ($selectedDocuments as $doc) {
 // Build the query-string to pass document IDs back to the GET page on nav
 $docIdsQs = http_build_query(['document_ids' => $validatedIds]);
 
+$headerTitle = $headerTitle ?? 'Reports';
 ob_start();
 ?>
 

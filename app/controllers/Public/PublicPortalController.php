@@ -166,6 +166,8 @@ class PublicPortalController
         $districtFilter = isset($_GET['district']) ? trim((string) $_GET['district']) : '';
         if (strtolower($districtFilter) === 'ex-officio') {
             $districtId = 'ex-officio';
+        } elseif (strtolower($districtFilter) === 'sectoral') {
+            $districtId = 'sectoral';
         } else {
             $districtId = $districtFilter !== '' ? filter_var($districtFilter, FILTER_VALIDATE_INT) : '';
             $districtId = ($districtId !== false && $districtId > 0) ? $districtId : '';
@@ -182,48 +184,62 @@ class PublicPortalController
         ");
         $districts = $districtsStmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $selectedDistrictNumber = null;
-        if (is_numeric($districtId)) {
-            foreach ($districts as $district) {
-                if ((int) $district['id'] === (int) $districtId) {
-                    $selectedDistrictNumber = (int) $district['district_number'];
-                    break;
-                }
-            }
+        $whereClauses = [
+            'sp.is_active = 1',
+            'sp.is_deleted = 0',
+            'sp.profile_slug IS NOT NULL',
+            "LOWER(sp.position) NOT LIKE '%vice governor%'",
+        ];
+        $params = [];
+        if ($districtId === 'ex-officio') {
+            $whereClauses[] = 'sp.membership_type = ?';
+            $params[] = 'ex_officio';
+        } elseif ($districtId === 'sectoral') {
+            $whereClauses[] = 'sp.membership_type = ?';
+            $params[] = 'sectoral';
+        } elseif (is_numeric($districtId)) {
+            $whereClauses[] = 'sp.district_id = ?';
+            $params[] = (int) $districtId;
+        }
+        if ($search !== '') {
+            $whereClauses[] = "CONCAT_WS(' ', sp.first_name, sp.middle_name, sp.last_name, sp.suffix, sp.position, d.name, sp.representation) LIKE ?";
+            $params[] = '%' . $search . '%';
+        }
+        if ($position !== '') {
+            $whereClauses[] = 'sp.position LIKE ?';
+            $params[] = '%' . $position . '%';
         }
 
-        $boardMembers = require __DIR__ . '/../../data/public_board_members.php';
-        $filteredBoardMembers = array_values(array_filter(
-            $boardMembers,
-            static function (array $member) use ($search, $position, $districtId, $selectedDistrictNumber): bool {
-                if ($districtId === 'ex-officio' && $member['district_number'] !== null) {
-                    return false;
-                }
-
-                if (is_numeric($districtId) && (int) $member['district_number'] !== $selectedDistrictNumber) {
-                    return false;
-                }
-
-                $searchableText = implode(' ', [
-                    $member['display_name'],
-                    $member['position'],
-                    $member['district_name'] ?? '',
-                    $member['representation'] ?? '',
-                ]);
-                if ($search !== '' && stripos($searchableText, $search) === false) {
-                    return false;
-                }
-
-                return $position === '' || stripos($member['position'], $position) !== false;
-            }
-        ));
-        $regularMembers = array_values(array_filter(
-            $filteredBoardMembers,
-            static fn(array $member): bool => $member['district_number'] !== null
+        $memberStmt = $this->pdo->prepare("
+            SELECT sp.sp_member_id, sp.first_name, sp.middle_name, sp.last_name, sp.suffix,
+                   sp.photo_path AS image_path, sp.profile_slug, sp.position, sp.membership_type, sp.representation,
+                   sp.district_id, d.name AS district_name
+            FROM sp_members sp
+            LEFT JOIN districts d ON d.id = sp.district_id
+            WHERE " . implode(' AND ', $whereClauses) . "
+            ORDER BY d.district_number ASC, sp.sort_order ASC, sp.last_name ASC, sp.first_name ASC
+        ");
+        $memberStmt->execute($params);
+        $members = $memberStmt->fetchAll(PDO::FETCH_ASSOC);
+        $boardMembers = array_values(array_filter(
+            $members,
+            static fn(array $member): bool => $member['membership_type'] === 'board'
         ));
         $exOfficioMembers = array_values(array_filter(
-            $filteredBoardMembers,
-            static fn(array $member): bool => $member['district_number'] === null
+            $members,
+            static fn(array $member): bool => $member['membership_type'] === 'ex_officio'
+        ));
+        $sectoralRepresentatives = array_values(array_filter(
+            $members,
+            static fn(array $member): bool => $member['membership_type'] === 'sectoral'
+        ));
+        $secretariatMembers = array_values(array_filter(
+            $members,
+            static fn(array $member): bool => $member['membership_type'] === 'secretariat'
+        ));
+        $otherMembers = array_values(array_filter(
+            $members,
+            static fn(array $member): bool => $member['membership_type'] === 'na'
         ));
 
         $viceGovernorStmt = $this->pdo->query("
@@ -870,24 +886,41 @@ class PublicPortalController
     {
         $officialSlug = trim((string) ($_GET['official'] ?? ''));
         if ($officialSlug !== '') {
-            $boardMembers = require __DIR__ . '/../../data/public_board_members.php';
-            $officialMember = null;
-            foreach ($boardMembers as $candidate) {
-                $candidateSlug = pathinfo((string) $candidate['image_path'], PATHINFO_FILENAME);
-                if ($candidateSlug === $officialSlug) {
-                    $officialMember = $candidate;
-                    break;
-                }
-            }
+            $officialStmt = $this->pdo->prepare("
+                SELECT sp.sp_member_id, sp.first_name, sp.middle_name, sp.last_name, sp.suffix,
+                       sp.photo_path AS image_path, sp.profile_slug, sp.membership_type, sp.representation, sp.position,
+                       sp.biography, sp.education, sp.experience, sp.committees,
+                       d.name AS district_name
+                FROM sp_members sp
+                LEFT JOIN districts d ON d.id = sp.district_id
+                WHERE sp.profile_slug = ?
+                  AND sp.is_active = 1
+                  AND sp.is_deleted = 0
+                LIMIT 1
+            ");
+            $officialStmt->execute([$officialSlug]);
+            $officialMember = $officialStmt->fetch(PDO::FETCH_ASSOC) ?: null;
 
             if ($officialMember === null) {
                 http_response_code(404);
                 die('Member not found.');
             }
 
-            $profileDetails = require __DIR__ . '/../../data/public_member_profiles.php';
-            $officialMember = array_merge($officialMember, $profileDetails[$officialSlug] ?? []);
-            $pageTitle = 'Board Member: ' . $officialMember['display_name'];
+            $officialMember['display_name'] = trim(implode(' ', array_filter([
+                $officialMember['first_name'],
+                $officialMember['middle_name'],
+                $officialMember['last_name'],
+                $officialMember['suffix'],
+            ])));
+            foreach (['biography', 'education', 'experience', 'committees'] as $field) {
+                $decoded = json_decode((string) ($officialMember[$field] ?? '[]'), true);
+                $officialMember[$field] = is_array($decoded) ? $decoded : [];
+            }
+
+            $profileTitle = ($officialMember['membership_type'] ?? '') === 'secretariat'
+                ? $officialMember['position']
+                : 'Board Member';
+            $pageTitle = $profileTitle . ': ' . $officialMember['display_name'];
             ob_start();
             require __DIR__ . '/../../../resources/views/public/portal/board_member_profile.php';
             $content = ob_get_clean();

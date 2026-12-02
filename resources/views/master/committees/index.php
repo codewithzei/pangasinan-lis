@@ -4,6 +4,7 @@ ob_start();
 $success = $success ?? null;
 $error = $error ?? null;
 $pageTitle = $pageTitle ?? 'Committees Management';
+$headerTitle = $headerTitle ?? 'Committees';
 $pageSubtitle = $pageSubtitle ?? '';
 $totalCommittees = $totalCommittees ?? 0;
 $activeCommittees = $activeCommittees ?? 0;
@@ -20,14 +21,14 @@ $accent = $accent ?? 'primary';
 <div class="space-y-6">
 
     <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-8 sm:px-8">
-            <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div class="relative px-6 py-7 sm:px-8">
+            <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-3xl">
-                    <p class="text-sm font-medium text-blue-100">COMMITTEE MASTER DATA</p>
-                    <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">COMMITTEE MASTER DATA</p>
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                         <?= htmlspecialchars($pageTitle) ?>
                     </h1>
-                    <p class="mt-2 max-w-xl text-sm leading-6 text-blue-100">
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
                         <?= htmlspecialchars($pageSubtitle) ?>
                     </p>
                 </div>
@@ -99,54 +100,135 @@ $accent = $accent ?? 'primary';
         </div>
     </section>
 
-    <section class="rounded-2xl border border-gray-200 bg-white">
-        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+    <section id="master-committees-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <?php
+        $responsiveInboxId = 'master-committees-list';
+        $responsiveInboxLabels = ['Committee', 'Sort', 'Status', 'Actions'];
+        require __DIR__ . '/../../partials/responsive-inbox-table.php';
+        ?>
+        <style>
+            @media (max-width: 1279px) {
+                #master-committees-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
+                    position: static;
+                    display: flex;
+                    width: 100%;
+                    margin-top: 0.25rem;
+                    padding: 0.75rem 0 0;
+                    justify-content: flex-end;
+                    border-top: 1px solid #f3f4f6;
+                }
+                #master-committees-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:first-child {
+                    padding-right: 0;
+                }
+                #master-committees-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child > div {
+                    flex-direction: row;
+                    align-items: center;
+                    justify-content: flex-end;
+                }
+            }
+        </style>
+        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">Committees List</h2>
                 <p class="mt-1 text-xs text-gray-500">
                     <?= $totalRows ?> record<?= $totalRows !== 1 ? 's' : '' ?> found
                 </p>
             </div>
-            <form method="GET" action="<?= BASE_URL ?>/master/committees" class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div class="relative">
+            <form method="GET" action="<?= BASE_URL ?>/master/committees"
+                  class="hidden w-full min-w-0 flex-wrap items-center justify-end gap-2 2xl:flex 2xl:flex-1">
+                <div class="relative min-w-0 2xl:w-64 2xl:flex-none">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                     <input type="text" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Search committee name..."
-                        class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-64">
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </div>
-                <select name="status" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                    <option value="">All Status</option>
+                <select name="status"
+                        class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
+                    <option value="">All Statuses</option>
                     <option value="active" <?= $filterStatus === 'active' ? 'selected' : '' ?>>Active</option>
                     <option value="inactive" <?= $filterStatus === 'inactive' ? 'selected' : '' ?>>Inactive</option>
                 </select>
-                <button type="submit" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                <button type="submit"
+                        class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                     Filter
                 </button>
                 <?php if ($search !== '' || $filterStatus !== ''): ?>
                     <a href="<?= BASE_URL ?>/master/committees"
-                       class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition text-center">
+                       class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Clear
                     </a>
                 <?php endif; ?>
             </form>
+
+            <div class="flex min-w-0 items-center gap-2 2xl:hidden">
+                <form method="GET" action="<?= BASE_URL ?>/master/committees" class="relative min-w-0 flex-1">
+                    <input type="hidden" name="status" value="<?= htmlspecialchars((string)$filterStatus, ENT_QUOTES, 'UTF-8') ?>">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="search" name="search" value="<?= htmlspecialchars($search) ?>"
+                           placeholder="Search committees..."
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                </form>
+                <button type="button" data-inbox-filter-target="#master-committees-filter-sheet"
+                        aria-label="Open filters" aria-haspopup="dialog"
+                        class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
+                    </svg>
+                    <?php if ($filterStatus !== ''): ?>
+                        <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
+                    <?php endif; ?>
+                </button>
+            </div>
         </div>
 
+        <div id="master-committees-filter-sheet" class="fixed inset-0 z-50 hidden 2xl:hidden">
+            <button type="button" class="inbox-filter-backdrop absolute inset-0 bg-gray-950/40" aria-label="Close filters"></button>
+            <form method="GET" action="<?= BASE_URL ?>/master/committees" role="dialog" aria-modal="true"
+                  aria-labelledby="master-committees-filter-title"
+                  class="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl">
+                <input type="hidden" name="search" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                <div class="mb-5 flex items-center justify-between">
+                    <h3 id="master-committees-filter-title" class="font-semibold text-gray-900">Filters</h3>
+                    <button type="button" class="inbox-filter-close rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">Close</button>
+                </div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-committees-mobile-status">Status</label>
+                <select id="master-committees-mobile-status" name="status"
+                        class="mb-5 block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                    <option value="">All Statuses</option>
+                    <option value="active" <?= $filterStatus === 'active' ? 'selected' : '' ?>>Active</option>
+                    <option value="inactive" <?= $filterStatus === 'inactive' ? 'selected' : '' ?>>Inactive</option>
+                </select>
+                <div class="grid <?= $search !== '' || $filterStatus !== '' ? 'grid-cols-2' : 'grid-cols-1' ?> gap-3">
+                    <button type="submit" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:opacity-90">Apply Filters</button>
+                    <?php if ($search !== '' || $filterStatus !== ''): ?>
+                        <a href="<?= BASE_URL ?>/master/committees"
+                           class="flex w-full items-center justify-center rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50">Clear</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+        </div>
+        <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
+
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+            <table class="inbox-responsive-table w-full text-left text-sm">
+                <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
-                        <th class="px-6 py-3 font-medium">Committee</th>
-                        <th class="px-6 py-3 font-medium">Sort</th>
-                        <th class="px-6 py-3 font-medium">Status</th>
-                        <th class="px-6 py-3 font-medium text-right">Actions</th>
+                        <th class="px-6 py-3 font-bold">Committee</th>
+                        <th class="px-6 py-3 font-bold">Sort</th>
+                        <th class="px-6 py-3 font-bold">Status</th>
+                        <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($committees)): ?>
-                        <tr>
+                        <tr class="inbox-empty-row">
                             <td colspan="4" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -233,14 +315,14 @@ $accent = $accent ?? 'primary';
             </table>
         </div>
 
-        <?php if ($totalPages > 1): ?>
-        <div class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
+        <nav aria-label="Committees pagination"
+             class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row">
             <p class="text-xs text-gray-500">
                 Showing page <span class="font-medium text-gray-700"><?= $page ?></span> of
                 <span class="font-medium text-gray-700"><?= $totalPages ?></span>
                 (<?= $totalRows ?> total records)
             </p>
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center justify-center gap-1">
                 <?php
                 $query = [];
                 if ($search !== '') $query['search'] = $search;
@@ -249,6 +331,7 @@ $accent = $accent ?? 'primary';
                 ?>
                 <?php if ($page > 1): ?>
                     <a href="?page=<?= $page - 1 ?><?= $queryString ?>"
+                       aria-label="Previous page"
                        class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Prev
                     </a>
@@ -259,6 +342,7 @@ $accent = $accent ?? 'primary';
                 for ($i = $startPage; $i <= $endPage; $i++):
                 ?>
                     <a href="?page=<?= $i ?><?= $queryString ?>"
+                       aria-label="Page <?= $i ?>" <?= $i === $page ? 'aria-current="page"' : '' ?>
                        class="rounded-lg border px-3 py-1.5 text-sm font-medium transition <?= $i === $page
                            ? 'border-primary bg-primary text-white'
                            : 'border-gray-200 text-gray-700 hover:bg-gray-50' ?>">
@@ -267,13 +351,13 @@ $accent = $accent ?? 'primary';
                 <?php endfor; ?>
                 <?php if ($page < $totalPages): ?>
                     <a href="?page=<?= $page + 1 ?><?= $queryString ?>"
+                       aria-label="Next page"
                        class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Next
                     </a>
                 <?php endif; ?>
             </div>
-        </div>
-        <?php endif; ?>
+        </nav>
     </section>
 
 </div>

@@ -1940,6 +1940,47 @@ class PlenaryReadingController
             $resubmissionDetailQuery = '&' . http_build_query($detailContext);
         }
 
+        $isAdminHistoryView = $isResubmissionDetailView
+            && str_starts_with((string) ($_GET['source'] ?? ''), 'admin/');
+        if ($isAdminHistoryView) {
+            $adminHistorySource = (string) ($_GET['source'] ?? 'admin/routed');
+            if (!in_array($adminHistorySource, [
+                'admin/inbox',
+                'admin/routed',
+                'admin/communications',
+                'admin/filed',
+            ], true)) {
+                $adminHistorySource = 'admin/routed';
+            }
+            $documentHistoryBackRoute = $adminHistorySource;
+            $documentHistoryBackLabel = 'Back to Admin Documents';
+            $resubmissionSharedDetailRoute = 'admin/document-history';
+            $mfrSharedDetailRoute = 'admin/document-history';
+            $resubmissionDetailQuery = '&source=' . urlencode($adminHistorySource);
+            $mfrDetailQuery = '&source=' . urlencode($adminHistorySource);
+        }
+
+        $isSpsecHistoryView = $isResubmissionDetailView
+            && str_starts_with((string) ($_GET['source'] ?? ''), 'spsec/');
+        if ($isSpsecHistoryView) {
+            $spsecHistorySource = (string) ($_GET['source'] ?? 'spsec/routed');
+            if (!in_array($spsecHistorySource, [
+                'spsec/inbox',
+                'spsec/routed',
+                'spsec/communications',
+                'spsec/comm-inbox',
+                'spsec/comm-first-reading',
+            ], true)) {
+                $spsecHistorySource = 'spsec/routed';
+            }
+            $documentHistoryBackRoute = $spsecHistorySource;
+            $documentHistoryBackLabel = 'Back to SP Secretary Documents';
+            $resubmissionSharedDetailRoute = 'spsec/document-history';
+            $mfrSharedDetailRoute = 'spsec/document-history';
+            $resubmissionDetailQuery = '&source=' . urlencode($spsecHistorySource);
+            $mfrDetailQuery = '&source=' . urlencode($spsecHistorySource);
+        }
+
         $plenaryDetails = $this->fetchPlenaryDetails($documentId);
         $source         = $this->fetchDocumentSource($documentId);
         $authors        = $this->fetchAuthors($documentId, 'AUTHOR');

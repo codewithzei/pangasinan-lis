@@ -10,6 +10,7 @@ $attachments = $attachments ?? [];
 $routes = $routes ?? [];
 $checklistItems = $checklistItems ?? [];
 $pageTitle = $pageTitle ?? 'Document Details';
+$headerTitle = $headerTitle ?? 'Document Details';
 $pageSubtitle = $pageSubtitle ?? '';
 $detailBackUrl = $detailBackUrl ?? BASE_URL . '/receiving/routed-documents';
 $detailBackLabel = $detailBackLabel ?? 'Back to Routed Documents';

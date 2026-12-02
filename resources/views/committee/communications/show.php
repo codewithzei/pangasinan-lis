@@ -48,6 +48,7 @@ $communicationsBackUrl = match ($hearingOutcome) {
     default => BASE_URL . '/committee/communications',
 };
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

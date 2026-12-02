@@ -1,6 +1,8 @@
 <?php
 $photoUrl = BASE_URL . '/public/' . $officialMember['image_path'];
 $displayName = (string) $officialMember['display_name'];
+$honorific = ($officialMember['membership_type'] ?? '') === 'secretariat' ? 'Atty.' : 'Hon.';
+$initials = mb_strtoupper(mb_substr((string) $officialMember['first_name'], 0, 1) . mb_substr((string) $officialMember['last_name'], 0, 1));
 ?>
 
 <section class="portal-hero py-8 text-white sm:py-10">
@@ -13,14 +15,20 @@ $displayName = (string) $officialMember['display_name'];
             <span aria-current="page" class="text-white"><?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?></span>
         </nav>
         <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <img
-                src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
-                alt="Portrait of Hon. <?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?>"
-                class="h-96 w-full max-w-xs shrink-0 rounded-2xl border-4 border-white/30 bg-slate-100 object-contain shadow-lg"
-            />
+            <?php if (!empty($officialMember['image_path'])): ?>
+                <img
+                    src="<?= htmlspecialchars($photoUrl, ENT_QUOTES, 'UTF-8') ?>"
+                    alt="Portrait of <?= htmlspecialchars($honorific . ' ' . $displayName, ENT_QUOTES, 'UTF-8') ?>"
+                    class="h-96 w-full max-w-xs shrink-0 rounded-2xl border-4 border-white/30 bg-slate-100 object-contain shadow-lg"
+                />
+            <?php else: ?>
+                <div class="flex h-96 w-full max-w-xs shrink-0 items-center justify-center rounded-2xl border-4 border-white/30 bg-slate-100 text-5xl font-bold text-slate-400 shadow-lg">
+                    <?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endif; ?>
             <div>
                 <p class="text-sm font-semibold uppercase tracking-wide text-blue-100">Sangguniang Panlalawigan</p>
-                <h1 class="mt-1 font-serif text-3xl font-bold text-white sm:text-4xl">Hon. <?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?></h1>
+                <h1 class="mt-1 font-serif text-3xl font-bold text-white sm:text-4xl"><?= htmlspecialchars($honorific . ' ' . $displayName, ENT_QUOTES, 'UTF-8') ?></h1>
                 <p class="mt-2 text-blue-100"><?= htmlspecialchars((string) $officialMember['position'], ENT_QUOTES, 'UTF-8') ?></p>
                 <?php if (!empty($officialMember['district_name'])): ?>
                     <p class="mt-1 text-blue-100"><?= htmlspecialchars($officialMember['district_name'], ENT_QUOTES, 'UTF-8') ?></p>
@@ -39,7 +47,7 @@ $displayName = (string) $officialMember['display_name'];
             <dl class="mt-6 grid gap-5 border-t border-slate-100 pt-5 sm:grid-cols-2">
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Full name</dt>
-                    <dd class="mt-1 font-semibold text-slate-900">Hon. <?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?></dd>
+                    <dd class="mt-1 font-semibold text-slate-900"><?= htmlspecialchars($honorific . ' ' . $displayName, ENT_QUOTES, 'UTF-8') ?></dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Position</dt>
@@ -70,7 +78,7 @@ $displayName = (string) $officialMember['display_name'];
             <?php if (!empty($officialMember['education'])): ?>
                 <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                     <h2 class="font-serif text-xl font-bold text-blue-950">Education</h2>
-                    <ul class="mt-4 list-inside list-disc space-y-2 text-slate-700">
+                    <ul class="mt-4 list-outside list-disc space-y-2 pl-5 text-slate-700">
                         <?php foreach ($officialMember['education'] as $item): ?>
                             <li><?= htmlspecialchars($item, ENT_QUOTES, 'UTF-8') ?></li>
                         <?php endforeach; ?>
@@ -82,7 +90,7 @@ $displayName = (string) $officialMember['display_name'];
                     <h2 class="font-serif text-xl font-bold text-blue-950">Public Service and Experience</h2>
                     <?php foreach ($officialMember['experience'] as $category => $items): ?>
                         <h3 class="mt-4 text-sm font-bold text-blue-900"><?= htmlspecialchars($category, ENT_QUOTES, 'UTF-8') ?></h3>
-                        <ul class="mt-2 list-inside list-disc space-y-2 text-sm text-slate-700">
+                        <ul class="mt-2 list-outside list-disc space-y-2 pl-5 text-base text-slate-700">
                             <?php foreach ($items as $item): ?>
                                 <li><?= htmlspecialchars($item, ENT_QUOTES, 'UTF-8') ?></li>
                             <?php endforeach; ?>
@@ -97,7 +105,7 @@ $displayName = (string) $officialMember['display_name'];
                         <?php foreach ($officialMember['committees'] as $role => $committees): ?>
                             <div>
                                 <h3 class="text-sm font-bold text-blue-900"><?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8') ?></h3>
-                                <ul class="mt-2 list-inside list-disc space-y-2 text-sm text-slate-700">
+                                <ul class="mt-2 list-outside list-disc space-y-2 pl-5 text-base text-slate-700">
                                     <?php foreach ($committees as $committee): ?>
                                         <li><?= htmlspecialchars($committee, ENT_QUOTES, 'UTF-8') ?></li>
                                     <?php endforeach; ?>
@@ -108,7 +116,6 @@ $displayName = (string) $officialMember['display_name'];
                 </article>
             <?php endif; ?>
         </div>
-        <p class="mt-5 text-xs text-slate-500">These profile details and portraits are stored locally in the portal and do not update automatically.</p>
         <a href="<?= BASE_URL ?>/public/portal/members" class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-blue-800 hover:text-blue-950">
             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Back to SP Members
         </a>

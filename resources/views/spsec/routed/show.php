@@ -8,6 +8,7 @@ $attachments    = $attachments    ?? [];
 $routes         = $routes         ?? [];
 $assignments    = $assignments    ?? [];
 $pageTitle      = $pageTitle      ?? 'Routed Document Details';
+$headerTitle    = $headerTitle    ?? 'Document Details';
 $pageSubtitle = $pageSubtitle ?? '';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -88,6 +89,10 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
     <?php
     // MFR relationship links (Referenced Original Case / Related Motions)
     $mfrDetailRoute = 'spsec/inbox';
+    $mfrSharedDetailRoute = 'spsec/document-history';
+    $mfrDetailQuery = '&source=spsec%2Frouted';
+    $resubmissionSharedDetailRoute = 'spsec/document-history';
+    $resubmissionDetailQuery = '&source=spsec%2Frouted';
     $resubmissionTopMargin = 'mt-0';
     require __DIR__ . '/../../partials/resubmission-relationship.php';
     unset($resubmissionTopMargin);

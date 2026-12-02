@@ -38,6 +38,7 @@ function commCreateOld(array $old, string $key, string $fallback = ''): string
     return htmlspecialchars((string) ($old[$key] ?? $fallback));
 }
 
+$headerTitle = $headerTitle ?? 'Communications';
 ob_start();
 ?>
 

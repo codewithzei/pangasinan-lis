@@ -11,7 +11,14 @@ class CreateSpMembersTable
             last_name VARCHAR(100) NOT NULL,
             suffix VARCHAR(20) NULL,
             photo_path VARCHAR(500) NULL,
+            profile_slug VARCHAR(191) NULL,
+            representation VARCHAR(255) NULL,
+            biography JSON NULL,
+            education JSON NULL,
+            experience JSON NULL,
+            committees JSON NULL,
             position VARCHAR(150) NOT NULL,
+            membership_type VARCHAR(24) NOT NULL DEFAULT 'board',
             district_id BIGINT NULL,
             sort_order INT NOT NULL DEFAULT 0,
             is_active TINYINT(1) NOT NULL DEFAULT 1,
@@ -25,7 +32,8 @@ class CreateSpMembersTable
             INDEX idx_sp_members_district_id (district_id),
             INDEX idx_sp_members_is_active (is_active),
             INDEX idx_sp_members_is_deleted (is_deleted),
-            INDEX idx_sp_members_sort_order (sort_order)
+            INDEX idx_sp_members_sort_order (sort_order),
+            UNIQUE KEY uq_sp_members_profile_slug (profile_slug)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
         $pdo->exec($sql);

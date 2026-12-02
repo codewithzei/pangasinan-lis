@@ -1,4 +1,5 @@
 <?php
+$headerTitle = $headerTitle ?? 'Noted Documents';
 $tabLabels = [
     'ordinances'            => 'Provincial Ordinances',
     'resolutions'           => 'Provincial Resolutions',
@@ -11,7 +12,9 @@ if (!empty($includeCommunications)) {
     $tabLabels['communications'] = 'Communications';
 }
 $supportsNotedReturn = strpos($documentViewUrl, '/admin/inbox/show?id=') !== false
+    || strpos($documentViewUrl, '/admin/noted-documents/show?id=') !== false
     || strpos($documentViewUrl, '/spsec/inbox/show?id=') !== false
+    || strpos($documentViewUrl, '/spsec/noted-documents/show?id=') !== false
     || strpos($documentViewUrl, '/committee/noted-documents/show?id=') !== false;
 $showStatusFilter = $showStatusFilter ?? true;
 ?>

@@ -22,6 +22,7 @@ $search     = $search     ?? '';
 $caseStats = $caseStats ?? [];
 $detailsPendingFilter = $detailsPendingFilter ?? false;
 
+$headerTitle = $headerTitle ?? 'Cases';
 ob_start();
 ?>
 

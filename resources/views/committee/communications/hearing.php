@@ -60,6 +60,7 @@ $outcomeOptions = [
     ],
 ];
 
+$headerTitle = $headerTitle ?? 'Hearings';
 ob_start();
 ?>
 

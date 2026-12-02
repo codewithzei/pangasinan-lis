@@ -40,6 +40,7 @@ $sessionLabels = [
 $approvedCount = count(array_filter($adoptions, static fn(array $item): bool => $item['decision'] === 'APPROVED'));
 $disapprovedCount = count(array_filter($adoptions, static fn(array $item): bool => $item['decision'] === 'DISAPPROVED'));
 
+$headerTitle = $headerTitle ?? 'Report Details';
 ob_start();
 ?>
 <div class="detail-page space-y-6">

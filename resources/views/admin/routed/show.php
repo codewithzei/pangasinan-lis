@@ -8,6 +8,7 @@ $attachments    = $attachments    ?? [];
 $routes         = $routes         ?? [];
 $checklistItems = $checklistItems ?? [];
 $pageTitle      = $pageTitle      ?? 'Document Details';
+$headerTitle    = $headerTitle    ?? 'Document Details';
 $pageSubtitle   = $pageSubtitle   ?? '';
 
 // Helper: format phase keys to human-readable labels
@@ -74,6 +75,10 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
             <?php
 // MFR relationship links (Referenced Original Case / Related Motions)
 $mfrDetailRoute = 'admin/routed';
+$mfrSharedDetailRoute = 'admin/document-history';
+$mfrDetailQuery = '&source=admin%2Frouted';
+$resubmissionSharedDetailRoute = 'admin/document-history';
+$resubmissionDetailQuery = '&source=admin%2Frouted';
 $resubmissionTopMargin = 'mt-0';
 require __DIR__ . '/../../partials/resubmission-relationship.php';
 unset($resubmissionTopMargin);

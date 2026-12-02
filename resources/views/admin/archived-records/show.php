@@ -14,6 +14,7 @@
  */
 
 $record        = $record        ?? [];
+$headerTitle   = $headerTitle   ?? 'Document Details';
 $authors       = $authors       ?? [];
 $committees    = $committees    ?? [];
 $attachments   = $attachments   ?? [];

@@ -1195,6 +1195,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'admin/noted-documents/show' => [
+        'method'     => 'GET',
+        'controller' => 'Admin/AdminNotedDocumentsController',
+        'action'     => 'show',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     // -------------------------------------------------------------------------
     // Admin Routed Documents Routes
     // -------------------------------------------------------------------------
@@ -1451,6 +1458,13 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
+    'spsec/noted-documents/show' => [
+        'method'     => 'GET',
+        'controller' => 'Spsec/SpsecNotedDocumentsController',
+        'action'     => 'show',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
     // -------------------------------------------------------------------------
     // Committee Inbox Routes
     // -------------------------------------------------------------------------
@@ -1610,6 +1624,22 @@ return [
 
     // Shared read-only history page opened from Committee Hearings.
     'committee/hearing/document-history/show' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryReadingController',
+        'action'     => 'resubmissionShow',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
+    // Shared read-only history page opened from Admin document views.
+    'admin/document-history/show' => [
+        'method'     => 'GET',
+        'controller' => 'Plenary/PlenaryReadingController',
+        'action'     => 'resubmissionShow',
+        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
+    ],
+
+    // Shared read-only history page opened from SP Secretary document views.
+    'spsec/document-history/show' => [
         'method'     => 'GET',
         'controller' => 'Plenary/PlenaryReadingController',
         'action'     => 'resubmissionShow',

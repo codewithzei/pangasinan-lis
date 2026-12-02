@@ -20,6 +20,7 @@ $page       = $page       ?? 1;
 $totalPages = $totalPages ?? 1;
 $total      = $total      ?? 0;
 $errors     = $errors     ?? [];
+$headerTitle = $headerTitle ?? 'First Reading';
 
 ob_start();
 ?>

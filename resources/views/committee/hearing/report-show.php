@@ -31,6 +31,7 @@ $primaryDocStatus         = !empty($reportDocuments[0]['status']) ? $reportDocum
 $alreadyReturned          = !empty($report['returned_to_plenary_at']);
 $canReturnToPlenary       = !$alreadyReturned && $primaryDocStatus === 'Committee Report Created';
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

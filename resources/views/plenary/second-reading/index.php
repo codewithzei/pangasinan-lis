@@ -52,6 +52,7 @@ if ($documentTypeId > 0) {
     $paginationBaseQuery['doc_type'] = $documentTypeId;
 }
 
+$headerTitle = $headerTitle ?? 'Second Reading';
 ob_start();
 ?>
 

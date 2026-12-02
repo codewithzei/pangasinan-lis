@@ -26,6 +26,7 @@ $paginationSuffix = $paginationQuery !== [] ? '&' . http_build_query($pagination
 $firstRecord = $total > 0 ? (($page - 1) * $perPage) + 1 : 0;
 $lastRecord = min($page * $perPage, $total);
 
+$headerTitle = $headerTitle ?? 'Petitions';
 ob_start();
 ?>
 

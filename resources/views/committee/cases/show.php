@@ -89,6 +89,7 @@ function caseActionBadgeClass(string $actionType): string
     return $palettes[crc32($key) % count($palettes)];
 }
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 
@@ -137,6 +138,8 @@ ob_start();
             $outcomeRemarks = $case['final_outcome_remarks'] ?? null;
             $hasOutcome     = !empty($finalOutcome);
             $actionCount    = count($actions);
+            $canSetOutcome    = $caseDetailsComplete && $actionCount > 0;
+            $showFinalOutcome = $hasOutcome || $canSetOutcome;
 
             // Badge config per outcome
             $outcomeBadges = [
@@ -149,6 +152,7 @@ ob_start();
             $currentBadge = $hasOutcome ? ($outcomeBadges[$finalOutcome] ?? $outcomeBadges['NOTED']) : null;
             ?>
 
+            <?php if ($showFinalOutcome): ?>
             <div class="rounded-2xl border border-gray-200 bg-white p-6" id="finalOutcomeSection">
                 <div class="mb-5 flex items-center justify-between">
                     <div>
@@ -291,29 +295,6 @@ ob_start();
                 <?php else: ?>
                     <!-- ── Not yet finalized — show the form ──────────────── -->
 
-                            <?php if (!$caseDetailsComplete): ?>
-                                <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 mb-4">
-                                    <p class="text-sm text-amber-800">
-                                        Complete and save the required case details before setting a final outcome.
-                                    </p>
-                                </div>
-                            <?php elseif ($actionCount === 0): ?>
-                        <!-- Blocked: no timeline actions yet -->
-                        <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 mb-4">
-                            <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-500" fill="none"
-                                 stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0
-                                         2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464
-                                         0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                            </svg>
-                            <p class="text-sm text-amber-800">
-                                You must add at least one <strong>timeline action</strong> before
-                                finalizing the case.
-                            </p>
-                        </div>
-                    <?php endif; ?>
-
                     <form method="POST"
                           action="<?= BASE_URL ?>/committee/cases/outcome"
                           id="outcomeForm"
@@ -383,6 +364,7 @@ ob_start();
                 <?php endif; ?>
 
             </div><!-- /final outcome section -->
+            <?php endif; ?>
 
             <?php
             // MFR relationship links — Cases show related MFRs; use committee/inbox for document detail links

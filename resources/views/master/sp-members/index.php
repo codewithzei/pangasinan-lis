@@ -4,6 +4,7 @@ ob_start();
 $success           = $success           ?? null;
 $error             = $error             ?? null;
 $pageTitle         = $pageTitle         ?? 'SP Members Management';
+$headerTitle       = $headerTitle       ?? 'SP Member';
 $pageSubtitle      = $pageSubtitle      ?? '';
 $totalSpMembers    = $totalSpMembers    ?? 0;
 $activeSpMembers   = $activeSpMembers   ?? 0;
@@ -25,14 +26,14 @@ $accent            = $accent            ?? 'primary';
 
     <!-- HERO -->
     <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="relative px-6 py-8 sm:px-8">
-            <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div class="relative px-6 py-7 sm:px-8">
+            <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-3xl">
-                    <p class="text-sm font-medium text-blue-100">SP MEMBERS MASTER DATA</p>
-                    <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">SP MEMBERS MASTER DATA</p>
+                    <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                         <?= htmlspecialchars($pageTitle) ?>
                     </h1>
-                    <p class="mt-2 max-w-xl text-sm leading-6 text-blue-100">
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
                         <?= htmlspecialchars($pageSubtitle) ?>
                     </p>
                 </div>
@@ -108,31 +109,60 @@ $accent            = $accent            ?? 'primary';
     </section>
 
     <!-- TABLE SECTION -->
-    <section class="rounded-2xl border border-gray-200 bg-white">
-        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+    <section id="master-sp-members-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <?php
+        $responsiveInboxId = 'master-sp-members-list';
+        $responsiveInboxLabels = ['Member', 'Position', 'District', 'Sort', 'Status', 'Actions'];
+        require __DIR__ . '/../../partials/responsive-inbox-table.php';
+        ?>
+        <style>
+            @media (max-width: 1279px) {
+                #master-sp-members-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child {
+                    position: static;
+                    display: flex;
+                    width: 100%;
+                    margin-top: 0.25rem;
+                    padding: 0.75rem 0 0;
+                    justify-content: flex-end;
+                    border-top: 1px solid #f3f4f6;
+                }
+                #master-sp-members-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:first-child {
+                    padding-right: 0;
+                }
+                #master-sp-members-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child > div {
+                    flex-direction: row;
+                    align-items: center;
+                    justify-content: flex-end;
+                }
+            }
+        </style>
+        <div class="flex flex-col gap-4 border-b border-gray-100 px-6 py-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div>
                 <h2 class="font-semibold text-gray-900">SP Members List</h2>
                 <p class="mt-1 text-xs text-gray-500">
                     <?= $totalRows ?> record<?= $totalRows !== 1 ? 's' : '' ?> found
                 </p>
             </div>
-            <form method="GET" action="<?= BASE_URL ?>/master/sp-members" class="flex flex-wrap items-center gap-3">
-                <div class="relative">
+            <form method="GET" action="<?= BASE_URL ?>/master/sp-members"
+                  class="hidden w-full min-w-0 flex-wrap items-center justify-end gap-2 2xl:flex 2xl:flex-1">
+                <div class="relative min-w-0 2xl:w-64 2xl:flex-none">
                     <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
                          fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                     <input type="text" name="search" value="<?= htmlspecialchars($search) ?>"
-                           placeholder="Search by name..."
-                           class="w-full rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-48">
+                           placeholder="Search by member or position..."
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </div>
-                <select name="status" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                    <option value="">All Status</option>
+                <select name="status"
+                        class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
+                    <option value="">All Statuses</option>
                     <option value="active"   <?= $filterStatus === 'active'   ? 'selected' : '' ?>>Active</option>
                     <option value="inactive" <?= $filterStatus === 'inactive' ? 'selected' : '' ?>>Inactive</option>
                 </select>
-                <select name="district_id" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <select name="district_id"
+                        class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
                     <option value="">All Districts</option>
                     <?php foreach ($districts as $d): ?>
                         <option value="<?= (int)$d['id'] ?>" <?= (int)$filterDistrict === (int)$d['id'] ? 'selected' : '' ?>>
@@ -140,7 +170,8 @@ $accent            = $accent            ?? 'primary';
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <select name="position" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <select name="position"
+                        class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 2xl:w-auto 2xl:flex-none">
                     <option value="">All Positions</option>
                     <?php foreach ($positions as $pos): ?>
                         <option value="<?= htmlspecialchars($pos['name']) ?>" <?= $filterPosition === $pos['name'] ? 'selected' : '' ?>>
@@ -148,28 +179,103 @@ $accent            = $accent            ?? 'primary';
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                <button type="submit"
+                        class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                     Filter
                 </button>
                 <?php if ($search !== '' || $filterStatus !== '' || $filterDistrict > 0 || $filterPosition !== ''): ?>
                     <a href="<?= BASE_URL ?>/master/sp-members"
-                       class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition text-center">
+                       class="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
                         Clear
                     </a>
                 <?php endif; ?>
             </form>
+
+            <div class="flex min-w-0 items-center gap-2 2xl:hidden">
+                <form method="GET" action="<?= BASE_URL ?>/master/sp-members" class="relative min-w-0 flex-1">
+                    <input type="hidden" name="status" value="<?= htmlspecialchars((string)$filterStatus, ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="district_id" value="<?= (int)$filterDistrict ?>">
+                    <input type="hidden" name="position" value="<?= htmlspecialchars($filterPosition, ENT_QUOTES, 'UTF-8') ?>">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="search" name="search" value="<?= htmlspecialchars($search) ?>"
+                           placeholder="Search members..."
+                           class="block w-full min-w-0 rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                </form>
+                <button type="button" data-inbox-filter-target="#master-sp-members-filter-sheet"
+                        aria-label="Open filters" aria-haspopup="dialog"
+                        class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18M6 12h12m-9 8h6"/>
+                    </svg>
+                    <?php if ($filterStatus !== '' || $filterDistrict > 0 || $filterPosition !== ''): ?>
+                        <span class="absolute right-1 top-1 h-2 w-2 rounded-full bg-primary"></span>
+                    <?php endif; ?>
+                </button>
+            </div>
         </div>
 
+        <div id="master-sp-members-filter-sheet" class="fixed inset-0 z-50 hidden 2xl:hidden">
+            <button type="button" class="inbox-filter-backdrop absolute inset-0 bg-gray-950/40" aria-label="Close filters"></button>
+            <form method="GET" action="<?= BASE_URL ?>/master/sp-members" role="dialog" aria-modal="true"
+                  aria-labelledby="master-sp-members-filter-title"
+                  class="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl">
+                <input type="hidden" name="search" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                <div class="mb-5 flex items-center justify-between">
+                    <h3 id="master-sp-members-filter-title" class="font-semibold text-gray-900">Filters</h3>
+                    <button type="button" class="inbox-filter-close rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-gray-100">Close</button>
+                </div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-sp-members-mobile-status">Status</label>
+                <select id="master-sp-members-mobile-status" name="status"
+                        class="mb-4 block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                    <option value="">All Statuses</option>
+                    <option value="active" <?= $filterStatus === 'active' ? 'selected' : '' ?>>Active</option>
+                    <option value="inactive" <?= $filterStatus === 'inactive' ? 'selected' : '' ?>>Inactive</option>
+                </select>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-sp-members-mobile-district">District</label>
+                <select id="master-sp-members-mobile-district" name="district_id"
+                        class="mb-4 block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                    <option value="">All Districts</option>
+                    <?php foreach ($districts as $d): ?>
+                        <option value="<?= (int)$d['id'] ?>" <?= (int)$filterDistrict === (int)$d['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($d['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700" for="master-sp-members-mobile-position">Position</label>
+                <select id="master-sp-members-mobile-position" name="position"
+                        class="mb-5 block w-full min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-800">
+                    <option value="">All Positions</option>
+                    <?php foreach ($positions as $pos): ?>
+                        <option value="<?= htmlspecialchars($pos['name'], ENT_QUOTES, 'UTF-8') ?>" <?= $filterPosition === $pos['name'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($pos['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <div class="grid <?= $search !== '' || $filterStatus !== '' || $filterDistrict > 0 || $filterPosition !== '' ? 'grid-cols-2' : 'grid-cols-1' ?> gap-3">
+                    <button type="submit" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:opacity-90">Apply Filters</button>
+                    <?php if ($search !== '' || $filterStatus !== '' || $filterDistrict > 0 || $filterPosition !== ''): ?>
+                        <a href="<?= BASE_URL ?>/master/sp-members"
+                           class="flex w-full items-center justify-center rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50">Clear</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+        </div>
+        <?php require __DIR__ . '/../../partials/inbox-mobile-filter-script.php'; ?>
+
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
-                    <tr>
-                        <th class="px-6 py-3 font-medium">Member</th>
-                        <th class="px-6 py-3 font-medium">Position</th>
-                        <th class="px-6 py-3 font-medium">District</th>
-                        <th class="px-6 py-3 font-medium">Sort</th>
-                        <th class="px-6 py-3 font-medium">Status</th>
-                        <th class="px-6 py-3 font-medium text-right">Actions</th>
+            <table class="inbox-responsive-table w-full text-left text-sm">
+                <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
+                    <tr class="inbox-empty-row">
+                        <th class="px-6 py-3 font-bold">Member</th>
+                        <th class="px-6 py-3 font-bold">Position</th>
+                        <th class="px-6 py-3 font-bold">District</th>
+                        <th class="px-6 py-3 font-bold">Sort</th>
+                        <th class="px-6 py-3 font-bold">Status</th>
+                        <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -198,7 +304,7 @@ $accent            = $accent            ?? 'primary';
                             $suffix     = $sm['suffix'] ?? null;
                             $initials   = mb_strtoupper(mb_substr($sm['first_name'], 0, 1) . mb_substr($sm['last_name'], 0, 1));
                             $hasPhoto   = !empty($sm['photo_path']);
-                            $displayName = $fullName . ($suffix ? ' ' . $suffix : '');
+                            $displayName = (($sm['membership_type'] ?? 'board') === 'secretariat' ? 'Atty. ' : '') . $fullName;
                         ?>
                         <tr class="hover:bg-gray-50/50 transition">
                             <!-- Member -->
@@ -206,7 +312,7 @@ $accent            = $accent            ?? 'primary';
                                 <div class="flex items-center gap-3">
                                     <?php if ($hasPhoto): ?>
                                         <img src="<?= BASE_URL ?>/public/<?= htmlspecialchars($sm['photo_path']) ?>"
-                                             alt="<?= htmlspecialchars($fullName) ?>"
+                                             alt="<?= htmlspecialchars($displayName) ?>"
                                              class="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-gray-200">
                                     <?php else: ?>
                                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold text-sm select-none">
@@ -214,7 +320,7 @@ $accent            = $accent            ?? 'primary';
                                         </div>
                                     <?php endif; ?>
                                     <div class="font-medium text-gray-900">
-                                        <?= htmlspecialchars($fullName) ?>
+                                        <?= htmlspecialchars($displayName) ?>
                                         <?php if ($suffix): ?>
                                             <span class="ml-1 inline-flex items-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
                                                 <?= htmlspecialchars($suffix) ?>
@@ -225,9 +331,20 @@ $accent            = $accent            ?? 'primary';
                             </td>
                             <!-- Position -->
                             <td class="px-6 py-4">
-                                <span class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                                    <?= htmlspecialchars($sm['position']) ?>
-                                </span>
+                                <div class="flex flex-col items-start gap-1">
+                                    <span class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                                        <?= htmlspecialchars($sm['position']) ?>
+                                    </span>
+                                    <?php if (($sm['membership_type'] ?? 'board') === 'ex_officio'): ?>
+                                        <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600">Ex-Officio</span>
+                                    <?php elseif (($sm['membership_type'] ?? 'board') === 'sectoral' && strcasecmp($sm['position'], 'Sectoral Representative') !== 0): ?>
+                                        <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600">Sectoral Representative</span>
+                                    <?php elseif (($sm['membership_type'] ?? 'board') === 'secretariat'): ?>
+                                        <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600">Secretariat</span>
+                                    <?php elseif (($sm['membership_type'] ?? 'board') === 'na'): ?>
+                                        <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600">N/A</span>
+                                    <?php endif; ?>
+                                </div>
                             </td>
                             <!-- District -->
                             <td class="px-6 py-4">
@@ -310,7 +427,7 @@ $accent            = $accent            ?? 'primary';
                 <span class="font-medium text-gray-700"><?= $totalPages ?></span>
                 (<?= $totalRows ?> total records)
             </p>
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center justify-center gap-1">
                 <?php
                 $query = [];
                 if ($search !== '')         $query['search']      = $search;
@@ -464,8 +581,20 @@ $accent            = $accent            ?? 'primary';
                     </div>
                 </div>
 
-                <!-- District + Sort Order -->
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <!-- Member Type, District + Sort Order -->
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-gray-700" for="smMembershipType">Member Type</label>
+                        <select name="membership_type" id="smMembershipType"
+                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <option value="na" <?= old('membership_type', 'na') === 'na' ? 'selected' : '' ?>>N/A</option>
+                            <option value="board" <?= old('membership_type') === 'board' ? 'selected' : '' ?>>Board Member</option>
+                            <option value="ex_officio" <?= old('membership_type') === 'ex_officio' ? 'selected' : '' ?>>Ex-Officio Member</option>
+                            <option value="sectoral" <?= old('membership_type') === 'sectoral' ? 'selected' : '' ?>>Sectoral Representative</option>
+                            <option value="secretariat" <?= old('membership_type') === 'secretariat' ? 'selected' : '' ?>>Secretariat</option>
+                        </select>
+                        <p class="mt-1 text-[11px] text-gray-500">Choose N/A when no member type applies; these members appear under Other Members.</p>
+                    </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-semibold text-gray-700">District</label>
                         <select name="district_id" id="smDistrictId"
@@ -485,6 +614,46 @@ $accent            = $accent            ?? 'primary';
                                min="0" value="<?= old('sort_order', '0') ?>"
                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                         <p class="mt-1 text-[11px] text-gray-500">Members with lower values appear first.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4 rounded-xl border border-gray-200 p-4">
+                    <div>
+                        <label for="smProfileSlug" class="mb-1.5 block text-xs font-semibold text-gray-700">Public profile URL slug</label>
+                        <input type="text" name="profile_slug" id="smProfileSlug"
+                               value="<?= old('profile_slug') ?>" placeholder="Generated from the member name if blank"
+                               class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        <p class="mt-1 text-[11px] text-gray-500">Used by public profile links. Use letters, numbers, and hyphens.</p>
+                    </div>
+                    <div>
+                        <label for="smRepresentation" class="mb-1.5 block text-xs font-semibold text-gray-700">Representation</label>
+                        <input type="text" name="representation" id="smRepresentation"
+                               value="<?= old('representation') ?>" placeholder="e.g. ABC President"
+                               class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    </div>
+                    <div>
+                        <label for="smBiography" class="mb-1.5 block text-xs font-semibold text-gray-700">Biography</label>
+                        <textarea name="biography" id="smBiography" rows="4"
+                                  placeholder="Separate paragraphs with a blank line."
+                                  class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= old('biography') ?></textarea>
+                    </div>
+                    <div>
+                        <label for="smEducation" class="mb-1.5 block text-xs font-semibold text-gray-700">Education</label>
+                        <textarea name="education" id="smEducation" rows="4"
+                                  placeholder="Enter one school or qualification per line."
+                                  class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= old('education') ?></textarea>
+                    </div>
+                    <div>
+                        <label for="smExperience" class="mb-1.5 block text-xs font-semibold text-gray-700">Public service and experience</label>
+                        <textarea name="experience" id="smExperience" rows="5"
+                                  placeholder="One entry per line: Category | role or experience"
+                                  class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= old('experience') ?></textarea>
+                    </div>
+                    <div>
+                        <label for="smCommittees" class="mb-1.5 block text-xs font-semibold text-gray-700">Committee assignments</label>
+                        <textarea name="committees" id="smCommittees" rows="5"
+                                  placeholder="One entry per line: Role | committee name"
+                                  class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= old('committees') ?></textarea>
                     </div>
                 </div>
 
@@ -737,8 +906,15 @@ function resetSpMemberForm() {
     document.getElementById('smLastName').value          = '';
     document.getElementById('smSuffix').value            = '';
     document.getElementById('smPosition').value          = '';
+    document.getElementById('smMembershipType').value    = 'na';
     document.getElementById('smDistrictId').value        = '';
     document.getElementById('smSortOrder').value         = '0';
+    document.getElementById('smProfileSlug').value       = '';
+    document.getElementById('smRepresentation').value    = '';
+    document.getElementById('smBiography').value         = '';
+    document.getElementById('smEducation').value         = '';
+    document.getElementById('smExperience').value        = '';
+    document.getElementById('smCommittees').value         = '';
     document.getElementById('smIsActive').checked        = true;
     // Reset photo preview
     document.getElementById('smPhotoPreviewImg').src = '';
@@ -801,6 +977,13 @@ document.addEventListener('keydown', e => {
     }
 });
 
+function profileGroupsToLines(groups) {
+    if (!groups || typeof groups !== 'object' || Array.isArray(groups)) return '';
+    return Object.entries(groups)
+        .flatMap(([category, items]) => Array.isArray(items) ? items.map(item => `${category} | ${item}`) : [])
+        .join('\n');
+}
+
 /* ------------------------------------------------------------------ */
 /* Edit SP Member — AJAX populate (canonical pattern: set data first,  */
 /* then open modal directly without calling resetSpMemberForm)         */
@@ -825,8 +1008,15 @@ async function editSpMember(id) {
         document.getElementById('smLastName').value          = d.last_name   ?? '';
         document.getElementById('smSuffix').value            = d.suffix      ?? '';
         document.getElementById('smPosition').value          = d.position    ?? '';
+        document.getElementById('smMembershipType').value    = d.membership_type ?? 'na';
         document.getElementById('smDistrictId').value        = d.district_id ?? '';
         document.getElementById('smSortOrder').value         = d.sort_order  ?? 0;
+        document.getElementById('smProfileSlug').value       = d.profile_slug ?? '';
+        document.getElementById('smRepresentation').value    = d.representation ?? '';
+        document.getElementById('smBiography').value         = Array.isArray(d.biography) ? d.biography.join('\n\n') : '';
+        document.getElementById('smEducation').value         = Array.isArray(d.education) ? d.education.join('\n') : '';
+        document.getElementById('smExperience').value        = profileGroupsToLines(d.experience);
+        document.getElementById('smCommittees').value        = profileGroupsToLines(d.committees);
         document.getElementById('smIsActive').checked        = !!parseInt(d.is_active);
 
         // Photo preview

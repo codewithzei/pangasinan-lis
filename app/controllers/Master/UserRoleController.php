@@ -28,12 +28,18 @@ class UserRoleController
             $params[] = "%{$search}%";
         }
 
+        if (in_array($filterStatus, ['active', 'inactive'], true)) {
+            $whereClauses[] = 'r.is_active = ?';
+            $params[] = $filterStatus === 'active' ? 1 : 0;
+        }
+
         $whereSql = implode(' AND ', $whereClauses);
 
         $countStmt = $this->pdo->prepare("SELECT COUNT(*) FROM roles r WHERE $whereSql");
         $countStmt->execute($params);
         $totalRows = (int)$countStmt->fetchColumn();
         $totalPages = max(1, (int)ceil($totalRows / $perPage));
+        $page = min($page, $totalPages);
         $offset = ($page - 1) * $perPage;
 
         $sql = "SELECT r.* FROM roles r

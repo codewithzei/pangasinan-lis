@@ -1,4 +1,5 @@
 <?php
+$headerTitle = $headerTitle ?? 'Documents';
 ob_start();
 $h = static fn(mixed $value): string => htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 $selected = static fn(string $field, mixed $value): string => (string)($formData[$field] ?? '') === (string)$value ? 'selected' : '';
@@ -363,18 +364,20 @@ $renderLegislativeEditors = static function (string $title, array $tables) use (
 ?>
 <div class="space-y-6">
     <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
-        <div class="flex flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.16em] text-blue-100">Super Admin · Document Registry</p>
+        <div class="relative flex flex-col gap-6 px-6 py-7 sm:flex-row sm:items-end sm:justify-between sm:px-8">
+            <div class="relative z-10 max-w-3xl">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-100">Super Admin · Document Registry</p>
                 <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Correction Workspace</h1>
-                <p class="mt-2 text-sm leading-6 text-blue-100"><?= $h($document['tracking_number']) ?> · Correct accidental spelling or selection errors while preserving workflow history.</p>
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-blue-100"><?= $h($document['tracking_number']) ?> · Correct accidental spelling or selection errors while preserving workflow history.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="relative z-10 flex flex-wrap items-center gap-3">
                 <span class="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white">
                     <?= $h($document['status_name'] ?? 'Status unavailable') ?>
                 </span>
                 <a href="<?= BASE_URL ?>/master/documents" class="inline-flex justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow-sm transition hover:bg-blue-50">Back to registry</a>
             </div>
+            <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
+            <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         </div>
     </section>
 

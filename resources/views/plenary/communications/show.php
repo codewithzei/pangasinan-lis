@@ -14,7 +14,7 @@
 $document     = $document     ?? [];
 $firstReading = $firstReading ?? [];
 $routes       = $routes       ?? [];
-
+$headerTitle  = $headerTitle  ?? 'Document Details';
 $documentId = (int) ($document['id'] ?? 0);
 $decision   = $firstReading['decision'] ?? '';
 

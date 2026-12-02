@@ -58,6 +58,7 @@ class SystemLogController
         $countStmt->execute($params);
         $totalRows = (int)$countStmt->fetchColumn();
         $totalPages = max(1, (int)ceil($totalRows / $perPage));
+        $page = min($page, $totalPages);
         $offset = ($page - 1) * $perPage;
 
         $sql = "SELECT sl.*, ua.username as user_username, ui.first_name, ui.last_name

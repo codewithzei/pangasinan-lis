@@ -7,6 +7,7 @@ $routes      = $routes      ?? [];
 $assignments = $assignments ?? [];
 $documentEvents = $documentEvents ?? [];
 $pageTitle   = $pageTitle   ?? 'Communication Details';
+$headerTitle = $headerTitle ?? 'Document Details';
 $pageSubtitle = $pageSubtitle ?? '';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -88,11 +89,9 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
         <!-- ── Left / main column ─────────────────────────────────────────────── -->
-        <div class="order-2 flex flex-col gap-6 lg:order-1 lg:col-span-2">
+        <div class="order-1 flex flex-col gap-6 lg:col-span-2">
 
             <!-- Document Information ──────────────────────────────────────────── -->
-            <?php require __DIR__ . '/../../partials/resubmission-relationship.php'; ?>
-
             <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                 <h2 class="text-base font-semibold text-gray-900">Document Information</h2>
 
@@ -184,6 +183,12 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
                     <?php endif; ?>
                 </div>
             </section>
+
+            <?php
+            $resubmissionSharedDetailRoute = 'spsec/document-history';
+            $resubmissionDetailQuery = '&source=spsec%2Fcommunications';
+            require __DIR__ . '/../../partials/resubmission-relationship.php';
+            ?>
 
             <!-- Source Information ────────────────────────────────────────────── -->
             <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -431,8 +436,64 @@ $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_
         </div><!-- /main column -->
 
         <!-- ── Right / sidebar column ─────────────────────────────────────────── -->
-        <div class="order-1 space-y-6 lg:order-2">
+        <div class="order-2 space-y-6">
 
+            <!-- Checklist -->
+            <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <h2 class="text-base font-semibold text-gray-900">Checklist</h2>
+
+                <?php if (empty($checklistItems)): ?>
+                    <div class="mt-4 py-6 text-center">
+                        <svg class="mx-auto h-10 w-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
+                                     M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                        <p class="mt-2 text-xs text-gray-500">No checklist items</p>
+                    </div>
+                <?php else: ?>
+                    <div class="mt-4 space-y-2">
+                        <?php foreach ($checklistItems as $item): ?>
+                            <div class="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                <div class="flex h-5 items-center">
+                                    <?php if ($item['is_completed']): ?>
+                                        <svg class="h-5 w-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd"
+                                                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414
+                                                     L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                                                  clip-rule="evenodd"/>
+                                        </svg>
+                                    <?php else: ?>
+                                        <svg class="h-5 w-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd"
+                                                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-2a6 6 0 100-12 6 6 0 000 12z"
+                                                  clip-rule="evenodd"/>
+                                        </svg>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-gray-900">
+                                        <?= htmlspecialchars($item['checklist_name']) ?>
+                                    </p>
+                                    <?php if (!empty($item['checklist_description'])): ?>
+                                        <p class="mt-0.5 text-xs text-gray-500">
+                                            <?= htmlspecialchars($item['checklist_description']) ?>
+                                        </p>
+                                    <?php endif; ?>
+                                    <?php if ($item['is_completed'] && !empty($item['completed_at'])): ?>
+                                        <p class="mt-1 text-xs text-green-600">
+                                            Completed on <?= htmlspecialchars(date('M j, Y', strtotime($item['completed_at']))) ?>
+                                            <?php if (!empty($item['completed_by_username'])): ?>
+                                                by <?= htmlspecialchars($item['completed_by_username']) ?>
+                                            <?php endif; ?>
+                                        </p>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
 
             <!-- Metadata ─────────────────────────────────────────────────────── -->
             <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">

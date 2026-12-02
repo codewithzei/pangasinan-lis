@@ -2,6 +2,7 @@
 ob_start();
 
 $pageTitle = $pageTitle ?? 'Routed Documents';
+$headerTitle = $headerTitle ?? "Routed Documents";
 $pageSubtitle = $pageSubtitle ?? '';
 $totalDocuments = $totalDocuments ?? 0;
 $pendingDocuments = $pendingDocuments ?? 0;

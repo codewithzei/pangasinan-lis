@@ -52,6 +52,7 @@ $existingCommitteeIds = array_map('intval', array_column($docCommittees, 'commit
 // Has a final (non-deferred) second reading been recorded?
 $hasFinalSecondReading = $secondReading && in_array($secondReading['action'], ['APPROVED', 'WITHDRAWN'], true);
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

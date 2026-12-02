@@ -24,6 +24,7 @@ $routes         = $routes         ?? [];
 $checklistItems = $checklistItems ?? [];
 $documentEvents = $documentEvents ?? [];
 $pageTitle      = $pageTitle      ?? 'Finalized Document Details';
+$headerTitle    = $headerTitle    ?? 'Document Details';
 $pageSubtitle   = $pageSubtitle   ?? '';
 
 $statusBadgeColor = !empty($document['status_badge_color']) ? $document['status_badge_color'] : '#6B7280';
@@ -117,6 +118,10 @@ function _ss_typeLabel(string $type): string
             <!-- Document Information -->
             <?php
             $resubmissionTopMargin = 'mt-0';
+            $resubmissionSharedDetailRoute = 'admin/document-history';
+            $resubmissionDetailQuery = '&source=admin%2Ffiled';
+            $mfrSharedDetailRoute = 'admin/document-history';
+            $mfrDetailQuery = '&source=admin%2Ffiled';
             require __DIR__ . '/../../partials/resubmission-relationship.php';
             unset($resubmissionTopMargin);
             $mfrDetailRoute = 'admin/routed';

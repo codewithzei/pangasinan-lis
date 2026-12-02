@@ -27,6 +27,7 @@ $total        = $total        ?? 0;
 $documentTypeId = $documentTypeId ?? 0;
 $documentTypes  = $documentTypes ?? [];
 $typeFilterQuery = $documentTypeId > 0 ? '&document_type_id=' . (int) $documentTypeId : '';
+$headerTitle = $headerTitle ?? 'Inbox';
 
 ob_start();
 ?>

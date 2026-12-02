@@ -47,6 +47,7 @@ function committeeCommunicationsUrl(string $tab, string $search = '', int $page 
         . ($params ? '?' . http_build_query($params) : '');
 }
 
+$headerTitle = $headerTitle ?? 'Communications';
 ob_start();
 ?>
 

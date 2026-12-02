@@ -25,6 +25,7 @@ $events           = $events           ?? [];
 $revisions        = $revisions        ?? [];
 $commCategories   = $commCategories   ?? [];
 $resubmissionReference = $resubmissionReference ?? null;
+$headerTitle = $headerTitle ?? 'Document Details';
 
 $documentId      = (int) ($document['id'] ?? 0);
 $trackingNumber  = $document['tracking_number'] ?? '';
@@ -171,9 +172,92 @@ ob_start();
             <?php
 // MFR relationship links (Referenced Original Case / Related Motions)
 $mfrDetailRoute = 'admin/inbox';
+$mfrSharedDetailRoute = 'admin/document-history';
+$mfrDetailQuery = '&source=admin%2Finbox';
+$resubmissionSharedDetailRoute = 'admin/document-history';
+$resubmissionDetailQuery = '&source=admin%2Finbox';
 require __DIR__ . '/../../partials/resubmission-relationship.php';
 require __DIR__ . '/../../partials/mfr-relationship.php';
 ?>
+
+            <!-- Document information -------------------------------------->
+            <section class="rounded-2xl border border-gray-200 bg-white p-6">
+                <h2 class="mb-4 text-base font-semibold text-gray-900">Document Information</h2>
+                <dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Tracking Number</dt>
+                        <dd class="mt-1 break-words text-sm font-medium text-gray-900"><?= htmlspecialchars($trackingNumber ?: '—') ?></dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Document Type</dt>
+                        <dd class="mt-1">
+                            <?php if (!empty($document['document_type_name'])):
+                                $documentTypeColor = $document['document_type_badge_color'] ?? '#2563EB'; ?>
+                                <span class="inline-flex max-w-full break-words rounded-full px-2.5 py-1 text-xs font-semibold"
+                                      style="background-color: <?= htmlspecialchars($documentTypeColor) ?>1a; color: <?= htmlspecialchars($documentTypeColor) ?>;">
+                                    <?= htmlspecialchars($document['document_type_name']) ?>
+                                </span>
+                            <?php else: ?>
+                                <span class="text-sm text-gray-400">—</span>
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Date &amp; Time Received</dt>
+                        <dd class="mt-1 text-sm text-gray-800">
+                            <?php if (!empty($document['date_received'])): ?>
+                                <?= htmlspecialchars(date('F j, Y', strtotime($document['date_received']))) ?>
+                                <?php if (!empty($document['time_received'])): ?>
+                                    <span class="text-gray-500">at <?= htmlspecialchars(date('g:i A', strtotime($document['time_received']))) ?></span>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                —
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current Phase</dt>
+                        <dd class="mt-1">
+                            <span class="inline-flex items-center rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700">
+                                <?= htmlspecialchars(showPhase($document['current_phase'] ?? '')) ?>
+                            </span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current Status</dt>
+                        <dd class="mt-1">
+                            <?php if (!empty($document['status'])):
+                                $statusColor = $document['status_badge_color'] ?? '#6B7280'; ?>
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                                      style="background-color: <?= htmlspecialchars($statusColor) ?>1a; color: <?= htmlspecialchars($statusColor) ?>;">
+                                    <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= htmlspecialchars($statusColor) ?>;"></span>
+                                    <?= htmlspecialchars($document['status']) ?>
+                                </span>
+                            <?php else: ?>
+                                <span class="text-sm text-gray-400">—</span>
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                    <?php if (!empty($document['communication_category_name'])): ?>
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Communication Category</dt>
+                            <dd class="mt-1 text-sm text-gray-800"><?= htmlspecialchars($document['communication_category_name']) ?></dd>
+                        </div>
+                    <?php endif; ?>
+                </dl>
+                <?php if (!empty($document['subject_matter'])): ?>
+                    <div class="mt-5 border-t border-gray-100 pt-4">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Subject Matter</dt>
+                        <dd class="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-800"><?= escape_trimmed_text($document['subject_matter']) ?></dd>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($document['remarks'])): ?>
+                    <div class="mt-4">
+                        <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks / Notes</dt>
+                        <dd class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-700"><?= escape_trimmed_text($document['remarks']) ?></dd>
+                    </div>
+                <?php endif; ?>
+            </section>
 
             <!-- Source information ------------------------------------------>
             <div class="rounded-2xl border border-gray-200 bg-white p-6">

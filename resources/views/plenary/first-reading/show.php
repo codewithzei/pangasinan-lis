@@ -42,6 +42,7 @@ $targetDate     = $plenaryDetails['target_first_reading_date'] ?? '';
 // Pre-populate committee ids from current doc committees
 $existingCommitteeIds = array_column($docCommittees, 'committee_id');
 
+$headerTitle = $headerTitle ?? 'Document Details';
 ob_start();
 ?>
 

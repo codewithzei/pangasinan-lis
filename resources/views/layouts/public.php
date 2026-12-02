@@ -49,6 +49,73 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
             background-color: #fff;
         }
 
+        .mobile-menu-icon {
+            display: flex;
+            width: 1.25rem;
+            height: 1.25rem;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .mobile-menu-icon span {
+            display: block;
+            height: 2px;
+            border-radius: 9999px;
+            background: currentColor;
+            transition: transform 200ms ease, opacity 200ms ease;
+        }
+
+        #mobileMenuBtn[aria-expanded="true"] .mobile-menu-icon span:first-child {
+            transform: translateY(9px) rotate(45deg);
+        }
+
+        #mobileMenuBtn[aria-expanded="true"] .mobile-menu-icon span:nth-child(2) {
+            opacity: 0;
+        }
+
+        #mobileMenuBtn[aria-expanded="true"] .mobile-menu-icon span:last-child {
+            transform: translateY(-9px) rotate(-45deg);
+        }
+
+        .mobile-menu {
+            display: grid;
+            grid-template-rows: 0fr;
+            border-bottom: 1px solid transparent;
+            opacity: 0;
+            transform: translateY(-0.5rem);
+            visibility: hidden;
+            pointer-events: none;
+            transition: grid-template-rows 300ms ease, border-color 200ms ease, opacity 200ms ease, transform 300ms ease, visibility 0s linear 300ms;
+        }
+
+        .mobile-menu.is-open {
+            grid-template-rows: 1fr;
+            border-color: #e2e8f0;
+            opacity: 1;
+            transform: translateY(0);
+            visibility: visible;
+            pointer-events: auto;
+            transition-delay: 0s;
+        }
+
+        .mobile-menu-inner {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        @media (min-width: 768px) {
+            .mobile-menu {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .mobile-menu-icon span,
+            .mobile-menu {
+                transition: none;
+            }
+        }
+
         .portal-cta-primary {
             background: #fff;
             color: #163b68;
@@ -173,7 +240,11 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
                 </form>
 
                 <button id="mobileMenuBtn" class="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-blue-950 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-700 md:hidden" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation menu">
-                    <i class="fa-solid fa-bars text-xl" aria-hidden="true"></i>
+                    <span class="mobile-menu-icon" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
                 </button>
             </div>
         </div>
@@ -188,18 +259,20 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
             </nav>
         </div>
 
-        <div id="mobileMenu" class="hidden border-b border-slate-200 bg-white md:hidden">
-            <nav class="mx-auto max-w-7xl space-y-1 px-4 py-3 sm:px-6" aria-label="Mobile navigation">
-                <a href="<?= BASE_URL ?>/public/portal" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Home</a>
-                <a href="<?= BASE_URL ?>/public/portal/about" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">About PLIS</a>
-                <a href="<?= BASE_URL ?>/public/portal/members" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">SP Members</a>
-                <a href="<?= BASE_URL ?>/public/portal/documents" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Legislative Documents</a>
-                <a href="<?= BASE_URL ?>/public/portal/contact" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Contact Us</a>
-            </nav>
-            <form method="GET" action="<?= BASE_URL ?>/public/portal/search" class="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
-                <label class="sr-only" for="mobilePublicRecordSearch">Search all public information</label>
-                <input id="mobilePublicRecordSearch" type="search" name="q" placeholder="Search all public information" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700" />
-            </form>
+        <div id="mobileMenu" class="mobile-menu bg-white md:hidden" aria-hidden="true" inert>
+            <div class="mobile-menu-inner">
+                <nav class="mx-auto max-w-7xl space-y-1 px-4 py-3 sm:px-6" aria-label="Mobile navigation">
+                    <a href="<?= BASE_URL ?>/public/portal" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Home</a>
+                    <a href="<?= BASE_URL ?>/public/portal/about" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">About PLIS</a>
+                    <a href="<?= BASE_URL ?>/public/portal/members" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">SP Members</a>
+                    <a href="<?= BASE_URL ?>/public/portal/documents" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Legislative Documents</a>
+                    <a href="<?= BASE_URL ?>/public/portal/contact" class="block rounded-lg px-4 py-3 text-sm font-medium text-blue-950 hover:bg-blue-50">Contact Us</a>
+                </nav>
+                <form method="GET" action="<?= BASE_URL ?>/public/portal/search" class="mx-auto max-w-7xl px-4 pb-4 sm:px-6">
+                    <label class="sr-only" for="mobilePublicRecordSearch">Search all public information</label>
+                    <input id="mobilePublicRecordSearch" type="search" name="q" placeholder="Search all public information" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-700 focus:ring-2 focus:ring-blue-700" />
+                </form>
+            </div>
         </div>
     </header>
 
@@ -294,9 +367,12 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
             if (mobileMenuBtn && mobileMenu) {
                 mobileMenuBtn.addEventListener('click', function() {
                     const isExpanded = this.getAttribute('aria-expanded') === 'true';
-                    this.setAttribute('aria-expanded', !isExpanded);
+                    const willExpand = !isExpanded;
+                    this.setAttribute('aria-expanded', willExpand);
                     this.setAttribute('aria-label', isExpanded ? 'Open navigation menu' : 'Close navigation menu');
-                    mobileMenu.classList.toggle('hidden');
+                    mobileMenu.classList.toggle('is-open', willExpand);
+                    mobileMenu.setAttribute('aria-hidden', String(!willExpand));
+                    mobileMenu.inert = !willExpand;
                 });
             }
         });

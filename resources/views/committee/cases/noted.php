@@ -13,6 +13,7 @@ $total      = $total      ?? 0;
 $search     = $search     ?? '';
 $caseStats  = $caseStats  ?? [];
 
+$headerTitle = $headerTitle ?? 'Cases';
 ob_start();
 ?>
 

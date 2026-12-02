@@ -2,6 +2,7 @@
 ob_start();
 
 $pageTitle        = $pageTitle        ?? 'Routed Documents';
+$headerTitle      = $headerTitle      ?? 'Routed Documents';
 $pageSubtitle     = $pageSubtitle     ?? '';
 $totalRoutedByMe  = $totalRoutedByMe  ?? 0;
 $activeDocuments  = $activeDocuments  ?? 0;

@@ -22,6 +22,7 @@ $categories   = $categories   ?? [];
 $committees   = $committees   ?? [];
 $errors       = $errors       ?? [];
 $old          = $old          ?? [];
+$headerTitle  = $headerTitle  ?? 'Document Details';
 
 $documentId     = (int) ($document['id'] ?? 0);
 $trackingNumber = $document['tracking_number'] ?? '';
@@ -65,7 +66,11 @@ ob_start();
 
         <!-- Left: Document info -->
         <div class="lg:col-span-1 space-y-4">
-            <?php require __DIR__ . '/../../partials/resubmission-relationship.php'; ?>
+            <?php
+            $resubmissionSharedDetailRoute = 'spsec/document-history';
+            $resubmissionDetailQuery = '&source=spsec%2Fcomm-first-reading';
+            require __DIR__ . '/../../partials/resubmission-relationship.php';
+            ?>
 
             <div class="rounded-2xl border border-gray-200 bg-white p-5 space-y-3">
                 <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-600">Communication Details</h2>

@@ -2,6 +2,7 @@
 $user = auth();
 $userName = $user['full_name'] ?? ($user['username'] ?? 'Plenary Staff');
 $pageTitle = $pageTitle ?? 'Plenary Dashboard';
+$headerTitle = $headerTitle ?? 'Dashboard';
 $stats = $stats ?? [];
 $currentTerm = $currentTerm ?? null;
 $recentQueue = $recentQueue ?? [];

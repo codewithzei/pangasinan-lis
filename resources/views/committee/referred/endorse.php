@@ -14,6 +14,7 @@
 $document       = $document       ?? [];
 $cycle          = $cycle          ?? [];
 $opinionOffices = $opinionOffices ?? [];
+$headerTitle    = $headerTitle    ?? 'Endorse Document';
 
 $documentId = (int) ($document['id'] ?? 0);
 $cycleId    = (int) ($cycle['id']    ?? 0);

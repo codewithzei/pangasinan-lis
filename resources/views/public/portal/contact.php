@@ -133,12 +133,12 @@
 
             <!-- How to Submit a Communication -->
             <div>
-                <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-8 text-white mb-8">
-                    <h2 class="text-2xl font-bold mb-4">
-                        <i class="fa-solid fa-paper-plane mr-2"></i>
+                <div class="rounded-2xl border border-blue-200 bg-blue-50 p-8 text-slate-800 mb-8">
+                    <h2 class="text-2xl font-bold text-blue-950 mb-4">
+                        <i class="fa-solid fa-paper-plane mr-2 text-blue-700"></i>
                         Submit a Communication
                     </h2>
-                    <p class="text-blue-100 leading-relaxed mb-6">
+                    <p class="text-slate-700 leading-relaxed mb-6">
                         Members of the public may submit written communications to the Sangguniang Panlalawigan 
                         regarding matters that require legislative action or attention.
                     </p>
@@ -240,24 +240,30 @@
     </div>
 </section>
 
-<!-- Map Section (Placeholder) -->
+<!-- Map Section -->
 <section class="py-16 bg-gray-50 border-t border-gray-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">Visit Us</h2>
         
         <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
-            <!-- Placeholder for map - would normally embed Google Maps or similar -->
-            <div class="bg-gray-100 h-96 flex items-center justify-center">
-                <div class="text-center">
-                    <i class="fa-solid fa-map-location-dot text-6xl text-gray-400 mb-4"></i>
-                    <p class="text-gray-600 font-medium">Pangasinan Provincial Capitol</p>
-                    <p class="text-gray-500 text-sm">Capitol Compound, Lingayen, Pangasinan</p>
-                    <a href="https://www.google.com/maps/search/?api=1&amp;query=Pangasinan+Provincial+Capitol%2C+Lingayen%2C+Pangasinan"
-                       target="_blank" rel="noopener noreferrer"
-                       class="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
-                        <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>Open directions
-                    </a>
+            <iframe
+                title="Map showing Pangasinan Provincial Capitol"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=120.22658%2C16.02846%2C120.23658%2C16.03846&amp;layer=mapnik&amp;marker=16.0334652%2C120.2315805"
+                class="h-96 w-full border-0"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+            <div class="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="font-semibold text-gray-900">Pangasinan Provincial Capitol</p>
+                    <p class="text-sm text-gray-600">Capitol Road, Poblacion, Lingayen, Pangasinan 2401</p>
+                    <p class="mt-1 text-xs text-gray-500">Map data © OpenStreetMap contributors</p>
                 </div>
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=16.0334652%2C120.2315805"
+                   target="_blank" rel="noopener noreferrer"
+                   class="inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+                    <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i>Open directions
+                </a>
             </div>
             
             <div class="p-6 bg-white">
@@ -367,21 +373,21 @@
 </section>
 
 <!-- Call to Action -->
-<section class="py-12 bg-gradient-to-r from-blue-600 to-blue-800 text-white">
+<section class="py-12 border-t border-blue-100 bg-blue-50 text-slate-800">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h2 class="text-3xl font-bold mb-4">Stay Informed</h2>
-        <p class="text-blue-100 mb-8 max-w-2xl mx-auto text-lg">
+        <h2 class="text-3xl font-bold text-blue-950 mb-4">Stay Informed</h2>
+        <p class="text-slate-700 mb-8 max-w-2xl mx-auto text-lg">
             Explore legislative records, learn about your representatives, and stay updated on the work 
             of the Sangguniang Panlalawigan.
         </p>
         <div class="flex flex-wrap justify-center gap-4">
             <a href="<?= BASE_URL ?>/public/portal/documents" 
-               class="inline-flex items-center gap-2 px-6 py-3 bg-white text-blue-900 font-semibold rounded-xl hover:bg-blue-50 transition-colors shadow-lg">
+               class="inline-flex items-center gap-2 px-6 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-950 transition-colors shadow-sm">
                 <i class="fa-solid fa-file-lines"></i>
                 Browse Records
             </a>
             <a href="<?= BASE_URL ?>/public/portal/members" 
-               class="inline-flex items-center gap-2 px-6 py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 transition-colors border-2 border-blue-300 shadow-lg">
+               class="inline-flex items-center gap-2 px-6 py-3 border border-blue-200 bg-white text-blue-900 font-semibold rounded-xl hover:bg-blue-100 transition-colors shadow-sm">
                 <i class="fa-solid fa-users"></i>
                 View Members
             </a>

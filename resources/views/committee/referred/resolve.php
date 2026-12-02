@@ -16,6 +16,7 @@ $document     = $document     ?? [];
 $cycle        = $cycle        ?? [];
 $endorsements = $endorsements ?? [];
 $submissions  = $submissions  ?? [];
+$headerTitle  = $headerTitle  ?? 'Resolve Cycle';
 
 $documentId = (int) ($document['id'] ?? 0);
 $cycleId    = (int) ($cycle['id']    ?? 0);

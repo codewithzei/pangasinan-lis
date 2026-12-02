@@ -1139,14 +1139,31 @@ check('show page disables timeline actions until case details are complete',
     str_contains($casesShowSrc14, "<?= !\$caseDetailsComplete ? 'disabled' : '' ?>")
     && str_contains($casesShowSrc14, 'Add Action'));
 $processingStart14 = strpos($casesShowSrc14, '<!-- Case Timeline');
-$processingEnd14 = strpos($casesShowSrc14, '</div><!-- /final outcome section -->', $processingStart14);
+$timelineSectionStart14 = strpos($casesShowSrc14, 'id="timelineSection"', $processingStart14);
+$timelineSectionEnd14 = strpos($casesShowSrc14, '</section>', $timelineSectionStart14);
 $processingGate14 = $processingStart14 === false
     ? false
     : strrpos(substr($casesShowSrc14, 0, $processingStart14), '<?php if ($caseDetailsComplete): ?>');
-check('show page hides proceedings and final outcome until case details are complete',
+$processingGateEnd14 = $timelineSectionEnd14 === false
+    ? false
+    : strpos($casesShowSrc14, '<?php endif; ?>', $timelineSectionEnd14);
+check('show page hides proceedings until case details are complete',
     $processingGate14 !== false
-    && $processingEnd14 !== false
-    && strpos($casesShowSrc14, '<?php endif; ?>', $processingEnd14) !== false);
+    && $timelineSectionStart14 !== false
+    && $processingGate14 < $timelineSectionStart14
+    && $timelineSectionEnd14 !== false
+    && $processingGateEnd14 !== false);
+$finalOutcomeGatePos14 = strpos($casesShowSrc14, '<?php if ($showFinalOutcome): ?>');
+$finalOutcomeSectionPos14 = strpos($casesShowSrc14, '<div class="rounded-2xl border border-gray-200 bg-white p-6" id="finalOutcomeSection">');
+$finalOutcomeSectionEnd14 = strpos($casesShowSrc14, '</div><!-- /final outcome section -->', $finalOutcomeSectionPos14);
+check('show page displays final outcome only after required details and a timeline action',
+    str_contains($casesShowSrc14, '$canSetOutcome    = $caseDetailsComplete && $actionCount > 0;')
+    && str_contains($casesShowSrc14, '$showFinalOutcome = $hasOutcome || $canSetOutcome;')
+    && $finalOutcomeGatePos14 !== false
+    && $finalOutcomeSectionPos14 !== false
+    && $finalOutcomeGatePos14 < $finalOutcomeSectionPos14
+    && $finalOutcomeSectionEnd14 !== false
+    && strpos($casesShowSrc14, '<?php endif; ?>', $finalOutcomeSectionEnd14) !== false);
 check('show page displays saved case inputs in a read-only details card',
     str_contains($casesShowSrc14, '<h2 class="mb-4 text-base font-semibold text-gray-900">Case Details</h2>')
     && str_contains($casesShowSrc14, 'Complainant Municipality / City')

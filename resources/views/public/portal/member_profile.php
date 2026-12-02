@@ -4,6 +4,7 @@ $photoPath = str_replace('\\', '/', trim((string) ($member['photo_path'] ?? ''))
 $photoPath = preg_replace('#^(?:public/)+#i', '', ltrim($photoPath, '/'));
 $photoUrl = BASE_URL . '/public/' . $photoPath;
 $initials = mb_strtoupper(mb_substr((string) $member['first_name'], 0, 1) . mb_substr((string) $member['last_name'], 0, 1));
+$showPublicContact = stripos((string) $member['position'], 'vice governor') === false;
 $tabs = [
     'profile' => 'Profile',
     'committees' => 'Committee Assignments',
@@ -50,7 +51,7 @@ $tabs = [
         </nav>
 
         <?php if ($selectedTab === 'profile'): ?>
-            <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div class="mt-6 <?= $showPublicContact ? 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]' : '' ?>">
                 <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                     <h2 class="font-serif text-xl font-bold text-blue-950">Member profile</h2>
                     <p class="mt-3 leading-relaxed text-slate-700">This public profile displays the active member information available in the Pangasinan Legislative Information System.</p>
@@ -65,13 +66,15 @@ $tabs = [
                         </div>
                     </dl>
                 </article>
-                <aside class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 class="font-serif text-lg font-bold text-blue-950">Public contact</h2>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-600">For inquiries, please contact the Sangguniang Panlalawigan office.</p>
-                    <a href="<?= BASE_URL ?>/public/portal/contact" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-800 hover:text-blue-950">
-                        Contact the office <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                    </a>
-                </aside>
+                <?php if ($showPublicContact): ?>
+                    <aside class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <h2 class="font-serif text-lg font-bold text-blue-950">Public contact</h2>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">For inquiries, please contact the Sangguniang Panlalawigan office.</p>
+                        <a href="<?= BASE_URL ?>/public/portal/contact" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-800 hover:text-blue-950">
+                            Contact the office <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </aside>
+                <?php endif; ?>
             </div>
         <?php elseif ($selectedTab === 'committees'): ?>
             <div class="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-center">

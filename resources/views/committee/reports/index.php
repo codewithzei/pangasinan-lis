@@ -35,6 +35,7 @@ if ($status !== '') $paginationQuery['status'] = $status;
 if ($dateFrom !== '') $paginationQuery['date_from'] = $dateFrom;
 if ($dateTo !== '') $paginationQuery['date_to'] = $dateTo;
 
+$headerTitle = $headerTitle ?? 'Reports';
 ob_start();
 ?>
 

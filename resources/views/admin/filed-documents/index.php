@@ -6,6 +6,7 @@
  * Layout is applied by the controller (ob_start / ob_get_clean pattern).
  */
 $pageTitle       = $pageTitle       ?? 'Filed Documents';
+$headerTitle     = $headerTitle     ?? 'Filed Documents';
 $pageSubtitle    = $pageSubtitle    ?? '';
 $toBeFiledDocs   = $toBeFiledDocs   ?? [];
 $toBeFiledCount  = $toBeFiledCount  ?? 0;

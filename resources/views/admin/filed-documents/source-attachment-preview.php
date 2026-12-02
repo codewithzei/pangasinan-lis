@@ -11,6 +11,7 @@ $isBrowserPreviewable = (bool) ($isBrowserPreviewable ?? in_array(
     true
 ));
 $pageTitle = 'Attachment Preview';
+$headerTitle = $headerTitle ?? 'Attachment';
 $pageSubtitle = $filename;
 ?>
 <div class="space-y-5">

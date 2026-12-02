@@ -158,6 +158,7 @@ foreach ($documents as $d) {
     }
 }
 
+$headerTitle = $headerTitle ?? 'Hearings';
 ob_start();
 ?>
 
