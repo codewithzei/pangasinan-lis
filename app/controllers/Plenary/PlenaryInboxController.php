@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../services/DocumentService.php';
+require_once __DIR__ . '/../../services/DocumentReturnService.php';
 
 /**
  * PlenaryInboxController
@@ -66,7 +67,7 @@ require_once __DIR__ . '/../../services/DocumentService.php';
  * TERMINAL OUTCOMES:
  *   Once a document's pre-decision status is Noted, Remanded or Withdrawn the
  *   controller refuses every further Plenary mutation (pre_decision,
- *   save_processing, submit_compliance, return_to_admin) while retaining the
+ *   save_processing, submit_compliance, return_to_origin) while retaining the
  *   document row, its assignments and its full history.
  *
  *
@@ -93,6 +94,7 @@ class PlenaryInboxController
 {
     protected PDO             $pdo;
     protected DocumentService $docService;
+    protected DocumentReturnService $returnService;
     /** @var string[] */
     private array $processingLockNames = [];
 
@@ -102,7 +104,7 @@ class PlenaryInboxController
         'pre_decision',
         'save_processing',
         'submit_compliance',
-        'return_to_admin',
+        'return_to_origin',
     ];
 
     /** Action key that resumes a Deferred document back into processing. */
@@ -210,6 +212,7 @@ class PlenaryInboxController
         $database         = new Database();
         $this->pdo        = $database->connect();
         $this->docService = new DocumentService($this->pdo);
+        $this->returnService = new DocumentReturnService($this->pdo);
     }
 
     // =========================================================================
@@ -492,6 +495,17 @@ class PlenaryInboxController
 
         // Plenary details (for pre-decision and processing data)
         $plenaryDetails = $this->fetchPlenaryDetails($documentId);
+        $preDecisionName = strtolower(trim($plenaryDetails['plenary_status_name'] ?? ''));
+        $canReturn = $canProcess && !in_array($preDecisionName, ['noted', 'remanded', 'withdrawn'], true);
+        $returnOriginLabel = null;
+        $returnOriginError = null;
+        try {
+            [$returnOriginPhase] = $this->returnService->resolveDestination($documentId, 'PLENARY');
+            $returnOriginLabel = $returnOriginPhase === 'RECEIVING' ? 'Receiving' : 'Admin';
+        } catch (RuntimeException $originError) {
+            $returnOriginError = $originError->getMessage();
+        }
+        $canReturn = $canReturn && $returnOriginLabel !== null;
 
         // Authors and co-authors
         $authors    = $this->fetchAuthors($documentId, 'AUTHOR');
@@ -632,7 +646,7 @@ class PlenaryInboxController
 
     // =========================================================================
     // 4. processPredecision (POST plenary/inbox/process)
-    //    Handles pre_decision, save_processing, and return_to_admin actions.
+    //    Handles pre_decision, save_processing, and return_to_origin actions.
     // =========================================================================
 
     public function processPredecision(): void
@@ -807,8 +821,8 @@ class PlenaryInboxController
                         );
                         break;
 
-                    case 'return_to_admin':
-                        $auditData = $this->doReturnToAdmin($documentId, $assignmentId, $assignment, $document, $userId, $currentStatusId, $remarks);
+                    case 'return_to_origin':
+                        $auditData = $this->doReturnToOrigin($documentId, $assignmentId, $assignment, $document, $userId, $currentStatusId, $remarks);
                         break;
                 }
 
@@ -841,16 +855,16 @@ class PlenaryInboxController
                 }
 
                 // Notifications (best-effort, non-fatal)
-                if (isset($auditData['notifyAdminRoleId'])) {
+                if (isset($auditData['notifyRoleId'])) {
                     try {
                         $this->docService->notifyRoleUsers(
-                            $auditData['notifyAdminRoleId'],
+                            $auditData['notifyRoleId'],
                             $documentId,
                             $userId,
                             'DOCUMENT_RETURNED',
-                            "Document Returned to Admin: {$document['tracking_number']}",
-                            "Plenary has returned document {$document['tracking_number']} to Admin. Reason: {$remarks}",
-                            BASE_URL . "/admin/inbox/show?id={$documentId}"
+                            "Document Returned to {$auditData['originLabel']}: {$document['tracking_number']}",
+                            "Plenary has returned document {$document['tracking_number']} to {$auditData['originLabel']}. Reason: {$remarks}",
+                            BASE_URL . $auditData['inboxUrl'] . $documentId
                         );
                     } catch (Throwable $notifyErr) {
                         system_log('WARNING', 'Plenary return-to-admin notification failed', [
@@ -864,7 +878,7 @@ class PlenaryInboxController
                 flash_set('success', "Document processed successfully: {$actionLabel}.");
                 old_clear();
 
-                if ($action === 'return_to_admin') {
+                if ($action === 'return_to_origin') {
                     redirect('plenary/inbox');
                 } elseif ($action === 'save_processing') {
                     // Processing advances the document to the First Reading queue.
@@ -1678,13 +1692,8 @@ class PlenaryInboxController
         ];
     }
 
-    /**
-     * Return the document to Admin.
-     *
-     * Marks the current Plenary assignment as COMPLETED (decline_reason = remarks),
-     * creates a new PENDING Admin assignment, and updates the document phase.
-     */
-    private function doReturnToAdmin(
+    /** Return the document to its original Admin or Receiving office. */
+    private function doReturnToOrigin(
         int    $documentId,
         int    $assignmentId,
         array  $assignment,
@@ -1696,25 +1705,35 @@ class PlenaryInboxController
         $this->assertNotTerminal($documentId);
 
         if ($remarks === '') {
-            throw new InvalidArgumentException('A reason is required when returning to Admin.');
+            throw new InvalidArgumentException('A reason is required when returning this document.');
         }
 
-        // Look up Admin role
-        $adminRoleRow = $this->pdo->query("
+        [$originPhase] = $this->returnService->resolveDestination($documentId, 'PLENARY');
+        $originRoleName = $originPhase === 'RECEIVING' ? 'Receiving Staff' : 'Admin';
+        $originLabel = $originPhase === 'RECEIVING' ? 'Receiving' : 'Admin';
+        $inboxUrl = $originPhase === 'RECEIVING'
+            ? '/receiving/inbox/show?id='
+            : '/admin/inbox/show?id=';
+
+        $originRoleStmt = $this->pdo->prepare("
             SELECT id FROM roles
-            WHERE name = 'Admin' AND is_active = 1 AND is_deleted = 0 LIMIT 1
-        ")->fetch();
-        if (!$adminRoleRow) {
-            throw new RuntimeException("Admin role not found. Please configure roles.");
+            WHERE name = ? AND is_active = 1 AND is_deleted = 0 LIMIT 1
+        ");
+        $originRoleStmt->execute([$originRoleName]);
+        $originRoleId = (int) ($originRoleStmt->fetchColumn() ?: 0);
+        if ($originRoleId <= 0) {
+            throw new RuntimeException("{$originLabel} role not found. Please configure roles.");
         }
-        $adminRoleId = (int) $adminRoleRow['id'];
 
-        // Look up Pending status
-        $pendingStatusRow = $this->pdo->query("
+        $pendingStatusStmt = $this->pdo->prepare("
             SELECT id FROM document_statuses
             WHERE name = 'Pending' AND is_active = 1 AND is_deleted = 0 LIMIT 1
-        ")->fetch();
-        $pendingStatusId = $pendingStatusRow ? (int) $pendingStatusRow['id'] : $currentStatusId;
+        ");
+        $pendingStatusStmt->execute();
+        $pendingStatusId = (int) ($pendingStatusStmt->fetchColumn() ?: 0);
+        if ($pendingStatusId <= 0) {
+            throw new RuntimeException('Pending document status not found.');
+        }
 
         // 1. Close the current Plenary assignment
         $this->pdo->prepare("
@@ -1725,46 +1744,55 @@ class PlenaryInboxController
             WHERE id = ?
         ")->execute([$remarks, $assignmentId]);
 
-        // 2. Update document phase back to ADMIN
+        // 2. Update the document phase to the resolved originating office.
         $this->pdo->prepare("
             UPDATE documents
-            SET current_phase         = 'ADMIN',
+            SET current_phase         = ?,
                 current_status_id     = ?,
                 current_owner_user_id = NULL,
                 updated_by            = ?
             WHERE id = ?
-        ")->execute([$pendingStatusId, $userId, $documentId]);
+        ")->execute([$originPhase, $pendingStatusId, $userId, $documentId]);
 
-        // 3. Create a new PENDING Admin assignment
+        // 3. Create a new PENDING assignment for the original office.
         $this->pdo->prepare("
             INSERT INTO document_assignments (
                 document_id, assigned_to_role_id, phase,
                 assigned_by, decision, received_at,
                 accepted_by, assigned_to_user_id
-            ) VALUES (?, ?, 'ADMIN', ?, 'PENDING', NOW(), NULL, NULL)
-        ")->execute([$documentId, $adminRoleId, $userId]);
+            ) VALUES (?, ?, ?, ?, 'PENDING', NOW(), NULL, NULL)
+        ")->execute([$documentId, $originRoleId, $originPhase, $userId]);
 
-        // 4. Route record: PLENARY → ADMIN
+        // 4. Route record: PLENARY → original office.
         $this->pdo->prepare("
             INSERT INTO document_routes (
                 document_id, from_phase, to_phase,
                 routed_by, routed_to_role_id, remarks
-            ) VALUES (?, 'PLENARY', 'ADMIN', ?, ?, ?)
-        ")->execute([$documentId, $userId, $adminRoleId, $remarks]);
+            ) VALUES (?, 'PLENARY', ?, ?, ?, ?)
+        ")->execute([
+            $documentId,
+            $originPhase,
+            $userId,
+            $originRoleId,
+            "Returned by Plenary to {$originLabel}: {$remarks}",
+        ]);
 
-        // 5. Document event
+        // 5. Record the return destination in the workflow event metadata.
         $this->pdo->prepare("
             INSERT INTO document_events (
                 document_id, event_type, phase, performed_by,
                 to_status_id, remarks, metadata
-            ) VALUES (?, 'PLENARY_RETURNED_TO_ADMIN', 'PLENARY', ?, ?, ?, ?)
+            ) VALUES (?, ?, 'PLENARY', ?, ?, ?, ?)
         ")->execute([
             $documentId,
+            $originPhase === 'ADMIN' ? 'PLENARY_RETURNED_TO_ADMIN' : 'OTHER',
             $userId,
             $pendingStatusId,
-            $remarks,
+            "Returned to {$originLabel}: {$remarks}",
             json_encode([
                 'from_assignment_id' => $assignmentId,
+                'origin_phase'       => $originPhase,
+                'origin_role_id'     => $originRoleId,
                 'ip_address'         => client_ip(),
                 'user_agent'         => client_user_agent(),
             ]),
@@ -1777,14 +1805,18 @@ class PlenaryInboxController
         return [
             'log_action'        => 'UPDATE',
             'new_values'        => [
-                'action'      => 'plenary_returned_to_admin',
+                'action'      => 'plenary_returned_to_origin',
                 'document_id' => $documentId,
                 'returned_by' => $userId,
                 'username'    => $username,
+                'origin_phase' => $originPhase,
+                'origin_role_id' => $originRoleId,
                 'remarks'     => $remarks,
             ],
-            'description'         => "Plenary returned document ID {$documentId} to Admin. Reason: {$remarks}",
-            'notifyAdminRoleId' => $adminRoleId,
+            'description' => "Plenary returned document ID {$documentId} to {$originLabel}. Reason: {$remarks}",
+            'notifyRoleId' => $originRoleId,
+            'originLabel' => $originLabel,
+            'inboxUrl' => $inboxUrl,
         ];
     }
 
@@ -2401,7 +2433,7 @@ class PlenaryInboxController
             'pre_decision'      => 'Pre-Decision Status Saved',
             'save_processing'   => 'Processing Details Saved',
             'submit_compliance' => 'Compliance Submitted — Returned to Processing',
-            'return_to_admin'   => 'Returned to Admin',
+            'return_to_origin'  => 'Returned to the original office',
             default             => ucfirst(str_replace('_', ' ', $action)),
         };
     }

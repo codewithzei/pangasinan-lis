@@ -28,6 +28,10 @@ $initials = strtoupper(
     (mb_substr($firstName ?: $username, 0, 1) ?: 'U')
     . (mb_substr($lastName, 0, 1) ?: '')
 );
+$profilePhotoPath = trim((string)($profile['profile_path'] ?? ''));
+$profilePhotoUrl = $profilePhotoPath !== ''
+    ? BASE_URL . '/public/' . ltrim($profilePhotoPath, '/')
+    : '';
 
 ob_start();
 ?>
@@ -38,8 +42,14 @@ ob_start();
         <div class="pointer-events-none absolute bottom-0 right-1/4 h-32 w-32 rounded-full bg-white/5"></div>
         <div class="relative flex flex-col gap-6 px-6 py-6 sm:flex-row sm:items-end sm:justify-between">
             <div class="flex items-center gap-5">
-                <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-2xl font-bold text-white shadow-inner sm:h-24 sm:w-24 sm:text-3xl">
+                <div class="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/30 bg-white/15 text-2xl font-bold text-white shadow-inner sm:h-24 sm:w-24 sm:text-3xl">
                     <?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?>
+                    <?php if ($profilePhotoUrl !== ''): ?>
+                        <img src="<?= htmlspecialchars($profilePhotoUrl, ENT_QUOTES, 'UTF-8') ?>"
+                            alt="<?= htmlspecialchars($fullName !== '' ? $fullName : $username, ENT_QUOTES, 'UTF-8') ?>"
+                            class="absolute inset-0 h-full w-full object-cover"
+                            onerror="this.remove()">
+                    <?php endif; ?>
                 </div>
                 <div class="min-w-0">
                     <p class="text-xs font-semibold uppercase tracking-[0.18em] text-blue-100">Account settings</p>

@@ -702,10 +702,13 @@ if (!file_exists($showPath)) {
     check('8.5 Cases panel has indigo styling (distinct from violet full form)', strpos($html, 'border-indigo-200') !== false);
     // Ensure the full processing details section is inside an else branch for $isCases
     check('8.6 Full processing form is inside else branch of isCases', strpos($html, '<?php else: ?>') !== false && strpos($html, 'Plenary Processing Details') !== false);
-    check('8.7 Petitions fast-path has a full-screen confirmation modal', strpos($html, 'id="confirmSendPetitionsDialog"') !== false);
-    check('8.8 Confirmation modal has a full-screen blurred backdrop', strpos($html, 'id="confirmSendPetitionsBackdrop"') !== false && strpos($html, 'bg-gray-900/60 backdrop-blur-sm') !== false);
-    check('8.9 Confirmation submits the Petitions fast-path form', strpos($html, 'form.requestSubmit()') !== false);
-    check('8.10 Confirmation modal is centered and viewport-constrained', strpos($html, 'fixed inset-0 z-[9999] hidden items-center justify-center p-4') !== false && strpos($html, 'max-h-[calc(100vh-2rem)]') !== false);
+    $processingDetailsPosition = strpos($html, 'Plenary Processing Details');
+    $returnSectionPosition = strpos($html, '<section class="rounded-2xl border border-red-200 bg-red-50 p-4 sm:p-6" style="order: -1">');
+    check('8.7 Return Document follows Plenary Processing Details', $processingDetailsPosition !== false && $returnSectionPosition !== false && $returnSectionPosition > $processingDetailsPosition);
+    check('8.8 Petitions fast-path has a full-screen confirmation modal', strpos($html, 'id="confirmSendPetitionsDialog"') !== false);
+    check('8.9 Confirmation modal has a full-screen blurred backdrop', strpos($html, 'id="confirmSendPetitionsBackdrop"') !== false && strpos($html, 'bg-gray-900/60 backdrop-blur-sm') !== false);
+    check('8.10 Confirmation submits the Petitions fast-path form', strpos($html, 'form.requestSubmit()') !== false);
+    check('8.11 Confirmation modal is centered and viewport-constrained', strpos($html, 'fixed inset-0 z-[9999] hidden items-center justify-center p-4') !== false && strpos($html, 'max-h-[calc(100vh-2rem)]') !== false);
 }
 
 // ==========================================================================

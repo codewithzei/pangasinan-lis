@@ -872,13 +872,6 @@ return [
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 
-    'master/system-logs/export-csv' => [
-        'method' => 'GET',
-        'controller' => 'Master/SystemLogController',
-        'action' => 'exportCsv',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
     'master/system-logs/clear-old' => [
         'method' => 'POST',
         'controller' => 'Master/SystemLogController',
@@ -897,13 +890,6 @@ return [
         'method' => 'GET',
         'controller' => 'Master/AuditLogController',
         'action' => 'show',
-        'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
-    ],
-
-    'master/audit-logs/export-csv' => [
-        'method' => 'GET',
-        'controller' => 'Master/AuditLogController',
-        'action' => 'exportCsv',
         'middleware' => ['AuthMiddleware', 'RoleMiddleware'],
     ],
 

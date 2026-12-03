@@ -2,7 +2,10 @@
 $user = auth();
 $headerName = $user['full_name'] ?? 'Guest';
 $headerRole = $user['role_name'] ?? '';
-$headerInitial = strtoupper(mb_substr($user['first_name'] ?? $headerName, 0, 1) ?: 'U');
+$headerInitial = strtoupper(
+    (mb_substr((string)($user['first_name'] ?? $headerName), 0, 1) ?: 'U')
+    . mb_substr((string)($user['last_name'] ?? ''), 0, 1)
+);
 
 $toastSuccess = flash_get('success');
 $toastError = flash_get('error');
@@ -113,10 +116,16 @@ if (is_string($toastError)) {
                 href="<?= BASE_URL ?>/profile"
                 class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-gray-50"
             >
-                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100">
+                <div class="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-blue-100">
                     <span class="text-sm font-semibold text-primary">
-                        <?= htmlspecialchars($headerInitial) ?>
+                        <?= htmlspecialchars($headerInitial, ENT_QUOTES, 'UTF-8') ?>
                     </span>
+                    <?php if (!empty($userProfileImageUrl)): ?>
+                        <img src="<?= htmlspecialchars($userProfileImageUrl, ENT_QUOTES, 'UTF-8') ?>"
+                            alt="<?= htmlspecialchars($headerName, ENT_QUOTES, 'UTF-8') ?>"
+                            class="absolute inset-0 h-full w-full object-cover"
+                            onerror="this.remove()">
+                    <?php endif; ?>
                 </div>
 
                 <div class="hidden text-left md:block">

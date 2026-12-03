@@ -19,6 +19,7 @@ class DatabaseSeeder
         OpinionOfficeSeeder::class,
         OpinionStatusSeeder::class,
         ChecklistSeeder::class,
+        ChecklistDocumentTypeSeeder::class,
         CommitteeSeeder::class,
         MasterSeeder::class,
         TermSeeder::class,

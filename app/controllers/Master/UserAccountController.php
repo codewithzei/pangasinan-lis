@@ -57,7 +57,7 @@ class UserAccountController
                 ua.id, ua.username, ua.email, ua.role_id, ua.status,
                 ua.created_at, ua.updated_at,
                 r.name AS role_name,
-                ui.first_name, ui.middle_name, ui.last_name, ui.suffix, ui.contact_number
+                ui.first_name, ui.middle_name, ui.last_name, ui.suffix, ui.contact_number, ui.profile_path
             FROM user_accounts ua
             LEFT JOIN user_info ui ON ui.user_account_id = ua.id
             LEFT JOIN roles r ON r.id = ua.role_id
@@ -119,8 +119,19 @@ class UserAccountController
             redirect('master/users');
         }
 
-        $this->pdo->beginTransaction();
+        $uploadedPhotoPath = null;
+        if ($this->hasPhotoUpload()) {
+            $upload = $this->handlePhotoUpload($_FILES['photo']);
+            if ($upload['error'] !== null) {
+                flash_set('error', $upload['error']);
+                old_set($this->oldInputWithoutSecrets($_POST));
+                redirect('master/users');
+            }
+            $uploadedPhotoPath = $upload['path'];
+        }
+
         try {
+            $this->pdo->beginTransaction();
             $insertAccount = $this->pdo->prepare("
                 INSERT INTO user_accounts
                     (username, email, password_hash, role_id, status, failed_login_attempts, created_by, updated_by, created_at, updated_at)
@@ -141,7 +152,7 @@ class UserAccountController
             $insertInfo = $this->pdo->prepare("
                 INSERT INTO user_info
                     (user_account_id, first_name, middle_name, last_name, suffix, contact_number, profile_path, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, NULL, NOW(), NOW())
+                VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
             ");
             $insertInfo->execute([
                 $accountId,
@@ -150,6 +161,7 @@ class UserAccountController
                 $data['last_name'],
                 $data['suffix'] ?: null,
                 $data['contact_number'] ?: null,
+                $uploadedPhotoPath,
             ]);
 
             $this->pdo->commit();
@@ -161,12 +173,16 @@ class UserAccountController
                 'status' => $data['status'],
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
+                'profile_path' => $uploadedPhotoPath,
             ];
             audit_log('CREATE', 'User', (string)$accountId, null, $auditData, "Created user account: {$data['username']}");
             system_log('INFO', "User account created: {$data['username']} (ID: {$accountId})");
             flash_set('success', "Account \"{$data['username']}\" created successfully.");
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            $this->removePhotoFile($uploadedPhotoPath);
             system_log('ERROR', 'User account create failed', ['error' => $e->getMessage(), 'username' => $data['username'] ?? null]);
             flash_set('error', 'Failed to create account. Please try again.');
             old_set($this->oldInputWithoutSecrets($_POST));
@@ -185,7 +201,7 @@ class UserAccountController
         $stmt = $this->pdo->prepare("
             SELECT
                 ua.id, ua.username, ua.email, ua.role_id, ua.status,
-                ui.first_name, ui.middle_name, ui.last_name, ui.suffix, ui.contact_number
+                ui.first_name, ui.middle_name, ui.last_name, ui.suffix, ui.contact_number, ui.profile_path
             FROM user_accounts ua
             LEFT JOIN user_info ui ON ui.user_account_id = ua.id
             WHERE ua.id = ? AND ua.is_deleted = 0
@@ -214,7 +230,7 @@ class UserAccountController
         $errors = $this->validateAccount($data, false);
 
         $oldStmt = $this->pdo->prepare("
-            SELECT ua.*, ui.first_name, ui.middle_name, ui.last_name, ui.suffix, ui.contact_number
+            SELECT ua.*, ui.first_name, ui.middle_name, ui.last_name, ui.suffix, ui.contact_number, ui.profile_path
             FROM user_accounts ua
             LEFT JOIN user_info ui ON ui.user_account_id = ua.id
             WHERE ua.id = ? AND ua.is_deleted = 0
@@ -259,8 +275,22 @@ class UserAccountController
             redirect('master/users');
         }
 
-        $this->pdo->beginTransaction();
+        $oldPhotoPath = $oldRecord['profile_path'] ?? null;
+        $photoPath = ($_POST['remove_photo'] ?? '0') === '1' ? null : $oldPhotoPath;
+        $uploadedPhotoPath = null;
+        if ($this->hasPhotoUpload()) {
+            $upload = $this->handlePhotoUpload($_FILES['photo']);
+            if ($upload['error'] !== null) {
+                flash_set('error', $upload['error']);
+                redirect('master/users');
+            }
+            $photoPath = $upload['path'];
+            $uploadedPhotoPath = $photoPath;
+        }
+
+        $recordUpdated = false;
         try {
+            $this->pdo->beginTransaction();
             if ($data['password'] !== '') {
                 $stmt = $this->pdo->prepare("
                     UPDATE user_accounts
@@ -298,7 +328,7 @@ class UserAccountController
             if ($infoCheck->fetch()) {
                 $infoStmt = $this->pdo->prepare("
                     UPDATE user_info
-                    SET first_name = ?, middle_name = ?, last_name = ?, suffix = ?, contact_number = ?
+                    SET first_name = ?, middle_name = ?, last_name = ?, suffix = ?, contact_number = ?, profile_path = ?
                     WHERE user_account_id = ?
                 ");
                 $infoStmt->execute([
@@ -307,13 +337,14 @@ class UserAccountController
                     $data['last_name'],
                     $data['suffix'] ?: null,
                     $data['contact_number'] ?: null,
+                    $photoPath,
                     $id,
                 ]);
             } else {
                 $infoStmt = $this->pdo->prepare("
                     INSERT INTO user_info
                         (user_account_id, first_name, middle_name, last_name, suffix, contact_number, profile_path, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, NULL, NOW(), NOW())
+                    VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
                 ");
                 $infoStmt->execute([
                     $id,
@@ -322,10 +353,15 @@ class UserAccountController
                     $data['last_name'],
                     $data['suffix'] ?: null,
                     $data['contact_number'] ?: null,
+                    $photoPath,
                 ]);
             }
 
             $this->pdo->commit();
+            $recordUpdated = true;
+            if ($oldPhotoPath !== $photoPath) {
+                $this->removePhotoFile($oldPhotoPath);
+            }
 
             $newData = [
                 'username' => $data['username'],
@@ -334,6 +370,7 @@ class UserAccountController
                 'status' => $data['status'],
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
+                'profile_path' => $photoPath,
                 'password_changed' => $data['password'] !== '',
             ];
 
@@ -356,7 +393,12 @@ class UserAccountController
             system_log('INFO', "User account updated: {$data['username']} (ID: {$id})");
             flash_set('success', "Account \"{$data['username']}\" updated successfully.");
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            if (!$recordUpdated) {
+                $this->removePhotoFile($uploadedPhotoPath);
+            }
             system_log('ERROR', 'User account update failed', ['error' => $e->getMessage(), 'account_id' => $id]);
             flash_set('error', 'Failed to update account: ' . $e->getMessage());
         }
@@ -379,8 +421,8 @@ class UserAccountController
 
         $userId = auth_id();
 
-        if ($userId !== null && (int)$id === (int)$userId && $status !== 'active') {
-            $this->jsonResponse(false, 'You cannot deactivate or block your own signed-in account.');
+        if ($userId !== null && (int)$id === (int)$userId) {
+            $this->jsonResponse(false, 'You cannot change the status of your own signed-in account.');
         }
 
         $stmt = $this->pdo->prepare(
@@ -482,6 +524,87 @@ class UserAccountController
             'contact_number' => trim($_POST['contact_number'] ?? ''),
             '_require_password' => $requirePassword,
         ];
+    }
+
+    protected function hasPhotoUpload(): bool
+    {
+        return isset($_FILES['photo'])
+            && is_array($_FILES['photo'])
+            && isset($_FILES['photo']['name'])
+            && is_string($_FILES['photo']['name'])
+            && $_FILES['photo']['name'] !== '';
+    }
+
+    protected function handlePhotoUpload(array $file): array
+    {
+        $maxSize = 2 * 1024 * 1024;
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['path' => null, 'error' => 'Profile photo upload failed. Please try again.'];
+        }
+
+        $tmpPath = (string)($file['tmp_name'] ?? '');
+        if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+            return ['path' => null, 'error' => 'Invalid profile photo upload.'];
+        }
+
+        $fileSize = filesize($tmpPath);
+        if ($fileSize === false || $fileSize <= 0) {
+            return ['path' => null, 'error' => 'The profile photo is empty or could not be read.'];
+        }
+        if ($fileSize > $maxSize) {
+            return ['path' => null, 'error' => 'Profile photo must not exceed 2 MB.'];
+        }
+
+        $image = @getimagesize($tmpPath);
+        $extensions = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif',
+        ];
+        $mimeType = $image['mime'] ?? '';
+        if (!isset($extensions[$mimeType])) {
+            return ['path' => null, 'error' => 'Only JPG, PNG, WebP, or GIF profile photos are allowed.'];
+        }
+
+        $uploadDirectory = __DIR__ . '/../../../public/uploads/user-profiles/';
+        if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0775, true) && !is_dir($uploadDirectory)) {
+            return ['path' => null, 'error' => 'Could not create the profile photo upload directory.'];
+        }
+
+        $filename = 'user_' . bin2hex(random_bytes(16)) . '.' . $extensions[$mimeType];
+        if (!move_uploaded_file($tmpPath, $uploadDirectory . $filename)) {
+            return ['path' => null, 'error' => 'Failed to save the profile photo.'];
+        }
+
+        return ['path' => 'uploads/user-profiles/' . $filename, 'error' => null];
+    }
+
+    protected function removePhotoFile(?string $photoPath): void
+    {
+        $prefix = 'uploads/user-profiles/';
+        $normalizedPath = str_replace('\\', '/', trim((string)$photoPath));
+        if (!str_starts_with($normalizedPath, $prefix)) {
+            return;
+        }
+
+        $filename = substr($normalizedPath, strlen($prefix));
+        if ($filename === '' || basename($filename) !== $filename) {
+            return;
+        }
+
+        $uploadDirectory = realpath(__DIR__ . '/../../../public/uploads/user-profiles');
+        $filePath = $uploadDirectory !== false
+            ? realpath($uploadDirectory . DIRECTORY_SEPARATOR . $filename)
+            : false;
+        if ($uploadDirectory === false || $filePath === false
+            || !str_starts_with($filePath, $uploadDirectory . DIRECTORY_SEPARATOR)) {
+            return;
+        }
+
+        if (!unlink($filePath)) {
+            system_log('WARNING', 'Failed to remove user profile photo', ['profile_path' => $normalizedPath]);
+        }
     }
 
     protected function validateAccount(array $data, bool $requirePassword): array

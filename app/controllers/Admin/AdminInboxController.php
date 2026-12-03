@@ -64,9 +64,9 @@ class AdminInboxController
 
         $adminRoleId = $this->requireAdminRoleId();
 
-        // Determine which view: inbox (pending) or accepted
+        // Determine which view: pending, returned, or accepted
         $view = trim($_GET['view'] ?? 'inbox');
-        if (!in_array($view, ['inbox', 'accepted'], true)) {
+        if (!in_array($view, ['inbox', 'returned', 'accepted'], true)) {
             $view = 'inbox';
         }
 
@@ -110,6 +110,19 @@ class AdminInboxController
 
         $where  = ['da.assigned_to_role_id = ?', "da.phase = 'ADMIN'"];
         $params = [$adminRoleId];
+        $returnedRouteCondition = "EXISTS (
+            SELECT 1
+            FROM document_routes returned_route
+            WHERE returned_route.document_id = da.document_id
+              AND returned_route.to_phase = 'ADMIN'
+              AND returned_route.from_phase IN ('SP_SECRETARY', 'PLENARY', 'COMMITTEE')
+              AND returned_route.id = (
+                  SELECT MAX(latest_return.id)
+                  FROM document_routes latest_return
+                  WHERE latest_return.document_id = da.document_id
+                    AND latest_return.to_phase = 'ADMIN'
+              )
+        )";
 
         if ($view === 'inbox') {
             $where[] = "da.decision = 'PENDING'";
@@ -117,6 +130,14 @@ class AdminInboxController
             // Unclaimed OR pre-assigned to this user; never show already-accepted
             $where[] = '(da.assigned_to_user_id IS NULL OR da.assigned_to_user_id = ?)';
             $where[] = 'da.accepted_by IS NULL';
+            $where[] = "NOT {$returnedRouteCondition}";
+            $params[] = $userId;
+        } elseif ($view === 'returned') {
+            $where[] = "da.decision = 'PENDING'";
+            $where[] = 'da.completed_at IS NULL';
+            $where[] = '(da.assigned_to_user_id IS NULL OR da.assigned_to_user_id = ?)';
+            $where[] = 'da.accepted_by IS NULL';
+            $where[] = $returnedRouteCondition;
             $params[] = $userId;
         } elseif ($view === 'accepted') {
             $where[] = "da.decision = 'ACCEPTED'";
@@ -205,7 +226,7 @@ class AdminInboxController
         $assignments = $listStmt->fetchAll();
 
         // ── Statistics cards (user-scoped) ────────────────────────────────────
-        // Pending count: unclaimed docs for the role + docs pre-assigned to me
+        // Pending and returned counts include only unclaimed work for this role.
         // Accepted count: only docs accepted by or assigned to me
         $statsStmt = $this->pdo->prepare("
             SELECT
@@ -214,8 +235,17 @@ class AdminInboxController
                      AND da.completed_at IS NULL
                      AND da.accepted_by  IS NULL
                      AND (da.assigned_to_user_id IS NULL OR da.assigned_to_user_id = ?)
+                     AND NOT {$returnedRouteCondition}
                     THEN da.document_id
                 END) AS pending_count,
+                COUNT(DISTINCT CASE
+                    WHEN da.decision      = 'PENDING'
+                     AND da.completed_at IS NULL
+                     AND da.accepted_by  IS NULL
+                     AND (da.assigned_to_user_id IS NULL OR da.assigned_to_user_id = ?)
+                     AND {$returnedRouteCondition}
+                    THEN da.document_id
+                END) AS returned_count,
                 COUNT(DISTINCT CASE
                     WHEN da.decision = 'ACCEPTED'
                      AND (da.accepted_by = ? OR da.assigned_to_user_id = ?)
@@ -226,10 +256,11 @@ class AdminInboxController
             WHERE da.assigned_to_role_id = ?
               AND da.phase               = 'ADMIN'
         ");
-        $statsStmt->execute([$userId, $userId, $userId, $adminRoleId]);
+        $statsStmt->execute([$userId, $userId, $userId, $userId, $adminRoleId]);
         $stats = $statsStmt->fetch();
 
         $pendingCount  = (int) ($stats['pending_count']  ?? 0);
+        $returnedCount = (int) ($stats['returned_count'] ?? 0);
         $acceptedCount = (int) ($stats['accepted_count'] ?? 0);
         $totalCount    = (int) ($stats['total_count']    ?? 0);
 

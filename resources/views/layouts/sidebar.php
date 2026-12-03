@@ -3,7 +3,11 @@ $user = auth();
 $userName = $user['full_name'] ?? 'Guest';
 $userRole = $user['role_name'] ?? '—';
 $userRoleId = $user['role_id'] ?? null;
-$initial = strtoupper(mb_substr($user['first_name'] ?? $userName, 0, 1) ?: 'U');
+$initial = strtoupper(
+    (mb_substr((string)($user['first_name'] ?? $userName), 0, 1) ?: 'U')
+    . mb_substr((string)($user['last_name'] ?? ''), 0, 1)
+);
+$userProfileImageUrl = '';
 
 $dashboardRoute = dashboard_route_for_role($userRole);
 $isMaster = is_role('Super Admin');
@@ -85,6 +89,19 @@ if ($userRoleId !== null) {
     try {
         $database = new Database();
         $pdo = $database->connect();
+        try {
+            $profilePhotoStmt = $pdo->prepare(
+                "SELECT profile_path FROM user_info WHERE user_account_id = ? LIMIT 1"
+            );
+            $profilePhotoStmt->execute([auth_id()]);
+            $profilePhotoPath = trim((string)$profilePhotoStmt->fetchColumn());
+            if ($profilePhotoPath !== '') {
+                $userProfileImageUrl = BASE_URL . '/public/' . ltrim($profilePhotoPath, '/');
+            }
+        } catch (Throwable $e) {
+            error_log('Failed to load sidebar profile photo: ' . $e->getMessage());
+        }
+
         $stmt = $pdo->prepare("
             SELECT COUNT(DISTINCT da.document_id) as count
             FROM document_assignments da
@@ -1041,8 +1058,14 @@ if ($userRoleId !== null) {
 
     <div class="shrink-0 border-t border-gray-200 p-4">
         <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100">
-                <span class="font-semibold text-primary"><?= htmlspecialchars($initial) ?></span>
+            <div class="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100">
+                <span class="font-semibold text-primary"><?= htmlspecialchars($initial, ENT_QUOTES, 'UTF-8') ?></span>
+                <?php if ($userProfileImageUrl !== ''): ?>
+                    <img src="<?= htmlspecialchars($userProfileImageUrl, ENT_QUOTES, 'UTF-8') ?>"
+                        alt="<?= htmlspecialchars($userName, ENT_QUOTES, 'UTF-8') ?>"
+                        class="absolute inset-0 h-full w-full object-cover"
+                        onerror="this.remove()">
+                <?php endif; ?>
             </div>
             <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-semibold text-gray-800"><?= htmlspecialchars($userName) ?></p>

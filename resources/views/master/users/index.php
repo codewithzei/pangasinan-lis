@@ -32,6 +32,16 @@ function formatAccountName(array $a): string
     return $name !== '' ? $name : ($a['username'] ?? '—');
 }
 
+function accountInitials(array $a): string
+{
+    $initials = mb_substr(trim((string)($a['first_name'] ?? '')), 0, 1)
+        . mb_substr(trim((string)($a['last_name'] ?? '')), 0, 1);
+    if ($initials === '') {
+        $initials = mb_substr(trim((string)($a['username'] ?? '')), 0, 2);
+    }
+    return strtoupper($initials !== '' ? $initials : 'U');
+}
+
 function statusBadgeClass(string $status): string
 {
     return match ($status) {
@@ -302,18 +312,34 @@ function statusBadgeClass(string $status): string
                             $isSelf = $currentUserId !== null && (int)$a['id'] === (int)$currentUserId;
                             $displayName = formatAccountName($a);
                             $status = $a['status'] ?? 'active';
+                            $profilePath = trim((string)($a['profile_path'] ?? ''));
+                            $profileImageUrl = $profilePath !== '' ? BASE_URL . '/public/' . ltrim($profilePath, '/') : '';
+                            $initials = accountInitials($a);
                         ?>
                         <tr class="hover:bg-gray-50/50 transition">
                             <td class="px-6 py-4">
-                                <div class="font-medium text-gray-900">
-                                    <?= htmlspecialchars($displayName) ?>
-                                    <?php if ($isSelf): ?>
-                                        <span class="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-600">You</span>
-                                    <?php endif; ?>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-xs font-bold text-primary">
+                                        <?php if ($profileImageUrl !== ''): ?>
+                                            <img src="<?= htmlspecialchars($profileImageUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                alt="<?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?>"
+                                                class="h-full w-full object-cover"
+                                                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden')">
+                                        <?php endif; ?>
+                                        <span class="<?= $profileImageUrl !== '' ? 'hidden' : '' ?>"><?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?></span>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="font-medium text-gray-900">
+                                            <?= htmlspecialchars($displayName) ?>
+                                            <?php if ($isSelf): ?>
+                                                <span class="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-600">You</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php if (!empty($a['contact_number'])): ?>
+                                            <div class="mt-0.5 text-xs text-gray-500"><?= htmlspecialchars($a['contact_number']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
-                                <?php if (!empty($a['contact_number'])): ?>
-                                    <div class="mt-0.5 text-xs text-gray-500"><?= htmlspecialchars($a['contact_number']) ?></div>
-                                <?php endif; ?>
                             </td>
                             <td class="px-6 py-4 text-gray-700"><?= htmlspecialchars($a['username']) ?></td>
                             <td class="px-6 py-4 text-gray-700"><?= htmlspecialchars($a['email']) ?></td>
@@ -342,8 +368,9 @@ function statusBadgeClass(string $status): string
                                     </button>
                                     <button type="button"
                                         onclick="openStatusModal(<?= (int)$a['id'] ?>, '<?= htmlspecialchars($a['username'], ENT_QUOTES) ?>', '<?= htmlspecialchars($status, ENT_QUOTES) ?>', <?= $isSelf ? 'true' : 'false' ?>)"
-                                        class="rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-600 transition"
-                                        title="Change Status">
+                                        class="rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-600 transition <?= $isSelf ? 'opacity-40 cursor-not-allowed' : '' ?>"
+                                        title="<?= $isSelf ? 'Cannot change your own account status' : 'Change Status' ?>"
+                                        <?= $isSelf ? 'disabled' : '' ?>>
                                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
@@ -418,7 +445,7 @@ function statusBadgeClass(string $status): string
 <!-- User Account Create/Edit Modal -->
 <div id="userAccountModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-gray-900/50 backdrop-blur-sm transition-opacity opacity-0" role="dialog" aria-modal="true">
     <div id="userAccountModalPanel" class="relative w-full max-w-2xl mx-4 bg-white rounded-2xl shadow-2xl border border-gray-100 transform scale-95 opacity-0 transition-all duration-200 max-h-[90vh] overflow-y-auto">
-        <form id="userAccountForm" method="POST" action="<?= BASE_URL ?>/master/users/store">
+        <form id="userAccountForm" method="POST" action="<?= BASE_URL ?>/master/users/store" enctype="multipart/form-data">
             <input type="hidden" name="id" id="userAccountId" value="">
             <div class="flex items-center justify-between border-b border-gray-100 px-6 py-5 sticky top-0 bg-white z-10">
                 <div>
@@ -434,6 +461,32 @@ function statusBadgeClass(string $status): string
             <div class="p-6 space-y-6">
                 <div>
                     <h4 class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Personal Information</h4>
+                    <div class="mb-5 flex flex-col gap-4 rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-4 sm:flex-row sm:items-center">
+                        <div class="flex h-20 w-20 shrink-0 items-center justify-center self-center overflow-hidden rounded-2xl bg-primary/10 text-xl font-bold text-primary ring-2 ring-white shadow-sm sm:self-auto">
+                            <span id="accountPhotoInitials">U</span>
+                            <img id="accountPhotoPreview" src="" alt="Profile photo preview" class="hidden h-full w-full object-cover"
+                                onerror="this.classList.add('hidden'); document.getElementById('accountPhotoInitials').classList.remove('hidden')">
+                        </div>
+                        <div class="min-w-0 flex-1 text-center sm:text-left">
+                            <label for="accountPhoto" class="mb-1.5 block text-sm font-semibold text-gray-800">Profile photo</label>
+                            <p class="text-xs leading-5 text-gray-500">Optional. JPG, PNG, WebP or GIF, up to 2 MB. Without a photo, initials will be shown.</p>
+                            <div class="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                                <label for="accountPhoto"
+                                    class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700">
+                                    Choose photo
+                                </label>
+                                <button type="button" id="accountPhotoRemoveBtn" onclick="removeAccountPhoto()"
+                                    class="hidden items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700">
+                                    Remove photo
+                                </button>
+                            </div>
+                            <input type="file" name="photo" id="accountPhoto"
+                                accept="image/jpeg,image/png,image/webp,image/gif"
+                                class="sr-only">
+                            <p id="accountPhotoFileName" class="mt-2 truncate text-xs font-medium text-primary hidden"></p>
+                        </div>
+                    </div>
+                    <input type="hidden" name="remove_photo" id="accountPhotoRemove" value="0">
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-gray-700">First Name <span class="text-red-500">*</span></label>
@@ -615,6 +668,77 @@ function statusBadgeClass(string $status): string
 const BASE = '<?= BASE_URL ?>';
 const CURRENT_USER_ID = <?= $currentUserId !== null ? (int)$currentUserId : 'null' ?>;
 let isEditMode = false;
+let currentAccountPhotoPath = '';
+let accountPhotoObjectUrl = null;
+let accountPhotoRemoved = false;
+
+function getAccountInitials(firstName, lastName, username = '') {
+    const initials = `${firstName.trim().charAt(0)}${lastName.trim().charAt(0)}`.toUpperCase();
+    return initials || username.trim().slice(0, 2).toUpperCase() || 'U';
+}
+
+function updateAccountPhotoPreview() {
+    const input = document.getElementById('accountPhoto');
+    const image = document.getElementById('accountPhotoPreview');
+    const initials = document.getElementById('accountPhotoInitials');
+    const fileName = document.getElementById('accountPhotoFileName');
+    const removeButton = document.getElementById('accountPhotoRemoveBtn');
+    const removeInput = document.getElementById('accountPhotoRemove');
+    const selectedFile = input.files[0];
+
+    if (accountPhotoObjectUrl) {
+        URL.revokeObjectURL(accountPhotoObjectUrl);
+        accountPhotoObjectUrl = null;
+    }
+
+    const imageUrl = selectedFile
+        ? (accountPhotoObjectUrl = URL.createObjectURL(selectedFile))
+        : (currentAccountPhotoPath && !accountPhotoRemoved
+            ? `${BASE}/public/${currentAccountPhotoPath.replace(/^\/+/, '')}`
+            : '');
+    if (imageUrl) {
+        image.src = imageUrl;
+        image.classList.remove('hidden');
+        initials.classList.add('hidden');
+    } else {
+        image.removeAttribute('src');
+        image.classList.add('hidden');
+        initials.textContent = getAccountInitials(
+            document.getElementById('firstName').value,
+            document.getElementById('lastName').value,
+            document.getElementById('username').value
+        );
+        initials.classList.remove('hidden');
+    }
+
+    const hasPhoto = Boolean(selectedFile || currentAccountPhotoPath);
+    removeButton.classList.toggle('hidden', !hasPhoto);
+    removeButton.classList.toggle('inline-flex', hasPhoto);
+    removeButton.textContent = accountPhotoRemoved ? 'Undo remove' : 'Remove photo';
+    removeInput.value = accountPhotoRemoved ? '1' : '0';
+
+    if (selectedFile) {
+        fileName.textContent = selectedFile.name;
+        fileName.classList.remove('hidden');
+    } else if (accountPhotoRemoved && currentAccountPhotoPath) {
+        fileName.textContent = 'Photo will be removed when you save.';
+        fileName.classList.remove('hidden');
+    } else {
+        fileName.textContent = '';
+        fileName.classList.add('hidden');
+    }
+}
+
+function removeAccountPhoto() {
+    const input = document.getElementById('accountPhoto');
+    if (accountPhotoRemoved) {
+        accountPhotoRemoved = false;
+    } else {
+        input.value = '';
+        accountPhotoRemoved = Boolean(currentAccountPhotoPath);
+    }
+    updateAccountPhotoPreview();
+}
 
 function setFieldError(fieldId, message) {
     const field = document.getElementById(fieldId);
@@ -766,6 +890,9 @@ function setPasswordRequired(required) {
 function resetAccountForm() {
     const form = document.getElementById('userAccountForm');
     form.reset();
+    currentAccountPhotoPath = '';
+    accountPhotoRemoved = false;
+    updateAccountPhotoPreview();
     isEditMode = false;
     document.getElementById('userAccountId').value = '';
     document.getElementById('accountStatus').value = 'active';
@@ -816,6 +943,18 @@ function closeAccountModal() {
 document.getElementById('userAccountModal')?.addEventListener('click', function(e) {
     if (e.target === document.getElementById('userAccountModal')) closeAccountModal();
 });
+document.getElementById('accountPhoto')?.addEventListener('change', () => {
+    accountPhotoRemoved = false;
+    updateAccountPhotoPreview();
+});
+['firstName', 'lastName', 'username'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', () => {
+        if (!document.getElementById('accountPhoto').files.length
+            && (!currentAccountPhotoPath || accountPhotoRemoved)) {
+            updateAccountPhotoPreview();
+        }
+    });
+});
 
 async function editAccount(id) {
     try {
@@ -833,6 +972,10 @@ async function editAccount(id) {
         document.getElementById('lastName').value = a.last_name || '';
         document.getElementById('suffix').value = a.suffix || '';
         document.getElementById('contactNumber').value = a.contact_number || '';
+        document.getElementById('accountPhoto').value = '';
+        currentAccountPhotoPath = a.profile_path || '';
+        accountPhotoRemoved = false;
+        updateAccountPhotoPreview();
         document.getElementById('username').value = a.username || '';
         document.getElementById('email').value = a.email || '';
         document.getElementById('password').value = '';
@@ -909,8 +1052,8 @@ function closeStatusModal() {
 async function submitStatusChange() {
     const id = document.getElementById('statusModalAccountId').value;
     const status = document.getElementById('statusModalSelect').value;
-    if (statusModalIsSelf && status !== 'active') {
-        showStatusToast('You cannot deactivate or block your own signed-in account.', 'error');
+    if (statusModalIsSelf) {
+        showStatusToast('You cannot change the status of your own signed-in account.', 'error');
         return;
     }
     try {

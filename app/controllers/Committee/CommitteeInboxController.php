@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../services/DocumentService.php';
+require_once __DIR__ . '/../../services/DocumentReturnService.php';
 
 /**
  * CommitteeInboxController
@@ -37,6 +38,7 @@ class CommitteeInboxController
 {
     protected PDO             $pdo;
     protected DocumentService $docService;
+    protected DocumentReturnService $returnService;
 
     /** Valid actions the POST handler will accept. */
     private const VALID_ACTIONS = [
@@ -73,7 +75,6 @@ class CommitteeInboxController
     /** Action keys that may only be used on Communication documents. */
     private const COMMUNICATION_ONLY_ACTIONS = [
         'proceed_to_communications',
-        'return_to_origin',
     ];
 
     /**
@@ -101,6 +102,7 @@ class CommitteeInboxController
         'accept',
         'noted',
         'return_to_admin',
+        'return_to_origin',
         'proceed_to_cases',
     ];
 
@@ -151,6 +153,7 @@ class CommitteeInboxController
         $database         = new Database();
         $this->pdo        = $database->connect();
         $this->docService = new DocumentService();
+        $this->returnService = new DocumentReturnService($this->pdo);
     }
 
     // =========================================================================
@@ -762,14 +765,7 @@ class CommitteeInboxController
             && $isOwnedAcceptedAssignment
             && $existingComm === null;
 
-        // ── Resolve return destination for Communication documents ─────────────
-        // The return button must display exactly where the document will go.
-        // We resolve the origin eagerly here so the view can render a specific
-        // label (e.g. "Return to Plenary") and include the sender's name.
-        //
-        // These variables are only meaningful when $isCommEligibleType is true.
-        // For non-Communication documents the return always goes to Admin and
-        // the existing "Return to Admin" button label is already correct.
+        // Resolve the return destination eagerly so the button matches routing history.
         //
         // $returnOriginLabel  — human-readable destination label, or null on failure.
         // $returnOriginPhase  — raw phase constant, or null on failure.
@@ -780,44 +776,39 @@ class CommitteeInboxController
         $returnOriginSenderName = null;
         $returnOriginError      = null;
 
-        if ($isCommEligibleType) {
-            try {
-                [$resolvedPhase, $resolvedUserId] = $this->resolveOrigin($documentId);
+        try {
+            [$resolvedPhase, $resolvedUserId] = $this->resolveOrigin($documentId);
 
-                $returnOriginPhase = $resolvedPhase;
-                $returnOriginLabel = self::PHASE_LABELS[$resolvedPhase] ?? $resolvedPhase;
+            $returnOriginPhase = $resolvedPhase;
+            $returnOriginLabel = self::PHASE_LABELS[$resolvedPhase] ?? $resolvedPhase;
 
-                // Attempt to attribute the specific sender by name.
-                if ($resolvedUserId > 0) {
-                    $senderStmt = $this->pdo->prepare("
-                        SELECT
-                            ua.username,
-                            TRIM(CONCAT(
-                                COALESCE(ui.first_name, ''), ' ',
-                                COALESCE(ui.last_name,  '')
-                            )) AS full_name
-                        FROM user_accounts ua
-                        LEFT JOIN user_info ui ON ui.user_account_id = ua.id
-                        WHERE ua.id        = ?
-                          AND ua.status    = 'active'
-                          AND ua.is_deleted = 0
-                        LIMIT 1
-                    ");
-                    $senderStmt->execute([$resolvedUserId]);
-                    $sender = $senderStmt->fetch();
+            if ($resolvedUserId > 0) {
+                $senderStmt = $this->pdo->prepare("
+                    SELECT
+                        ua.username,
+                        TRIM(CONCAT(
+                            COALESCE(ui.first_name, ''), ' ',
+                            COALESCE(ui.last_name,  '')
+                        )) AS full_name
+                    FROM user_accounts ua
+                    LEFT JOIN user_info ui ON ui.user_account_id = ua.id
+                    WHERE ua.id = ?
+                      AND ua.status = 'active'
+                      AND ua.is_deleted = 0
+                    LIMIT 1
+                ");
+                $senderStmt->execute([$resolvedUserId]);
+                $sender = $senderStmt->fetch();
 
-                    if ($sender) {
-                        $fullName = trim((string) ($sender['full_name'] ?? ''));
-                        $returnOriginSenderName = ($fullName !== '')
-                            ? $fullName
-                            : (string) $sender['username'];
-                    }
+                if ($sender) {
+                    $fullName = trim((string) ($sender['full_name'] ?? ''));
+                    $returnOriginSenderName = $fullName !== ''
+                        ? $fullName
+                        : (string) $sender['username'];
                 }
-            } catch (RuntimeException $originEx) {
-                // Origin undeterminable — disable the return action in the view
-                // and surface a clear explanation so the user understands why.
-                $returnOriginError = $originEx->getMessage();
             }
+        } catch (RuntimeException $originEx) {
+            $returnOriginError = $originEx->getMessage();
         }
 
         // ── Motion for Reconsideration: load the linked finalized case ────────
@@ -839,7 +830,7 @@ class CommitteeInboxController
     }
 
     // =========================================================================
-    // 3. Process action (Accept / Return to Admin)
+    // 3. Process action
     // =========================================================================
 
     public function process(): void
@@ -895,8 +886,8 @@ class CommitteeInboxController
         }
 
         // Administrative Cases and Complaint documents cannot be endorsed.
-        // They proceed to the Cases workflow via a direct link, and may only
-        // be returned to Admin from this inbox.
+        // They proceed to the Cases workflow via a direct link and may be
+        // returned to their originating office.
         if ($isCasesType && !in_array($action, self::CASES_ALLOWED_ACTIONS, true)) {
             flash_set(
                 'error',
@@ -1533,6 +1524,11 @@ class CommitteeInboxController
     ): array {
         if ($remarks === '') {
             throw new InvalidArgumentException('A reason is required when returning to Admin.');
+        }
+
+        [$originPhase] = $this->resolveOrigin($documentId);
+        if ($originPhase !== 'ADMIN') {
+            throw new RuntimeException('This document must be returned to its originating office.');
         }
 
         // 1. Snapshot revision before return
@@ -2191,13 +2187,11 @@ class CommitteeInboxController
     }
 
     /**
-     * Return a Communication document to its ACTUAL origin.
+     * Return a document to its initial Admin or Receiving office.
      *
-     * Unlike doReturnToAdmin() — which always targets Admin — the destination
-     * here is resolved from the document's own inbound routing history
-     * (see resolveOrigin()). Admin is used ONLY when Admin really was the
-     * sender; otherwise the action fails with a clear error instead of
-     * silently mis-routing the document.
+     * The destination is resolved from the document's routing history
+     * (see resolveOrigin()); intermediate Plenary or SP Secretary routing
+     * does not change the return destination.
      *
      * What this does inside the transaction:
      *   1. Snapshot the document revision.
@@ -2393,82 +2387,17 @@ class CommitteeInboxController
     }
 
     /**
-     * Determine the genuine origin of a document sitting in the Committee inbox.
-     *
-     * Resolution order:
-     *   1. The latest inbound document_routes row that brought the document
-     *      INTO Committee from another phase — its from_phase is the origin.
-     *   2. The last document_assignments row whose phase is not COMMITTEE —
-     *      its phase is the origin.
+     * Determine the initial Admin or Receiving office for a Committee return.
      *
      * A user is only attributed when the origin resolves to a real, still-active
-     * account; otherwise the return is role-level. When the origin cannot be
-     * determined a RuntimeException is thrown — the document is NEVER silently
-     * returned to Admin unless Admin really was the sender.
+     * account; otherwise the return is role-level. When the initial office
+     * cannot be determined a RuntimeException is thrown.
      *
      * @return array{0:string,1:int}  [originPhase, originUserId (0 = role-level)]
      */
     private function resolveOrigin(int $documentId): array
     {
-        $phase  = null;
-        $userId = 0;
-
-        // 1. Latest inbound route that brought the document into Committee.
-        $routeStmt = $this->pdo->prepare("
-            SELECT from_phase, routed_by
-            FROM document_routes
-            WHERE document_id = ?
-              AND to_phase    = 'COMMITTEE'
-              AND from_phase <> 'COMMITTEE'
-            ORDER BY created_at DESC, id DESC
-            LIMIT 1
-        ");
-        $routeStmt->execute([$documentId]);
-        $route = $routeStmt->fetch();
-
-        if ($route && isset(self::PHASE_ROLE_MAP[$route['from_phase']])) {
-            $phase  = (string) $route['from_phase'];
-            $userId = (int) ($route['routed_by'] ?? 0);
-        } else {
-            // 2. Fall back to the last non-Committee assignment phase.
-            $assignStmt = $this->pdo->prepare("
-                SELECT phase, accepted_by, assigned_to_user_id
-                FROM document_assignments
-                WHERE document_id = ?
-                  AND phase      <> 'COMMITTEE'
-                ORDER BY created_at DESC, id DESC
-                LIMIT 1
-            ");
-            $assignStmt->execute([$documentId]);
-            $prev = $assignStmt->fetch();
-
-            if ($prev && isset(self::PHASE_ROLE_MAP[$prev['phase']])) {
-                $phase  = (string) $prev['phase'];
-                $userId = (int) ($prev['assigned_to_user_id'] ?: ($prev['accepted_by'] ?: 0));
-            }
-        }
-
-        if ($phase === null) {
-            throw new RuntimeException(
-                'The originating office for this document could not be determined from its routing history, '
-                . 'so it cannot be returned. Please coordinate with the System Administrator.'
-            );
-        }
-
-        // Only attribute the return to a user who can actually receive it.
-        if ($userId > 0) {
-            $userStmt = $this->pdo->prepare(
-                "SELECT id FROM user_accounts
-                 WHERE id = ? AND status = 'active' AND is_deleted = 0
-                 LIMIT 1"
-            );
-            $userStmt->execute([$userId]);
-            if (!$userStmt->fetch()) {
-                $userId = 0;
-            }
-        }
-
-        return [$phase, $userId];
+        return $this->returnService->resolveDestination($documentId, 'COMMITTEE');
     }
 
     /** Build the sender details shown on the Communication record. */

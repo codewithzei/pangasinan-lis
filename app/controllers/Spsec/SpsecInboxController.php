@@ -2,12 +2,13 @@
 
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../services/DocumentService.php';
+require_once __DIR__ . '/../../services/DocumentReturnService.php';
 
 /**
  * SpsecInboxController
  *
  * Handles the SP Secretary inbox: listing pending assignments, viewing
- * document detail, processing actions (Accept / Return to Admin /
+ * document detail, processing actions (Accept / Return to the original office /
  * Route to Plenary / Route to Committee / Noted), and uploading
  * additional attachments.
  *
@@ -26,18 +27,19 @@ require_once __DIR__ . '/../../services/DocumentService.php';
  *     rowCount() = 0 means another user already claimed it — throw concurrency error.
  *   - After acceptance the document is visible ONLY to that user in the
  *     accepted view.  Other SP Secretary users no longer see it in the inbox.
- *   - For route / noted / return-to-admin the ownership is re-verified before
+ *   - For route / noted / return actions the ownership is re-verified before
  *     any mutation so no other user can act on an already-claimed document.
  */
 class SpsecInboxController
 {
     protected PDO             $pdo;
     protected DocumentService $docService;
+    protected DocumentReturnService $returnService;
 
     /** Valid actions the POST handler will accept. */
     private const VALID_ACTIONS = [
         'accept',
-        'return_to_admin',
+        'return_to_origin',
         'route_plenary',
         'route_committee',
         'noted',
@@ -48,6 +50,7 @@ class SpsecInboxController
         $database         = new Database();
         $this->pdo        = $database->connect();
         $this->docService = new DocumentService();
+        $this->returnService = new DocumentReturnService($this->pdo);
     }
 
     // =========================================================================
@@ -426,6 +429,18 @@ class SpsecInboxController
         $canAccept  = $isPendingAssignment;
         $canProcess = $isOwnedAcceptedAssignment;
 
+        $returnOriginLabel = null;
+        $returnOriginError = null;
+        try {
+            [$returnOriginPhase] = $this->returnService->resolveDestination($documentId, 'SP_SECRETARY');
+            $returnOriginLabel = [
+                'RECEIVING' => 'Receiving',
+                'ADMIN' => 'Admin',
+            ][$returnOriginPhase] ?? $returnOriginPhase;
+        } catch (RuntimeException $originError) {
+            $returnOriginError = $originError->getMessage();
+        }
+
         // Is this document a Communication type? (drives Noted button visibility)
         $isCommunication = $this->isCommunicationDocument($document['document_type_name'] ?? '');
 
@@ -446,7 +461,7 @@ class SpsecInboxController
     }
 
     // =========================================================================
-    // 3. Process action (Accept / Return to Admin / Route / Noted)
+    // 3. Process action (Accept / Return / Route / Noted)
     // =========================================================================
 
     public function process(): void
@@ -557,8 +572,8 @@ class SpsecInboxController
                         $this->doAccept($documentId, $assignmentId, $userId, $spsecRoleId, $currentStatusId, $remarks);
                         break;
 
-                    case 'return_to_admin':
-                        $notificationData = $this->doReturnToAdmin($documentId, $assignmentId, $assignment, $document, $userId, $currentStatusId, $remarks);
+                    case 'return_to_origin':
+                        $notificationData = $this->doReturnToOrigin($documentId, $assignmentId, $assignment, $document, $userId, $currentStatusId, $remarks);
                         break;
 
                     case 'route_plenary':
@@ -623,27 +638,26 @@ class SpsecInboxController
                                 $notificationData['actionUrl']
                             );
                         }
-                        // Return-to-Admin notifications
-                        elseif (isset($notificationData['adminRoleId'])) {
-                            if ($notificationData['createdBy'] > 0) {
+                        elseif (isset($notificationData['returnRoleId'])) {
+                            if ($notificationData['originUserId'] > 0) {
                                 $this->docService->notifyUser(
-                                    $notificationData['createdBy'],
+                                    $notificationData['originUserId'],
                                     $notificationData['documentId'],
                                     $notificationData['userId'],
                                     'DOCUMENT_RETURNED',
                                     "Document Returned: {$notificationData['trackingNumber']}",
-                                    "SP Secretary has returned document {$notificationData['trackingNumber']} to Admin. Reason: {$notificationData['remarks']}",
-                                    BASE_URL . "/admin/inbox/show?id={$notificationData['documentId']}"
+                                    "SP Secretary has returned document {$notificationData['trackingNumber']} to {$notificationData['originLabel']}. Reason: {$notificationData['remarks']}",
+                                    BASE_URL . $notificationData['inboxUrl'] . $notificationData['documentId']
                                 );
                             }
                             $this->docService->notifyRoleUsers(
-                                $notificationData['adminRoleId'],
+                                $notificationData['returnRoleId'],
                                 $notificationData['documentId'],
                                 $notificationData['userId'],
                                 'DOCUMENT_RETURNED',
-                                "Document Returned to Admin: {$notificationData['trackingNumber']}",
-                                "SP Secretary has returned document {$notificationData['trackingNumber']} to Admin. Reason: {$notificationData['remarks']}",
-                                BASE_URL . "/admin/inbox/show?id={$notificationData['documentId']}"
+                                "Document Returned to {$notificationData['originLabel']}: {$notificationData['trackingNumber']}",
+                                "SP Secretary has returned document {$notificationData['trackingNumber']} to {$notificationData['originLabel']}. Reason: {$notificationData['remarks']}",
+                                BASE_URL . $notificationData['inboxUrl'] . $notificationData['documentId']
                             );
                         }
                         // Noted notifications — notify the document creator.
@@ -955,7 +969,7 @@ class SpsecInboxController
      *
      * @return array Notification data sent after commit.
      */
-    private function doReturnToAdmin(
+    private function doReturnToOrigin(
         int    $documentId,
         int    $assignmentId,
         array  $assignment,
@@ -965,7 +979,24 @@ class SpsecInboxController
         string $remarks
     ): array {
         if ($remarks === '') {
-            throw new InvalidArgumentException('A reason is required when returning to Admin.');
+            throw new InvalidArgumentException('A reason is required when returning this document.');
+        }
+
+        [$originPhase, $originUserId] = $this->returnService->resolveDestination($documentId, 'SP_SECRETARY');
+        $originRoleName = $originPhase === 'RECEIVING' ? 'Receiving Staff' : 'Admin';
+        $originLabel = $originPhase === 'RECEIVING' ? 'Receiving' : 'Admin';
+        $originInboxUrl = $originPhase === 'RECEIVING' ? '/receiving/inbox/show?id=' : '/admin/inbox/show?id=';
+        $changeReason = "Document returned to {$originLabel} by SP Secretary";
+
+        $pendingStatusStmt = $this->pdo->prepare("
+            SELECT id FROM document_statuses
+            WHERE name = 'Pending' AND is_active = 1 AND is_deleted = 0
+            LIMIT 1
+        ");
+        $pendingStatusStmt->execute();
+        $pendingStatusId = (int) ($pendingStatusStmt->fetchColumn() ?: 0);
+        if ($pendingStatusId <= 0) {
+            throw new RuntimeException('Pending document status not found.');
         }
 
         // 1. Snapshot revision before return
@@ -975,7 +1006,7 @@ class SpsecInboxController
                 document_id, revision_number, changed_by, phase,
                 subject_matter, document_type_id, date_received, time_received,
                 source_type_id, source_snapshot, remarks, change_reason
-            ) VALUES (?, ?, ?, 'SP_SECRETARY', ?, ?, ?, ?, ?, ?, ?, 'Document returned to Admin by SP Secretary')
+            ) VALUES (?, ?, ?, 'SP_SECRETARY', ?, ?, ?, ?, ?, ?, ?, ?)
         ")->execute([
             $documentId,
             $revNum,
@@ -995,6 +1026,7 @@ class SpsecInboxController
                 'source_liaison_name'   => $document['source_liaison_name'],
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $document['remarks'],
+            $changeReason,
         ]);
 
         // 2. Mark SP Secretary assignment DECLINED — accepted_by / accepted_at
@@ -1019,44 +1051,47 @@ class SpsecInboxController
             );
         }
 
-        // 3. Find Admin role
-        $adminRole = $this->pdo->query(
-            "SELECT id FROM roles WHERE name = 'Admin' AND is_active = 1 AND is_deleted = 0 LIMIT 1"
-        )->fetch();
-        if (!$adminRole) {
-            throw new RuntimeException('Admin role not found.');
+        // 3. Find the original office role.
+        $originRoleStmt = $this->pdo->prepare(
+            "SELECT id FROM roles WHERE name = ? AND is_active = 1 AND is_deleted = 0 LIMIT 1"
+        );
+        $originRoleStmt->execute([$originRoleName]);
+        $originRoleId = (int) ($originRoleStmt->fetchColumn() ?: 0);
+        if ($originRoleId <= 0) {
+            throw new RuntimeException("{$originLabel} role not found.");
         }
-        $adminRoleId = (int) $adminRole['id'];
 
-        // 4. New PENDING assignment for Admin — fresh slate, no previous owner
+        // 4. New PENDING assignment for the original office.
         $this->pdo->prepare("
             INSERT INTO document_assignments (
                 document_id, assigned_to_role_id, phase,
                 assigned_by, decision, received_at,
                 accepted_by, assigned_to_user_id
-            ) VALUES (?, ?, 'ADMIN', ?, 'PENDING', NOW(), NULL, NULL)
-        ")->execute([$documentId, $adminRoleId, $userId]);
+            ) VALUES (?, ?, ?, ?, 'PENDING', NOW(), NULL, NULL)
+        ")->execute([$documentId, $originRoleId, $originPhase, $userId]);
 
-        // 5. Restore document phase / owner
+        // 5. Restore document phase, status, and owner.
         $this->pdo->prepare("
             UPDATE documents
-            SET current_phase         = 'ADMIN',
+            SET current_phase         = ?,
+                current_status_id     = ?,
                 current_owner_user_id = NULL,
                 updated_by            = ?
             WHERE id = ?
-        ")->execute([$userId, $documentId]);
+        ")->execute([$originPhase, $pendingStatusId, $userId, $documentId]);
 
         // 6. Route record
         $this->pdo->prepare("
             INSERT INTO document_routes (
                 document_id, from_phase, to_phase,
                 routed_by, routed_to_role_id, remarks
-            ) VALUES (?, 'SP_SECRETARY', 'ADMIN', ?, ?, ?)
+            ) VALUES (?, 'SP_SECRETARY', ?, ?, ?, ?)
         ")->execute([
             $documentId,
+            $originPhase,
             $userId,
-            $adminRoleId,
-            'Returned by SP Secretary to Admin: ' . $remarks,
+            $originRoleId,
+            'Returned by SP Secretary to ' . $originLabel . ': ' . $remarks,
         ]);
 
         // 7. Workflow events
@@ -1077,37 +1112,44 @@ class SpsecInboxController
             INSERT INTO document_events (
                 document_id, event_type, phase, performed_by,
                 to_status_id, remarks, metadata
-            ) VALUES (?, 'SP_SECRETARY_RETURNED_TO_ADMIN', 'ADMIN', ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
         ")->execute([
             $documentId,
+            $originPhase === 'ADMIN' ? 'SP_SECRETARY_RETURNED_TO_ADMIN' : 'OTHER',
+            $originPhase,
             $userId,
-            $currentStatusId,
-            'Document returned to Admin by SP Secretary.',
+            $pendingStatusId,
+            "Document returned to {$originLabel} by SP Secretary.",
             json_encode([
                 'decline_reason' => $remarks,
+                'origin_phase' => $originPhase,
+                'origin_role_id' => $originRoleId,
                 'ip_address'     => client_ip(),
             ]),
         ]);
 
         // audit_log() deliberately omitted (open transaction) — process() writes after commit.
 
-        $createdBy = (int) $document['created_by'];
         return [
-            'createdBy'        => $createdBy,
-            'adminRoleId'      => $adminRoleId,
+            'originUserId'     => $originUserId,
+            'returnRoleId'     => $originRoleId,
+            'originLabel'      => $originLabel,
+            'inboxUrl'         => $originInboxUrl,
             'documentId'       => $documentId,
             'userId'           => $userId,
             'trackingNumber'   => $document['tracking_number'],
             'remarks'          => $remarks,
             'auditData'        => [
-                'action'         => 'spsec_returned_to_admin',
+                'action'         => 'spsec_returned_to_origin',
                 'assignment_id'  => $assignmentId,
                 'document_id'    => $documentId,
+                'origin_phase'   => $originPhase,
+                'origin_role_id' => $originRoleId,
                 'accepted_by'    => $assignment['accepted_by'],
                 'returned_by'    => $userId,
                 'return_reason'  => mb_substr($remarks, 0, 200),
             ],
-            'auditDescription' => "SP Secretary returned document ID {$documentId} to Admin",
+            'auditDescription' => "SP Secretary returned document ID {$documentId} to {$originLabel}",
         ];
     }
 
@@ -1516,7 +1558,7 @@ class SpsecInboxController
     {
         return match ($action) {
             'accept'          => 'Accepted',
-            'return_to_admin' => 'Returned to Admin',
+            'return_to_origin' => 'Returned to the original office',
             'route_plenary'   => 'Routed to Plenary',
             'route_committee' => 'Routed to Committee',
             'noted'           => 'Marked as Noted',

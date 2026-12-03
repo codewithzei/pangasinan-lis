@@ -720,8 +720,8 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 <!-- ═══════════════════════════════════════════════════════════
                      SECTION B — ACCEPTED (owned by me): post-accept actions
                        • Communication      → Proceed to Communications + Return to Origin
-                       • Administrative Cases / Complaint → Proceed to Cases + Return to Admin
-                       • everything else    → Proceed to Endorsement + Return to Admin
+                       • Administrative Cases / Complaint → Proceed to Cases + Return to Origin
+                       • everything else    → Proceed to Endorsement + Return to Origin
                 ════════════════════════════════════════════════════════════ -->
                 <?php
                 $isCommEligibleType = $isCommEligibleType ?? false;
@@ -822,7 +822,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
 
                             <?php elseif ($isCaseEligibleType): ?>
                                 <?php /* Administrative Cases / Complaint documents:
-                                         Cases workflow link + Return to Admin.
+                                         Cases workflow link + Return to originating office.
                                          Endorsement is never available for these types. */ ?>
 
                                 <?php if ($showProceedToCases): ?>
@@ -868,21 +868,26 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                     </div>
                                 </div>
 
-                                <!-- Return to Admin -->
-                                <button type="button" data-action="return_to_admin"
-                                        class="action-btn w-full inline-flex items-center justify-center gap-2
-                                               rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm
-                                               font-semibold text-red-700 hover:bg-red-100 transition">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                                    </svg>
-                                    Return to Admin
-                                </button>
+                                <?php if ($returnOriginLabel !== null): ?>
+                                    <button type="button" data-action="return_to_origin"
+                                            class="action-btn w-full inline-flex items-center justify-center gap-2
+                                                   rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm
+                                                   font-semibold text-red-700 hover:bg-red-100 transition">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                                        </svg>
+                                        Return to <?= htmlspecialchars($returnOriginLabel) ?>
+                                    </button>
+                                <?php else: ?>
+                                    <p class="text-xs text-red-500">
+                                        <?= htmlspecialchars($returnOriginError ?? 'The originating office could not be determined.') ?>
+                                    </p>
+                                <?php endif; ?>
 
                             <?php else: ?>
                                 <?php /* All other document types (ordinances, resolutions, etc.):
-                                         Proceed to Endorsement + Return to Admin. */ ?>
+                                         Proceed to Endorsement + Return to originating office. */ ?>
 
                                 <!-- Proceed to Endorsement (Referred) -->
                                 <button type="button" data-action="endorse"
@@ -906,17 +911,22 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                     </div>
                                 </div>
 
-                                <!-- Return to Admin -->
-                                <button type="button" data-action="return_to_admin"
-                                        class="action-btn w-full inline-flex items-center justify-center gap-2
-                                               rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm
-                                               font-semibold text-red-700 hover:bg-red-100 transition">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                                    </svg>
-                                    Return to Admin
-                                </button>
+                                <?php if ($returnOriginLabel !== null): ?>
+                                    <button type="button" data-action="return_to_origin"
+                                            class="action-btn w-full inline-flex items-center justify-center gap-2
+                                                   rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm
+                                                   font-semibold text-red-700 hover:bg-red-100 transition">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                                        </svg>
+                                        Return to <?= htmlspecialchars($returnOriginLabel) ?>
+                                    </button>
+                                <?php else: ?>
+                                    <p class="text-xs text-red-500">
+                                        <?= htmlspecialchars($returnOriginError ?? 'The originating office could not be determined.') ?>
+                                    </p>
+                                <?php endif; ?>
                             <?php endif; ?>
 
                             <div class="relative my-2">
@@ -1186,7 +1196,7 @@ document.addEventListener('DOMContentLoaded', function () {
         'endorse': 'Proceed to Endorsement? This will mark the document as Referred. Remarks are required and this action cannot be undone.',
         'proceed_to_communications': 'Proceed to Communications? This will open the Communications workflow for this document and remove it from your Committee Inbox.',
         'proceed_to_cases': 'Proceed to Cases? This will docket the document and move it to the Committee Cases page, where you enter the case details. It is removed from your Committee Inbox.',
-        'return_to_origin': 'Return this document to the office that sent it to Committee? A reason is required.',
+        'return_to_origin': 'Return this document to <?= htmlspecialchars($returnOriginLabel ?? 'its original office', ENT_QUOTES, 'UTF-8') ?>? A reason is required.',
     };
 
     // Actions that require remarks (enforced again server-side).

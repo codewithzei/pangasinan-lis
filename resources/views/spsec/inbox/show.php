@@ -792,9 +792,9 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                 </label>
                                 <textarea name="remarks" id="remarks" rows="3"
                                           class="block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"
-                                          placeholder="Enter remarks (optional unless returning to Admin)…"><?= htmlspecialchars(old('remarks') ?? '') ?></textarea>
+                                          placeholder="Enter remarks (optional unless returning this document)…"><?= htmlspecialchars(old('remarks') ?? '') ?></textarea>
                                 <p id="remarksHelp" class="mt-1 text-xs text-gray-400 hidden">
-                                    A reason is required when returning to Admin.
+                                    A reason is required when returning this document.
                                 </p>
                             </div>
 
@@ -865,15 +865,21 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                 <?php endif; ?>
                             </div>
 
-                            <!-- ── Return to Admin ───────────────────────── -->
+                            <!-- ── Return to original office ─────────────── -->
                             <div class="mt-3 pt-3 border-t border-gray-100">
-                                <button type="button" data-action="return_to_admin"
-                                        class="action-btn w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 transition">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                    Return to Admin
-                                </button>
+                                <?php if ($returnOriginLabel !== null): ?>
+                                    <button type="button" data-action="return_to_origin"
+                                            class="action-btn w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 transition">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        Return to <?= htmlspecialchars($returnOriginLabel) ?>
+                                    </button>
+                                <?php else: ?>
+                                    <p class="text-xs text-red-600">
+                                        <?= htmlspecialchars($returnOriginError ?? 'The originating office could not be determined.') ?>
+                                    </p>
+                                <?php endif; ?>
                             </div>
 
                         </form>
@@ -1042,7 +1048,7 @@ document.addEventListener('DOMContentLoaded', function () {
         'route_plenary':   'Route this document to Plenary?',
         'route_committee': 'Route this document to the selected Committee?',
         'noted':           'Mark this document as Noted?',
-        'return_to_admin': 'Return this document to Admin? A return reason is required.',
+        'return_to_origin': 'Return this document to <?= htmlspecialchars($returnOriginLabel ?? 'its original office', ENT_QUOTES, 'UTF-8') ?>? A reason is required.',
     };
 
     // Actions that require the committee selector to be visible
@@ -1050,7 +1056,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Actions that require the category selector to be visible
     const needsCategory  = ['noted'];
     // Actions where remarks is mandatory
-    const requiresRemarks = ['return_to_admin'];
+    const requiresRemarks = ['return_to_origin'];
 
     let pendingAction = null;
 

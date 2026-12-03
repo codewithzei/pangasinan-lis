@@ -12,11 +12,11 @@
  *
  * Scenarios covered
  * -----------------
- *   SC-1  Routed to Committee via a PLENARY → COMMITTEE document_routes row.
- *         Expected button label: "Return to Plenary".
+ *   SC-1  Routed to Committee through Plenary after an initial Admin route.
+ *         Expected button label: "Return to Admin".
  *
- *   SC-2  Routed via SP_SECRETARY → COMMITTEE.
- *         Expected button label: "Return to SP Secretary".
+ *   SC-2  Routed via SP_SECRETARY → COMMITTEE after Receiving initially
+ *         routed to Admin. Expected button label: "Return to Receiving".
  *
  *   SC-3  Routed via ADMIN → COMMITTEE.
  *         Expected button label: "Return to Admin".
@@ -24,9 +24,9 @@
  *   SC-4  Routed via RECEIVING → COMMITTEE.
  *         Expected button label: "Return to Receiving".
  *
- *   SC-5  No document_routes row, but a prior PLENARY assignment exists.
+ *   SC-5  No document_routes row, but a prior ADMIN assignment exists.
  *         Falls back to the assignment phase.
- *         Expected button label: "Return to Plenary".
+ *         Expected button label: "Return to Admin".
  *
  *   SC-6  No route record and no prior non-Committee assignment.
  *         Origin cannot be determined; button must be disabled (no label).
@@ -40,7 +40,7 @@
  *
  * Strategy
  * --------
- * - Mirror the exact SQL the controller uses in show() (resolveOrigin) and
+ * - Call the shared destination resolver used by the controller and verify
  *   the view label derivation (PHASE_LABELS map).
  * - Compare the "view side" result against the "server POST side" result.
  * - All writes happen inside a transaction that is always rolled back.
@@ -49,6 +49,8 @@
  */
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
+require_once __DIR__ . '/../app/services/DocumentReturnService.php';
+
 $dsn = 'mysql:host=127.0.0.1;port=3306;dbname=pangasinan_lis;charset=utf8mb4';
 try {
     $pdo = new PDO($dsn, 'root', '', [
@@ -97,7 +99,7 @@ const PHASE_LABELS = [
     'COMMITTEE'    => 'Committee',
 ];
 
-// ── Mirror of CommitteeInboxController::resolveOrigin() ───────────────────
+// ── Wrapper around the production return destination resolver ─────────────
 /**
  * Returns ['phase' => string, 'userId' => int] on success, or
  * ['phase' => null, 'userId' => 0, 'error' => string] on failure.
@@ -109,60 +111,14 @@ const PHASE_LABELS = [
  */
 function mirror_resolve_origin(PDO $pdo, int $documentId): array
 {
-    $phase  = null;
-    $userId = 0;
-
-    $routeStmt = $pdo->prepare("
-        SELECT from_phase, routed_by
-        FROM document_routes
-        WHERE document_id = ?
-          AND to_phase    = 'COMMITTEE'
-          AND from_phase <> 'COMMITTEE'
-        ORDER BY created_at DESC, id DESC
-        LIMIT 1
-    ");
-    $routeStmt->execute([$documentId]);
-    $route = $routeStmt->fetch();
-
-    if ($route && isset(PHASE_ROLE_MAP[$route['from_phase']])) {
-        $phase  = (string) $route['from_phase'];
-        $userId = (int) ($route['routed_by'] ?? 0);
-    } else {
-        $assignStmt = $pdo->prepare("
-            SELECT phase, accepted_by, assigned_to_user_id
-            FROM document_assignments
-            WHERE document_id = ?
-              AND phase      <> 'COMMITTEE'
-            ORDER BY created_at DESC, id DESC
-            LIMIT 1
-        ");
-        $assignStmt->execute([$documentId]);
-        $prev = $assignStmt->fetch();
-
-        if ($prev && isset(PHASE_ROLE_MAP[$prev['phase']])) {
-            $phase  = (string) $prev['phase'];
-            $userId = (int) ($prev['assigned_to_user_id'] ?: ($prev['accepted_by'] ?: 0));
-        }
-    }
-
-    if ($phase === null) {
+    try {
+        [$phase, $userId] = (new DocumentReturnService($pdo))->resolveDestination($documentId, 'COMMITTEE');
+    } catch (RuntimeException $error) {
         return [
             'phase'  => null,
             'userId' => 0,
-            'error'  => 'The originating office for this document could not be determined from its routing history, '
-                      . 'so it cannot be returned. Please coordinate with the System Administrator.',
+            'error'  => $error->getMessage(),
         ];
-    }
-
-    // Validate the attributed user is still active.
-    if ($userId > 0) {
-        $userStmt = $pdo->prepare(
-            "SELECT id FROM user_accounts WHERE id = ? AND status = 'active' AND is_deleted = 0 LIMIT 1"
-        );
-        $userStmt->execute([$userId]);
-        if (!$userStmt->fetch()) {
-            $userId = 0;
-        }
     }
 
     return ['phase' => $phase, 'userId' => $userId, 'error' => null];
@@ -403,20 +359,21 @@ try {
     $receivingUser = make_user($pdo, $roles['Receiving Staff'], 'recv');
 
     // ──────────────────────────────────────────────────────────────────────
-    section('SC-1  Routed from PLENARY → COMMITTEE via document_routes');
+    section('SC-1  Routed through PLENARY after initial ADMIN routing');
     $pdo->exec('SAVEPOINT sc1');
 
     $doc1 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $plenaryUser);
+    make_route($pdo, $doc1, 'ADMIN', 'PLENARY', $adminUser, $roles['Plenary']);
     make_route($pdo, $doc1, 'PLENARY', 'COMMITTEE', $plenaryUser, $roles['Committee']);
     make_assignment($pdo, $doc1, $roles['Committee'], 'COMMITTEE', 'ACCEPTED', $committeeUser, $plenaryUser);
 
     $view1   = view_side_return_info($pdo, $doc1);
     $server1 = server_side_return_destination($pdo, $doc1);
 
-    check('SC-1: view label is "Plenary"',                    $view1['label']   === 'Plenary');
-    check('SC-1: server destination label is "Plenary"',      $server1['label'] === 'Plenary');
-    check('SC-1: server phase is PLENARY',                     $server1['phase'] === 'PLENARY');
-    check('SC-1: server resolves a Plenary role ID',           $server1['roleId'] > 0);
+    check('SC-1: view label is "Admin"',                       $view1['label']   === 'Admin');
+    check('SC-1: server destination label is "Admin"',         $server1['label'] === 'Admin');
+    check('SC-1: server phase is ADMIN',                       $server1['phase'] === 'ADMIN');
+    check('SC-1: server resolves an Admin role ID',            $server1['roleId'] > 0);
     check('SC-1: view label equals server label (parity)',     $view1['label']   === $server1['label']);
     check('SC-1: no error on either side',                     $view1['error']   === null && $server1['error'] === null);
 
@@ -424,16 +381,17 @@ try {
     section('SC-2  Routed from SP_SECRETARY → COMMITTEE');
     $pdo->exec('SAVEPOINT sc2');
 
-    $doc2 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $spsecUser);
+    $doc2 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $receivingUser);
+    make_route($pdo, $doc2, 'RECEIVING', 'ADMIN', $receivingUser, $roles['Admin']);
     make_route($pdo, $doc2, 'SP_SECRETARY', 'COMMITTEE', $spsecUser, $roles['Committee']);
     make_assignment($pdo, $doc2, $roles['Committee'], 'COMMITTEE', 'ACCEPTED', $committeeUser, $spsecUser);
 
     $view2   = view_side_return_info($pdo, $doc2);
     $server2 = server_side_return_destination($pdo, $doc2);
 
-    check('SC-2: view label is "SP Secretary"',                $view2['label']   === 'SP Secretary');
-    check('SC-2: server destination label is "SP Secretary"',  $server2['label'] === 'SP Secretary');
-    check('SC-2: server phase is SP_SECRETARY',                $server2['phase'] === 'SP_SECRETARY');
+    check('SC-2: view label returns to initial Receiving office', $view2['label'] === 'Receiving');
+    check('SC-2: server destination is the initial Receiving office', $server2['label'] === 'Receiving');
+    check('SC-2: server phase is RECEIVING',                     $server2['phase'] === 'RECEIVING');
     check('SC-2: view label equals server label (parity)',     $view2['label']   === $server2['label']);
 
     // ──────────────────────────────────────────────────────────────────────
@@ -467,20 +425,20 @@ try {
     check('SC-4: view label equals server label (parity)',     $view4['label']   === $server4['label']);
 
     // ──────────────────────────────────────────────────────────────────────
-    section('SC-5  No document_routes row — falls back to assignment phase (PLENARY)');
+    section('SC-5  No document_routes row — falls back to initial ADMIN assignment');
     $pdo->exec('SAVEPOINT sc5');
 
-    $doc5 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $plenaryUser);
-    // Intentionally NO document_routes row — prior assignment in PLENARY only.
-    make_assignment($pdo, $doc5, $roles['Plenary'],    'PLENARY',    'COMPLETED', $plenaryUser,   $plenaryUser);
+    $doc5 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $adminUser);
+    // Intentionally NO document_routes row — prior assignment in ADMIN only.
+    make_assignment($pdo, $doc5, $roles['Admin'],      'ADMIN',      'COMPLETED', $adminUser,     $adminUser);
     make_assignment($pdo, $doc5, $roles['Committee'],  'COMMITTEE',  'ACCEPTED',  $committeeUser, $plenaryUser);
 
     $view5   = view_side_return_info($pdo, $doc5);
     $server5 = server_side_return_destination($pdo, $doc5);
 
-    check('SC-5: view label falls back to "Plenary"',          $view5['label']   === 'Plenary');
-    check('SC-5: server label falls back to "Plenary"',        $server5['label'] === 'Plenary');
-    check('SC-5: server phase is PLENARY',                     $server5['phase'] === 'PLENARY');
+    check('SC-5: view label falls back to "Admin"',             $view5['label']   === 'Admin');
+    check('SC-5: server label falls back to "Admin"',           $server5['label'] === 'Admin');
+    check('SC-5: server phase is ADMIN',                       $server5['phase'] === 'ADMIN');
     check('SC-5: view label equals server label (parity)',     $view5['label']   === $server5['label']);
 
     // ──────────────────────────────────────────────────────────────────────
@@ -501,43 +459,62 @@ try {
     check('SC-6: both sides agree there is no destination',    $view6['label']   === $server6['label']);
 
     // ──────────────────────────────────────────────────────────────────────
-    section('SC-7  Sender name shown when routed_by resolves to an active user');
+    section('SC-7  Initial-office sender shown despite later Plenary routing');
     $pdo->exec('SAVEPOINT sc7');
 
     $doc7 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $plenaryUser);
+    make_route($pdo, $doc7, 'RECEIVING', 'PLENARY', $receivingUser, $roles['Plenary']);
     make_route($pdo, $doc7, 'PLENARY', 'COMMITTEE', $plenaryUser, $roles['Committee']);
     make_assignment($pdo, $doc7, $roles['Committee'], 'COMMITTEE', 'ACCEPTED', $committeeUser, $plenaryUser);
 
     $view7 = view_side_return_info($pdo, $doc7);
 
-    check('SC-7: view label is "Plenary"',                     $view7['label']   === 'Plenary');
+    check('SC-7: view label is "Receiving"',                   $view7['label']   === 'Receiving');
     check('SC-7: sender name is non-null (active user found)', $view7['senderName'] !== null);
     check('SC-7: sender name is a non-empty string',           is_string($view7['senderName']) && $view7['senderName'] !== '');
-    // The server does not expose a senderName at POST time (it uses the user for
-    // targeted notifications), but the origin userId must match what the view resolved.
+    // The server does not expose a senderName at POST time, but the origin
+    // userId must match the initial Receiving sender shown by the view.
     $serverOrigin7 = mirror_resolve_origin($pdo, $doc7);
-    check('SC-7: server-side resolved userId matches the Plenary user',
-        $serverOrigin7['userId'] === $plenaryUser
+    check('SC-7: server-side resolved userId matches the Receiving sender',
+        $serverOrigin7['userId'] === $receivingUser
     );
 
     // ──────────────────────────────────────────────────────────────────────
     section('SC-8  Sender name is null when routed_by account is inactive');
     $pdo->exec('SAVEPOINT sc8');
 
-    $inactiveUser = make_user($pdo, $roles['Plenary'], 'pleni', 'deactivated');
+    $inactiveUser = make_user($pdo, $roles['Receiving Staff'], 'recvi', 'deactivated');
 
     $doc8 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $committeeUser);
-    make_route($pdo, $doc8, 'PLENARY', 'COMMITTEE', $inactiveUser, $roles['Committee']);
+    make_route($pdo, $doc8, 'RECEIVING', 'PLENARY', $inactiveUser, $roles['Plenary']);
+    make_route($pdo, $doc8, 'PLENARY', 'COMMITTEE', $plenaryUser, $roles['Committee']);
     make_assignment($pdo, $doc8, $roles['Committee'], 'COMMITTEE', 'ACCEPTED', $committeeUser, $inactiveUser);
 
     $view8   = view_side_return_info($pdo, $doc8);
     $server8 = mirror_resolve_origin($pdo, $doc8);
 
-    check('SC-8: view label is still "Plenary" (phase resolved)', $view8['label']   === 'Plenary');
+    check('SC-8: view label is still "Receiving" (phase resolved)', $view8['label']   === 'Receiving');
     check('SC-8: view senderName is null (inactive account)',     $view8['senderName'] === null);
     check('SC-8: server userId is 0 (inactive account stripped)', $server8['userId'] === 0);
     // The button still appears (label is known); only the supporting text is absent.
     check('SC-8: no error raised (button is not disabled)',       $view8['error']   === null);
+
+    // ──────────────────────────────────────────────────────────────────────
+    section('SC-9  SP Secretary and Plenary returns use the initial office');
+    $pdo->exec('SAVEPOINT sc9');
+
+    $doc9 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $adminUser);
+    make_route($pdo, $doc9, 'ADMIN', 'SP_SECRETARY', $adminUser, $roles['SP Secretary']);
+    make_route($pdo, $doc9, 'SP_SECRETARY', 'PLENARY', $spsecUser, $roles['Plenary']);
+    [$plenaryReturnPhase] = (new DocumentReturnService($pdo))->resolveDestination($doc9, 'PLENARY');
+    check('SC-9: Plenary return goes to the initial Admin office', $plenaryReturnPhase === 'ADMIN');
+
+    $doc10 = make_document($pdo, $commTypeId, $pendingStatusId, $sourceTypeId, $receivingUser);
+    make_route($pdo, $doc10, 'RECEIVING', 'ADMIN', $receivingUser, $roles['Admin']);
+    make_route($pdo, $doc10, 'ADMIN', 'SP_SECRETARY', $adminUser, $roles['SP Secretary']);
+    make_route($pdo, $doc10, 'SP_SECRETARY', 'PLENARY', $spsecUser, $roles['Plenary']);
+    [$spsecReturnPhase] = (new DocumentReturnService($pdo))->resolveDestination($doc10, 'SP_SECRETARY');
+    check('SC-9: SP Secretary return goes to the initial Receiving office', $spsecReturnPhase === 'RECEIVING');
 
 } finally {
     $pdo->rollBack();

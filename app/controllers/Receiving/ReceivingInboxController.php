@@ -64,35 +64,30 @@ class ReceivingInboxController
         // Build WHERE clause based on view
         $where  = ['da.assigned_to_role_id = ?', "da.phase = 'RECEIVING'"];
         $params = [$receivingRoleId];
+        $returnedRouteCondition = "EXISTS (
+            SELECT 1
+            FROM document_routes returned_route
+            WHERE returned_route.document_id = da.document_id
+              AND returned_route.to_phase = 'RECEIVING'
+              AND returned_route.from_phase IN ('ADMIN', 'SP_SECRETARY', 'PLENARY', 'COMMITTEE')
+              AND returned_route.id = (
+                  SELECT MAX(latest_return.id)
+                  FROM document_routes latest_return
+                  WHERE latest_return.document_id = da.document_id
+                    AND latest_return.to_phase = 'RECEIVING'
+              )
+        )";
 
         if ($view === 'returned') {
-            // Returned: documents returned by Admin to Receiving Staff
-            // These are PENDING Receiving assignments where Admin previously declined
             $where[] = "da.decision = 'PENDING'";
             $where[] = 'da.completed_at IS NULL';
-            
-            // Verify that Admin previously declined this document
-            $where[] = "EXISTS (
-                SELECT 1 FROM document_assignments da_admin
-                WHERE da_admin.document_id = da.document_id
-                  AND da_admin.phase = 'ADMIN'
-                  AND da_admin.decision = 'DECLINED'
-                  AND da_admin.declined_at IS NOT NULL
-            )";
+            $where[] = "d.current_phase = 'RECEIVING'";
+            $where[] = $returnedRouteCondition;
         } elseif ($view === 'accepted') {
-            // Accepted: documents that Receiving Staff accepted (awaiting edit) OR
-            // completed (already re-routed to Admin after editing).
-            // ACCEPTED has completed_at = NULL (still being worked on).
-            // COMPLETED has completed_at IS NOT NULL (already re-routed).
-            $where[] = "da.decision IN ('ACCEPTED', 'COMPLETED')";
-            
-            // Only show accepted returned documents (not initial submissions)
-            $where[] = "EXISTS (
-                SELECT 1 FROM document_assignments da_admin
-                WHERE da_admin.document_id = da.document_id
-                  AND da_admin.phase = 'ADMIN'
-                  AND da_admin.decision = 'DECLINED'
-            )";
+            $where[] = "da.decision = 'ACCEPTED'";
+            $where[] = 'da.completed_at IS NULL';
+            $where[] = "d.current_phase = 'RECEIVING'";
+            $where[] = $returnedRouteCondition;
         }
 
         if ($search !== '') {
@@ -141,8 +136,8 @@ class ReceivingInboxController
                     ds.badge_color     AS status_badge_color,
                     st.name            AS source_type,
                     COALESCE(eo.name, h.name, m.name, d.source_name, '—') AS source_display,
-                    da_admin.decline_reason,
-                    da_admin.declined_at,
+                    returned_route.remarks AS decline_reason,
+                    returned_route.created_at AS declined_at,
                     ua_declined.username AS declined_by_username,
                     NULLIF(TRIM(CONCAT_WS(' ', ui_declined.first_name, ui_declined.last_name)), '') AS declined_by_name
                 FROM document_assignments da
@@ -153,26 +148,21 @@ class ReceivingInboxController
                 LEFT  JOIN provincial_government_offices  eo ON d.external_office_id = eo.id
                 LEFT  JOIN hospitals          h ON d.hospital_id        = h.id
                 LEFT  JOIN municities         m ON d.municipality_id    = m.id
-                LEFT  JOIN (
-                    -- Get the latest declined Admin assignment ID per document
-                    SELECT da_latest.document_id, da_latest.id AS latest_id
-                    FROM document_assignments da_latest
-                    INNER JOIN (
-                        SELECT document_id, MAX(id) AS max_id
-                        FROM document_assignments
-                        WHERE phase = 'ADMIN' AND decision = 'DECLINED' AND declined_at IS NOT NULL
-                        GROUP BY document_id
-                    ) da_max ON da_latest.document_id = da_max.document_id AND da_latest.id = da_max.max_id
-                ) latest_decline ON latest_decline.document_id = da.document_id
-                LEFT  JOIN document_assignments da_admin ON da_admin.id = latest_decline.latest_id
-                LEFT  JOIN user_accounts ua_declined ON da_admin.accepted_by = ua_declined.id
+                LEFT JOIN (
+                    SELECT document_id, MAX(id) AS latest_id
+                    FROM document_routes
+                    WHERE to_phase = 'RECEIVING'
+                    GROUP BY document_id
+                ) latest_return ON latest_return.document_id = da.document_id
+                LEFT JOIN document_routes returned_route ON returned_route.id = latest_return.latest_id
+                LEFT  JOIN user_accounts ua_declined ON returned_route.routed_by = ua_declined.id
                 LEFT  JOIN user_info ui_declined ON ua_declined.id = ui_declined.user_account_id
                 WHERE {$whereClause}
                 ORDER BY da.received_at DESC, d.date_received DESC, d.id DESC
                 LIMIT ? OFFSET ?
             ");
         } else {
-            // For accepted documents
+            // For documents currently accepted for correction
             $listStmt = $this->pdo->prepare("
                 SELECT
                     da.id              AS assignment_id,
@@ -217,25 +207,16 @@ class ReceivingInboxController
         // Statistics for the dashboard cards
         $statsStmt = $this->pdo->prepare("
             SELECT 
-                COUNT(DISTINCT CASE 
-                    WHEN da.decision = 'PENDING' 
-                    AND da.completed_at IS NULL 
-                    AND EXISTS (
-                        SELECT 1 FROM document_assignments da2
-                        WHERE da2.document_id = da.document_id
-                          AND da2.phase = 'ADMIN'
-                          AND da2.decision = 'DECLINED'
-                    ) 
+                COUNT(DISTINCT CASE
+                    WHEN da.decision = 'PENDING'
+                    AND da.completed_at IS NULL
+                    AND {$returnedRouteCondition}
                     THEN da.document_id 
                 END) AS returned_count,
-                COUNT(DISTINCT CASE 
-                    WHEN da.decision IN ('ACCEPTED', 'COMPLETED') 
-                    AND EXISTS (
-                        SELECT 1 FROM document_assignments da2
-                        WHERE da2.document_id = da.document_id
-                          AND da2.phase = 'ADMIN'
-                          AND da2.decision = 'DECLINED'
-                    )
+                COUNT(DISTINCT CASE
+                    WHEN da.decision = 'ACCEPTED'
+                    AND da.completed_at IS NULL
+                    AND {$returnedRouteCondition}
                     THEN da.document_id 
                 END) AS accepted_count
             FROM document_assignments da

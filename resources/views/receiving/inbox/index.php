@@ -58,7 +58,7 @@ function formatDateOnly(?string $date): string {
 // Page title and subtitle based on current view
 $viewTitles = [
     'returned'  => ['title' => 'Returned Documents', 'subtitle' => 'Documents returned by Admin awaiting correction and re-submission'],
-    'accepted'  => ['title' => 'Accepted Documents', 'subtitle' => 'Documents corrected and re-routed to Admin'],
+    'accepted'  => ['title' => 'Needs Editing', 'subtitle' => 'Returned documents accepted by Receiving and awaiting correction'],
 ];
 $pageTitle = $viewTitles[$currentView]['title'] ?? 'Receiving Inbox';
 $headerTitle = $headerTitle ?? 'Inbox';
@@ -93,7 +93,7 @@ $acceptedQuery['view'] = 'accepted';
             <div class="flex items-center gap-3 border-t border-white/15 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
                 <span class="flex h-2.5 w-2.5 rounded-full <?= $currentView === 'returned' ? 'bg-rose-300 ring-4 ring-rose-300/20' : 'bg-emerald-300 ring-4 ring-emerald-300/20' ?>"></span>
                 <div>
-                    <p class="text-xs font-medium text-white"><?= $currentView === 'returned' ? 'Correction queue' : 'Processed queue' ?></p>
+                    <p class="text-xs font-medium text-white"><?= $currentView === 'returned' ? 'Returned queue' : 'Needs editing queue' ?></p>
                     <p class="mt-0.5 text-xs text-blue-100/80"><?= htmlspecialchars(date('l, F j, Y')) ?></p>
                 </div>
             </div>
@@ -132,7 +132,7 @@ $acceptedQuery['view'] = 'accepted';
                 <span class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></span>
                 <div class="flex items-start justify-between">
                     <div>
-                        <p class="text-sm text-gray-500">Corrected & Re-routed</p>
+                        <p class="text-sm text-gray-500">Needs Editing</p>
                         <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($acceptedCount) ?></p>
                     </div>
                     <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -141,7 +141,7 @@ $acceptedQuery['view'] = 'accepted';
                         </svg>
                     </div>
                 </div>
-                <p class="mt-3 text-[11px] text-gray-400">Corrected and sent back to Admin</p>
+                <p class="mt-3 text-[11px] text-gray-400">Returned documents accepted for correction</p>
             </article>
         </div>
     </section>
@@ -155,18 +155,18 @@ $acceptedQuery['view'] = 'accepted';
                    class="<?= $currentView === 'returned' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
                     Returned
                     <?php if ($returnedCount > 0): ?>
-                        <span class="inline-flex min-w-6 items-center justify-center rounded-full <?= $currentView === 'returned' ? 'bg-rose-100 text-rose-700' : 'bg-gray-100 text-gray-600' ?> px-2 py-0.5 text-xs font-semibold">
-                            <?= $returnedCount ?>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'returned' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= number_format($returnedCount) ?>
                         </span>
                     <?php endif; ?>
                 </a>
                 <a href="<?= BASE_URL ?>/receiving/inbox?<?= htmlspecialchars(http_build_query($acceptedQuery), ENT_QUOTES, 'UTF-8') ?>"
                    <?= $currentView === 'accepted' ? 'aria-current="page"' : '' ?>
                    class="<?= $currentView === 'accepted' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
-                    Accepted
+                    Needs Editing
                     <?php if ($acceptedCount > 0): ?>
-                        <span class="inline-flex min-w-6 items-center justify-center rounded-full <?= $currentView === 'accepted' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600' ?> px-2 py-0.5 text-xs font-semibold">
-                            <?= $acceptedCount ?>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'accepted' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= number_format($acceptedCount) ?>
                         </span>
                     <?php endif; ?>
                 </a>

@@ -8,8 +8,9 @@
  *   $totalPages       int
  *   $total            int
  *   $search           string
- *   $currentView      string  'inbox' or 'accepted'
+ *   $currentView      string  'inbox', 'returned' or 'accepted'
  *   $pendingCount     int     Count of pending documents
+ *   $returnedCount    int     Count of returned documents
  *   $acceptedCount    int     Count of accepted documents
  *   $totalCount       int     Count of all Admin documents
  *   $success          string|null
@@ -24,6 +25,7 @@ $total           = $total           ?? 0;
 $search          = $search          ?? '';
 $currentView     = $currentView     ?? 'inbox';
 $pendingCount    = $pendingCount    ?? 0;
+$returnedCount   = $returnedCount   ?? 0;
 $acceptedCount   = $acceptedCount   ?? 0;
 $totalCount      = $totalCount      ?? 0;
 $documentTypeId = $documentTypeId ?? 0;
@@ -35,6 +37,7 @@ ob_start();
 // Page title and subtitle based on current view
 $viewTitles = [
     'inbox'    => ['title' => 'Inbox', 'subtitle' => 'Pending documents awaiting Admin review and routing'],
+    'returned' => ['title' => 'Returned Documents', 'subtitle' => 'Documents returned to Admin for review and re-routing'],
     'accepted' => ['title' => 'Accepted Documents', 'subtitle' => 'Documents you have accepted and are currently processing'],
 ];
 $pageTitle = $viewTitles[$currentView]['title'] ?? 'Admin Inbox';
@@ -55,9 +58,9 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                 </p>
             </div>
             <div class="flex items-center gap-3 border-t border-white/15 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-                <span class="flex h-2.5 w-2.5 rounded-full <?= $currentView === 'inbox' ? 'bg-amber-300 ring-4 ring-amber-300/20' : 'bg-emerald-300 ring-4 ring-emerald-300/20' ?>"></span>
+                <span class="flex h-2.5 w-2.5 rounded-full <?= $currentView === 'inbox' ? 'bg-amber-300 ring-4 ring-amber-300/20' : ($currentView === 'returned' ? 'bg-rose-300 ring-4 ring-rose-300/20' : 'bg-emerald-300 ring-4 ring-emerald-300/20') ?>"></span>
                 <div>
-                    <p class="text-xs font-medium text-white"><?= $currentView === 'inbox' ? 'Pending review queue' : 'Accepted documents' ?></p>
+                    <p class="text-xs font-medium text-white"><?= $currentView === 'inbox' ? 'Pending review queue' : ($currentView === 'returned' ? 'Returned documents queue' : 'Accepted documents') ?></p>
                     <p class="mt-0.5 text-xs text-blue-100/80"><?= htmlspecialchars(date('l, F j, Y')) ?></p>
                 </div>
             </div>
@@ -75,7 +78,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
             </div>
             <p class="text-xs text-gray-500">Pending items and accepted documents</p>
         </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <span class="absolute inset-x-0 top-0 h-1 bg-amber-500"></span>
                 <div class="flex items-start justify-between">
@@ -107,6 +110,22 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                 </div>
                 <p class="mt-3 text-[11px] text-gray-400">Documents you have accepted for processing</p>
             </article>
+
+            <article class="relative overflow-hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <span class="absolute inset-x-0 top-0 h-1 bg-rose-500"></span>
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500">Returned Documents</p>
+                        <p class="mt-2 text-3xl font-bold tabular-nums text-gray-900"><?= number_format($returnedCount) ?></p>
+                    </div>
+                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+                <p class="mt-3 text-[11px] text-gray-400">Documents sent back to Admin for re-routing</p>
+            </article>
         </div>
     </section>
 
@@ -120,6 +139,15 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                     <?php if ($pendingCount > 0): ?>
                         <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'inbox' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
                             <?= number_format($pendingCount) ?>
+                        </span>
+                    <?php endif; ?>
+                </a>
+                <a href="<?= BASE_URL ?>/admin/inbox?view=returned<?= $search ? '&search=' . urlencode($search) : '' ?><?= $typeFilterQuery ?>"
+                   class="<?= $currentView === 'returned' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700' ?> inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition">
+                    Returned
+                    <?php if ($returnedCount > 0): ?>
+                        <span class="inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold <?= $currentView === 'returned' ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-600' ?>">
+                            <?= number_format($returnedCount) ?>
                         </span>
                     <?php endif; ?>
                 </a>
@@ -208,11 +236,11 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                         <th class="px-6 py-3 font-bold">Tracking Number</th>
                         <th class="px-6 py-3 font-bold">Subject Matter / Document Type</th>
                         <th class="px-6 py-3 font-bold">Status</th>
-                        <?php if ($currentView === 'inbox'): ?>
-                            <th class="px-6 py-3 font-bold">Sent By</th>
+                        <?php if ($currentView !== 'accepted'): ?>
+                            <th class="px-6 py-3 font-bold"><?= $currentView === 'returned' ? 'Returned By' : 'Sent By' ?></th>
                         <?php endif; ?>
                         <th class="px-6 py-3 font-bold">Date Received</th>
-                        <?php if ($currentView !== 'inbox'): ?>
+                        <?php if ($currentView === 'accepted'): ?>
                             <th class="px-6 py-3 font-bold">Decision</th>
                             <th class="px-6 py-3 font-bold">Accepted By</th>
                             <th class="px-6 py-3 font-bold">Accepted At</th>
@@ -223,7 +251,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($assignments)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="<?= $currentView === 'inbox' ? '6' : '8' ?>" class="px-6 py-16 text-center">
+                            <td colspan="<?= $currentView !== 'accepted' ? '6' : '8' ?>" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -233,6 +261,8 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                 <p class="mt-1 text-xs text-gray-500">
                                     <?php if ($currentView === 'inbox'): ?>
                                         All documents have been processed.
+                                    <?php elseif ($currentView === 'returned'): ?>
+                                        No documents have been returned to Admin.
                                     <?php else: ?>
                                         No accepted documents yet.
                                     <?php endif; ?>
@@ -244,7 +274,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                             <?php 
                             $statusBadgeColor = !empty($row['status_badge_color']) ? $row['status_badge_color'] : '#6B7280';
                             $decisionBadge = '';
-                            if ($currentView !== 'inbox') {
+                            if ($currentView === 'accepted') {
                                 $decisionMap = [
                                     'PENDING' => ['label' => 'Pending', 'color' => '#F59E0B'],
                                     'ACCEPTED' => ['label' => 'Accepted', 'color' => '#10B981'],
@@ -288,7 +318,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                         <?= htmlspecialchars($row['status'] ?? 'Unknown') ?>
                                     </span>
                                 </td>
-                                <?php if ($currentView === 'inbox'): ?>
+                                <?php if ($currentView !== 'accepted'): ?>
                                     <td class="px-6 py-4">
                                         <span class="text-sm text-gray-700"><?= htmlspecialchars($row['sent_by_display'] ?? '—') ?></span>
                                     </td>
@@ -299,7 +329,7 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                         <?= htmlspecialchars(date('g:i A', strtotime($row['time_received']))) ?>
                                     </span>
                                 </td>
-                                <?php if ($currentView !== 'inbox'): ?>
+                                <?php if ($currentView === 'accepted'): ?>
                                     <td class="px-6 py-4">
                                         <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
                                               style="background-color: <?= htmlspecialchars($decisionInfo['color']) ?>14; color: <?= htmlspecialchars($decisionInfo['color']) ?>;">
@@ -404,13 +434,13 @@ $pageSubtitle = $viewTitles[$currentView]['subtitle'] ?? '';
                                     <?= htmlspecialchars($row['status'] ?? 'Unknown') ?>
                                 </span>
                             </div>
-                            <?php if ($currentView === 'inbox'): ?>
+                            <?php if ($currentView !== 'accepted'): ?>
                                 <div>
                                     <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Sent By</p>
                                     <p class="mt-1 break-words text-sm text-gray-700"><?= htmlspecialchars($row['sent_by_display'] ?? '—') ?></p>
                                 </div>
                             <?php endif; ?>
-                            <?php if ($currentView !== 'inbox'): ?>
+                            <?php if ($currentView === 'accepted'): ?>
                                 <div>
                                     <p class="text-[11px] font-medium uppercase tracking-wide text-gray-400">Decision</p>
                                     <span class="mt-1 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"

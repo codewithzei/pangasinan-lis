@@ -3,8 +3,12 @@
 $root = dirname(__DIR__);
 $view = (string) file_get_contents($root . '/resources/views/master/system-logs/index.php');
 $controller = (string) file_get_contents($root . '/app/controllers/Master/SystemLogController.php');
+$routes = (string) file_get_contents($root . '/routes/web.php');
 
 $checks = [
+    'CSV export is removed from the page and route' => !str_contains($view, 'Export CSV')
+        && !str_contains($controller, 'function exportCsv')
+        && !str_contains($routes, "'master/system-logs/export-csv'"),
     'system logs use the shared responsive card table' => str_contains($view, "require __DIR__ . '/../../partials/responsive-inbox-table.php';")
         && str_contains($view, '<table class="inbox-responsive-table w-full text-left text-sm">')
         && str_contains($view, "['Level', 'Message', 'User / IP', 'Request', 'Timestamp', 'Actions']"),

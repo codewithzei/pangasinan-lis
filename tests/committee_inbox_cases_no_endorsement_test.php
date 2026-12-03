@@ -99,8 +99,8 @@ function check(string $label, bool $condition): void
  * Mirror of CommitteeInboxController::process() server-side restriction.
  *
  * Incorporates:
- *   • COMMUNICATION_ALLOWED_ACTIONS / COMMUNICATION_ONLY_ACTIONS (existing)
- *   • CASES_ALLOWED_ACTIONS (new — blocks 'endorse' for cases types)
+ *   • COMMUNICATION_ALLOWED_ACTIONS / COMMUNICATION_ONLY_ACTIONS
+ *   • CASES_ALLOWED_ACTIONS (blocks 'endorse' for cases types)
  *
  * Returns true when the action is permitted, false when it must be rejected.
  */
@@ -110,8 +110,8 @@ function action_allowed(string $action, string $documentTypeName): bool
                              'proceed_to_communications', 'proceed_to_cases',
                              'return_to_origin'];
     $communicationAllowed = ['accept', 'noted', 'proceed_to_communications', 'return_to_origin'];
-    $communicationOnly    = ['proceed_to_communications', 'return_to_origin'];
-    $casesAllowed         = ['accept', 'noted', 'return_to_admin', 'proceed_to_cases'];
+    $communicationOnly    = ['proceed_to_communications'];
+    $casesAllowed         = ['accept', 'noted', 'return_to_admin', 'return_to_origin', 'proceed_to_cases'];
     $casesOnly            = ['proceed_to_cases'];
     $casesTypes           = ['Administrative Cases', 'Complaint'];
 
@@ -183,7 +183,7 @@ $matrix = [
     ['Administrative Cases', 'proceed_to_cases',          true],   // ← Cases hand-off
     ['Administrative Cases', 'endorse',                   false],  // ← BLOCKED (this is the fix)
     ['Administrative Cases', 'proceed_to_communications', false],  // ← blocked (comms-only)
-    ['Administrative Cases', 'return_to_origin',          false],  // ← blocked (comms-only)
+    ['Administrative Cases', 'return_to_origin',          true],
 
     // --- Complaint ---
     ['Complaint', 'accept',                    true],
@@ -192,7 +192,7 @@ $matrix = [
     ['Complaint', 'proceed_to_cases',          true],   // ← Cases hand-off
     ['Complaint', 'endorse',                   false],   // ← BLOCKED (this is the fix)
     ['Complaint', 'proceed_to_communications', false],   // ← blocked
-    ['Complaint', 'return_to_origin',          false],   // ← blocked
+    ['Complaint', 'return_to_origin',          true],
 
     // --- Other type (ordinance, resolution, etc.) ---
     ['Provincial Resolution', 'accept',                    true],
@@ -201,7 +201,7 @@ $matrix = [
     ['Provincial Resolution', 'return_to_admin',           true],
     ['Provincial Resolution', 'proceed_to_cases',          false], // ← cases-only
     ['Provincial Resolution', 'proceed_to_communications', false], // ← blocked
-    ['Provincial Resolution', 'return_to_origin',          false], // ← blocked
+    ['Provincial Resolution', 'return_to_origin',          true],
 ];
 
 foreach ($matrix as [$type, $action, $expected]) {

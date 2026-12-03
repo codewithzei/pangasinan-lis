@@ -52,6 +52,9 @@ $isCases               = $isCases ?? false;
 
 if (!isset($canAccept))  { $canAccept  = false; }
 if (!isset($canProcess)) { $canProcess = false; }
+$canReturn = $canReturn ?? false;
+$returnOriginLabel = $returnOriginLabel ?? null;
+$returnOriginError = $returnOriginError ?? null;
 
 // Determine if pre-decision is "For Encoding" to show the processing form
 // Use plenary_details for internal workflow logic, but display shared status
@@ -1308,6 +1311,46 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
         <?php endif; ?>
 
     <?php endif; /* end $canEditPreDecision ($canProcess && !terminal) */ ?>
+
+    <?php if ($canReturn): ?>
+        <section class="rounded-2xl border border-red-200 bg-red-50 p-4 sm:p-6" style="order: -1">
+            <div class="mb-4">
+                <h2 class="text-base font-semibold text-red-900">Return Document</h2>
+                <p class="mt-1 text-sm text-red-700">
+                    Return this document to <?= htmlspecialchars($returnOriginLabel ?? 'its original office') ?> for correction or re-routing.
+                </p>
+            </div>
+            <form method="POST" action="<?= BASE_URL ?>/plenary/inbox/process" class="space-y-4">
+                <input type="hidden" name="document_id" value="<?= $documentId ?>">
+                <input type="hidden" name="action" value="return_to_origin">
+                <div>
+                    <label for="return_remarks" class="block text-sm font-medium text-red-900">
+                        Return reason <span class="text-red-600">*</span>
+                    </label>
+                    <textarea id="return_remarks" name="remarks" rows="3" required
+                              class="mt-1 w-full rounded-xl border border-red-200 bg-white px-3 py-2 text-sm
+                                     text-gray-800 placeholder-gray-400 focus:border-red-400 focus:outline-none
+                                     focus:ring-2 focus:ring-red-400/20"
+                              placeholder="Explain why this document is being returned…"><?= htmlspecialchars($old['remarks'] ?? '') ?></textarea>
+                </div>
+                <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:justify-end">
+                    <button type="submit"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5
+                                   text-sm font-semibold text-white transition hover:bg-red-700 sm:w-auto">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 5 5v0a5 5 0 0 1-5 5h-1"/>
+                        </svg>
+                        Return to <?= htmlspecialchars($returnOriginLabel ?? 'original office') ?>
+                    </button>
+                </div>
+            </form>
+        </section>
+    <?php elseif ($canProcess && $returnOriginError !== null): ?>
+        <section class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <?= htmlspecialchars($returnOriginError) ?>
+        </section>
+    <?php endif; ?>
 
     <!-- ─────────────────────────────────────────────────────────────────── -->
     <!-- Section 6: Saved Plenary Details (read-only, shown to all owners)  -->

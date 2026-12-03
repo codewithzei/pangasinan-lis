@@ -3529,6 +3529,9 @@
   .file\:mr-4::file-selector-button {
     margin-right: calc(var(--spacing) * 4);
   }
+  .file\:cursor-pointer::file-selector-button {
+    cursor: pointer;
+  }
   .file\:rounded-lg::file-selector-button {
     border-radius: var(--radius-lg);
   }
@@ -3542,17 +3545,26 @@
   .file\:bg-amber-600::file-selector-button {
     background-color: var(--color-amber-600);
   }
+  .file\:bg-blue-50::file-selector-button {
+    background-color: var(--color-blue-50);
+  }
   .file\:bg-primary::file-selector-button {
     background-color: var(--color-primary);
   }
   .file\:px-3::file-selector-button {
     padding-inline: calc(var(--spacing) * 3);
   }
+  .file\:px-4::file-selector-button {
+    padding-inline: calc(var(--spacing) * 4);
+  }
   .file\:py-1::file-selector-button {
     padding-block: var(--spacing);
   }
   .file\:py-1\.5::file-selector-button {
     padding-block: calc(var(--spacing) * 1.5);
+  }
+  .file\:py-2::file-selector-button {
+    padding-block: calc(var(--spacing) * 2);
   }
   .file\:text-sm::file-selector-button {
     font-size: var(--text-sm);
@@ -3572,6 +3584,9 @@
   }
   .file\:text-amber-700::file-selector-button {
     color: var(--color-amber-700);
+  }
+  .file\:text-primary::file-selector-button {
+    color: var(--color-primary);
   }
   .file\:text-white::file-selector-button {
     color: var(--color-white);
@@ -4075,6 +4090,9 @@
     }
     .hover\:file\:bg-amber-700:hover::file-selector-button {
       background-color: var(--color-amber-700);
+    }
+    .hover\:file\:bg-blue-100:hover::file-selector-button {
+      background-color: var(--color-blue-100);
     }
     .hover\:file\:bg-blue-700:hover::file-selector-button {
       background-color: var(--color-blue-700);

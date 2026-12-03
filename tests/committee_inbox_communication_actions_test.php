@@ -12,9 +12,9 @@
  *             record (one row, no parallel workflow).
  *   Group 3 — Duplicate-processing protection (second submission rejected,
  *             no second communication record, DB-level UNIQUE guard present).
- *   Group 4 — "Return": the destination is the ACTUAL origin resolved from the
- *             routing history (Plenary / SP Secretary), never a silent Admin
- *             fallback; an undeterminable origin fails loudly with no mutation.
+ *   Group 4 — "Return": the destination is resolved from the routing history.
+ *             Every Committee return goes to the initial Admin or Receiving
+ *             office, even when Plenary routed the document into Committee.
  *   Group 5 — Ownership and remarks guards on the new actions.
  *
  * Strategy
@@ -39,6 +39,8 @@ try {
     echo 'FATAL: Cannot connect to database — ' . $e->getMessage() . PHP_EOL;
     exit(1);
 }
+
+require_once __DIR__ . '/../app/services/DocumentReturnService.php';
 
 // ── Counters / reporting ───────────────────────────────────────────────────
 $passed = 0;
@@ -70,8 +72,8 @@ function check(string $label, bool $condition): void
 function action_allowed(string $action, string $documentTypeName): bool
 {
     $communicationAllowed = ['accept', 'noted', 'proceed_to_communications', 'return_to_origin'];
-    $communicationOnly    = ['proceed_to_communications', 'return_to_origin'];
-    $casesAllowed         = ['accept', 'noted', 'return_to_admin'];
+    $communicationOnly    = ['proceed_to_communications'];
+    $casesAllowed         = ['accept', 'noted', 'return_to_admin', 'return_to_origin'];
     $casesTypes           = ['Administrative Cases', 'Complaint'];
     $isCommunication      = $documentTypeName === 'Communication';
     $isCasesType          = in_array($documentTypeName, $casesTypes, true);
@@ -152,70 +154,10 @@ function comms_page_row(PDO $pdo, int $documentId, int $userId): array|false
     return $st->fetch() ?: false;
 }
 
-/** Mirror of CommitteeInboxController::resolveOrigin(). */
+/** Use the production resolver for return-destination checks. */
 function mirror_resolve_origin(PDO $pdo, int $documentId): array
 {
-    $phaseRoleMap = [
-        'RECEIVING'    => 'Receiving Staff',
-        'ADMIN'        => 'Admin',
-        'SP_SECRETARY' => 'SP Secretary',
-        'PLENARY'      => 'Plenary',
-    ];
-
-    $phase  = null;
-    $userId = 0;
-
-    $routeStmt = $pdo->prepare("
-        SELECT from_phase, routed_by
-        FROM document_routes
-        WHERE document_id = ?
-          AND to_phase    = 'COMMITTEE'
-          AND from_phase <> 'COMMITTEE'
-        ORDER BY created_at DESC, id DESC
-        LIMIT 1
-    ");
-    $routeStmt->execute([$documentId]);
-    $route = $routeStmt->fetch();
-
-    if ($route && isset($phaseRoleMap[$route['from_phase']])) {
-        $phase  = (string) $route['from_phase'];
-        $userId = (int) ($route['routed_by'] ?? 0);
-    } else {
-        $assignStmt = $pdo->prepare("
-            SELECT phase, accepted_by, assigned_to_user_id
-            FROM document_assignments
-            WHERE document_id = ?
-              AND phase      <> 'COMMITTEE'
-            ORDER BY created_at DESC, id DESC
-            LIMIT 1
-        ");
-        $assignStmt->execute([$documentId]);
-        $prev = $assignStmt->fetch();
-
-        if ($prev && isset($phaseRoleMap[$prev['phase']])) {
-            $phase  = (string) $prev['phase'];
-            $userId = (int) ($prev['assigned_to_user_id'] ?: ($prev['accepted_by'] ?: 0));
-        }
-    }
-
-    if ($phase === null) {
-        throw new RuntimeException(
-            'The originating office for this document could not be determined from its routing history, '
-            . 'so it cannot be returned. Please coordinate with the System Administrator.'
-        );
-    }
-
-    if ($userId > 0) {
-        $userStmt = $pdo->prepare(
-            "SELECT id FROM user_accounts WHERE id = ? AND status = 'active' AND is_deleted = 0 LIMIT 1"
-        );
-        $userStmt->execute([$userId]);
-        if (!$userStmt->fetch()) {
-            $userId = 0;
-        }
-    }
-
-    return [$phase, $userId];
+    return (new DocumentReturnService($pdo))->resolveDestination($documentId, 'COMMITTEE');
 }
 
 /**
@@ -662,7 +604,7 @@ if ($sourceTypeId === 0)                     $missing[] = 'source_types';
 if (!isset($statuses['Pending']))            $missing[] = 'document_statuses.Pending';
 if (!isset($statuses['Communication In Progress'])) $missing[] = 'document_statuses.Communication In Progress';
 if (!isset($statuses['Returned to Plenary']))       $missing[] = 'document_statuses.Returned to Plenary';
-foreach (['Committee', 'Plenary', 'SP Secretary', 'Admin'] as $roleName) {
+foreach (['Committee', 'Plenary', 'SP Secretary', 'Admin', 'Receiving Staff'] as $roleName) {
     if (!isset($roles[$roleName])) $missing[] = 'roles.' . $roleName;
 }
 
@@ -677,6 +619,7 @@ if (!empty($missing)) {
 section('Group 1 — Server-side restriction + source invariants');
 
 $controllerSrc = (string) file_get_contents(__DIR__ . '/../app/controllers/Committee/CommitteeInboxController.php');
+$returnServiceSrc = (string) file_get_contents(__DIR__ . '/../app/services/DocumentReturnService.php');
 $viewSrc       = (string) file_get_contents(__DIR__ . '/../resources/views/committee/inbox/show.php');
 $migrationSrc  = (string) file_get_contents(__DIR__ . '/../database/migrations/076_committee_return_to_origin_event.php');
 $communicationsControllerSrc = (string) file_get_contents(__DIR__ . '/../app/controllers/Committee/CommitteeCommunicationsController.php');
@@ -698,9 +641,13 @@ check('Committee Noted action is dispatched and listed after processing',
 check('controller rejects Communication-only actions on other types',
     str_contains($controllerSrc, 'This action is only available for Communication documents.'));
 check('controller resolves the origin from routing history', str_contains($controllerSrc, 'private function resolveOrigin'));
-check('controller does not fall back to Admin when origin is unknown',
-    str_contains($controllerSrc, 'could not be determined from its routing history')
-    && str_contains($controllerSrc, 'Do not fall back') === false);
+check('shared resolver sends Committee, SP Secretary, and Plenary returns to the initial office',
+    str_contains($returnServiceSrc, "['SP_SECRETARY', 'PLENARY', 'COMMITTEE']")
+    && str_contains($returnServiceSrc, 'resolveInitialOffice($documentId)')
+    && str_contains($returnServiceSrc, 'The original Admin or Receiving office could not be determined'));
+check('legacy return-to-Admin action only works when Admin is the resolved origin',
+    str_contains($controllerSrc, "if (\$originPhase !== 'ADMIN')")
+    && str_contains($controllerSrc, 'This document must be returned to its originating office.'));
 check('proceed reuses committee_communications (no parallel workflow)',
     str_contains($controllerSrc, 'INSERT INTO committee_communications'));
 check('proceed reuses COMMITTEE_COMMUNICATION_CREATED', str_contains($controllerSrc, "'COMMITTEE_COMMUNICATION_CREATED'"));
@@ -757,7 +704,9 @@ check('action matrix: Communication + accept allowed',      action_allowed('acce
 check('action matrix: Complaint + endorse blocked',         action_allowed('endorse', 'Complaint') === false);
 check('action matrix: Complaint + return_to_admin allowed', action_allowed('return_to_admin', 'Complaint') === true);
 check('action matrix: Complaint + proceed blocked',         action_allowed('proceed_to_communications', 'Complaint') === false);
-check('action matrix: Complaint + return_to_origin blocked',action_allowed('return_to_origin', 'Complaint') === false);
+check('action matrix: Complaint + return_to_origin allowed', action_allowed('return_to_origin', 'Complaint') === true);
+check('action matrix: Provincial Resolution + return_to_origin allowed',
+    action_allowed('return_to_origin', 'Provincial Resolution') === true);
 
 // ══════════════════════════════════════════════════════════════════════════
 // Database-backed groups — outer transaction, always rolled back
@@ -773,6 +722,8 @@ try {
     $otherCommUser = create_test_user($pdo, $committeeRoleId, 'comm2');
     $plenaryUser   = create_test_user($pdo, $plenaryRoleId, 'plen');
     $spsecUser     = create_test_user($pdo, $spsecRoleId, 'spsec');
+    $receivingUser = create_test_user($pdo, $roles['Receiving Staff'], 'recv');
+    $receivingRoleId = $roles['Receiving Staff'];
 
     // ── Group 2 — Proceed to Communications ───────────────────────────────
     section('Group 2 — Proceed to Communications');
@@ -862,12 +813,13 @@ try {
     // ── Group 4 — Return to the actual origin ─────────────────────────────
     section('Group 4 — Return to the actual origin');
 
-    // Scenario A — origin = PLENARY
+    // Scenario A — latest route is from Plenary, but initial office is Receiving.
     $pdo->exec('SAVEPOINT g4a');
     $docPlenary = create_test_document(
         $pdo, $commTypeId, $statuses['Pending'], $sourceTypeId,
         'COMMITTEE', 'Endorsed resolution from Plenary', $plenaryUser
     );
+    create_test_route($pdo, $docPlenary, 'RECEIVING', 'PLENARY', $receivingUser, $plenaryRoleId);
     create_test_assignment($pdo, $docPlenary, $plenaryRoleId, 'PLENARY', 'COMPLETED', $plenaryUser, $plenaryUser, $plenaryUser);
     create_test_route($pdo, $docPlenary, 'PLENARY', 'COMMITTEE', $plenaryUser, $committeeRoleId);
     $assignPlenary = create_test_assignment(
@@ -876,30 +828,30 @@ try {
     );
 
     $returned = mirror_process($pdo, 'return_to_origin', $docPlenary, $committeeRoleId, $committeeUser, 'Missing committee report');
-    check('return_to_origin succeeds for a Plenary-origin document', $returned['ok'] === true);
-    check('resolved origin is PLENARY', $returned['origin_phase'] === 'PLENARY');
+    check('return_to_origin succeeds for a Plenary-routed document', $returned['ok'] === true);
+    check('resolved destination is the initial RECEIVING office', $returned['origin_phase'] === 'RECEIVING');
 
     $docPlenaryState = $pdo->query("SELECT current_phase, current_status_id FROM documents WHERE id = {$docPlenary}")->fetch();
-    check('document phase returns to PLENARY (not ADMIN)', $docPlenaryState['current_phase'] === 'PLENARY');
-    check('document status is "Returned to Plenary"',
-        (int) $docPlenaryState['current_status_id'] === $statuses['Returned to Plenary']);
+    check('document phase returns to RECEIVING (not PLENARY)', $docPlenaryState['current_phase'] === 'RECEIVING');
+    check('document status returns to Pending',
+        (int) $docPlenaryState['current_status_id'] === $statuses['Pending']);
 
-    $newPlenaryAssign = $pdo->query("
+    $newReceivingAssign = $pdo->query("
         SELECT assigned_to_role_id, phase, decision, assigned_to_user_id
         FROM document_assignments
-        WHERE document_id = {$docPlenary} AND phase = 'PLENARY' AND decision = 'PENDING'
+        WHERE document_id = {$docPlenary} AND phase = 'RECEIVING' AND decision = 'PENDING'
     ")->fetch();
-    check('a fresh PENDING Plenary assignment was created', $newPlenaryAssign !== false);
-    check('the Pending Plenary assignment targets the Plenary role',
-        $newPlenaryAssign !== false && (int) $newPlenaryAssign['assigned_to_role_id'] === $plenaryRoleId);
-    check('the Pending Plenary assignment is pre-assigned to the sender',
-        $newPlenaryAssign !== false && (int) $newPlenaryAssign['assigned_to_user_id'] === $plenaryUser);
+    check('a fresh PENDING Receiving assignment was created', $newReceivingAssign !== false);
+    check('the Pending Receiving assignment targets the Receiving role',
+        $newReceivingAssign !== false && (int) $newReceivingAssign['assigned_to_role_id'] === $receivingRoleId);
+    check('the Pending Receiving assignment is pre-assigned to the initial sender',
+        $newReceivingAssign !== false && (int) $newReceivingAssign['assigned_to_user_id'] === $receivingUser);
 
-    $pendingAdmin = (int) $pdo->query("
+    $pendingPlenary = (int) $pdo->query("
         SELECT COUNT(*) FROM document_assignments
-        WHERE document_id = {$docPlenary} AND phase = 'ADMIN' AND decision = 'PENDING'
+        WHERE document_id = {$docPlenary} AND phase = 'PLENARY' AND decision = 'PENDING'
     ")->fetchColumn();
-    check('NO Pending Admin assignment was created', $pendingAdmin === 0);
+    check('NO Pending Plenary assignment was created', $pendingPlenary === 0);
 
     $assignPlenaryState = $pdo->query("SELECT decision, completed_at, accepted_by FROM document_assignments WHERE id = {$assignPlenary}")->fetch();
     check('Committee assignment is DECLINED', $assignPlenaryState['decision'] === 'DECLINED');
@@ -915,42 +867,44 @@ try {
         WHERE document_id = {$docPlenary} AND from_phase = 'COMMITTEE'
         ORDER BY id DESC LIMIT 1
     ")->fetch();
-    check('COMMITTEE → PLENARY route entry was recorded',
-        $returnRoute !== false && $returnRoute['to_phase'] === 'PLENARY'
-        && (int) $returnRoute['routed_to_role_id'] === $plenaryRoleId);
+    check('COMMITTEE → RECEIVING route entry was recorded',
+        $returnRoute !== false && $returnRoute['to_phase'] === 'RECEIVING'
+        && (int) $returnRoute['routed_to_role_id'] === $receivingRoleId);
 
     $returnEvent = $pdo->query("
         SELECT phase FROM document_events
         WHERE document_id = {$docPlenary} AND event_type = 'COMMITTEE_RETURNED_TO_ORIGIN'
         ORDER BY id DESC LIMIT 1
     ")->fetch();
-    check('COMMITTEE_RETURNED_TO_ORIGIN event was recorded in the PLENARY phase',
-        $returnEvent !== false && $returnEvent['phase'] === 'PLENARY');
+    check('COMMITTEE_RETURNED_TO_ORIGIN event was recorded in the RECEIVING phase',
+        $returnEvent !== false && $returnEvent['phase'] === 'RECEIVING');
 
     $pdo->exec('ROLLBACK TO SAVEPOINT g4a');
 
-    // Scenario B — origin = SP_SECRETARY
+    // Scenario B — routed through SP_SECRETARY from its initial Receiving office
     $pdo->exec('SAVEPOINT g4b');
     $docSpsec = create_test_document(
         $pdo, $commTypeId, $statuses['Pending'], $sourceTypeId,
         'COMMITTEE', 'Referred communication from the SP Secretary', $spsecUser
     );
+    create_test_route($pdo, $docSpsec, 'RECEIVING', 'SP_SECRETARY', $receivingUser, $spsecRoleId);
     create_test_route($pdo, $docSpsec, 'SP_SECRETARY', 'COMMITTEE', $spsecUser, $committeeRoleId);
     create_test_assignment($pdo, $docSpsec, $committeeRoleId, 'COMMITTEE', 'ACCEPTED', $committeeUser, $committeeUser, $spsecUser);
 
     $returnedB = mirror_process($pdo, 'return_to_origin', $docSpsec, $committeeRoleId, $committeeUser, 'Wrong committee');
-    check('return_to_origin succeeds for an SP Secretary-origin document', $returnedB['ok'] === true);
-    check('resolved origin is SP_SECRETARY', $returnedB['origin_phase'] === 'SP_SECRETARY');
+    check('return_to_origin succeeds for an SP Secretary-routed document', $returnedB['ok'] === true);
+    check('resolved origin is the initial Receiving office', $returnedB['origin_phase'] === 'RECEIVING');
 
     $docSpsecState = $pdo->query("SELECT current_phase, current_status_id FROM documents WHERE id = {$docSpsec}")->fetch();
-    check('document phase returns to SP_SECRETARY', $docSpsecState['current_phase'] === 'SP_SECRETARY');
+    check('document phase returns to RECEIVING', $docSpsecState['current_phase'] === 'RECEIVING');
     check('document status returns to Pending', (int) $docSpsecState['current_status_id'] === $statuses['Pending']);
 
-    $spsecAssignCount = (int) $pdo->query("
+    $receivingAssignCount = (int) $pdo->query("
         SELECT COUNT(*) FROM document_assignments
-        WHERE document_id = {$docSpsec} AND phase = 'SP_SECRETARY' AND decision = 'PENDING'
+        WHERE document_id = {$docSpsec} AND phase = 'RECEIVING'
+          AND assigned_to_role_id = {$receivingRoleId} AND decision = 'PENDING'
     ")->fetchColumn();
-    check('a fresh PENDING SP Secretary assignment was created', $spsecAssignCount === 1);
+    check('a fresh PENDING Receiving assignment was created', $receivingAssignCount === 1);
 
     check('returned document is NO LONGER visible in the Committee Inbox (SP Secretary origin)',
         visible_in_inbox($pdo, $docSpsec, $committeeRoleId, $committeeUser) === false);
@@ -1012,12 +966,14 @@ try {
 
     $pdo->exec('ROLLBACK TO SAVEPOINT g5');
 
-    // Non-Communication document must not accept the Communications actions.
+    // Non-Communication documents can be returned, but not sent to Communications.
     $pdo->exec('SAVEPOINT g5b');
     $docOther = create_test_document(
         $pdo, $otherTypeId, $statuses['Pending'], $sourceTypeId,
         'COMMITTEE', 'Non-communication document', $committeeUser
     );
+    create_test_route($pdo, $docOther, 'RECEIVING', 'PLENARY', $receivingUser, $plenaryRoleId);
+    create_test_route($pdo, $docOther, 'PLENARY', 'COMMITTEE', $plenaryUser, $committeeRoleId);
     create_test_assignment($pdo, $docOther, $committeeRoleId, 'COMMITTEE', 'ACCEPTED', $committeeUser, $committeeUser, $committeeUser);
 
     $otherProceed2 = mirror_process($pdo, 'proceed_to_communications', $docOther, $committeeRoleId, $committeeUser, '');
@@ -1025,8 +981,10 @@ try {
         $otherProceed2['error'] === 'type-restriction');
 
     $otherReturn = mirror_process($pdo, 'return_to_origin', $docOther, $committeeRoleId, $committeeUser, 'reason');
-    check('return_to_origin on a non-Communication document is rejected',
-        $otherReturn['error'] === 'type-restriction');
+    check('return_to_origin succeeds for a non-Communication document', $otherReturn['ok'] === true);
+    check('non-Communication document returns to its initial Receiving office', $otherReturn['origin_phase'] === 'RECEIVING');
+    $otherState = $pdo->query("SELECT current_phase FROM documents WHERE id = {$docOther}")->fetch();
+    check('non-Communication document leaves Committee for Receiving', $otherState['current_phase'] === 'RECEIVING');
 
     $otherCommCount = (int) $pdo->query("SELECT COUNT(*) FROM committee_communications WHERE document_id = {$docOther}")->fetchColumn();
     check('no communication record was created for a non-Communication document', $otherCommCount === 0);
