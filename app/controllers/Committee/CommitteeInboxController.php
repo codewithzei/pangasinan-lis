@@ -324,7 +324,7 @@ class CommitteeInboxController
                 dt.name, dt.badge_color, d.date_received, d.time_received,
                 ds.name, ds.badge_color, st.name, eo.name, h.name, m.name, d.source_name,
                 accepted_user.username, accepted_info.first_name, accepted_info.last_name
-            ORDER BY da.received_at ASC, d.date_received ASC, d.id ASC
+            ORDER BY COALESCE(da.accepted_at, da.received_at) DESC, da.id DESC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute([...$params, $perPage, $offset]);

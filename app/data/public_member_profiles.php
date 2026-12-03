@@ -1,6 +1,72 @@
 <?php
 
 return [
+    'mark-ronald-dg-lambino' => [
+        'biography' => [
+            'Vice Governor Mark Ronald De Guzman Lambino was born on May 2, 1982, in Dagupan City to Raul L. Lambino and former Mangaldan Mayor Mary Marilyn De Guzman Lambino.',
+            'He is married to Atty. Melanie Sia Lambino and they have a child named Luke.',
+            'Before his election, he worked as an executive assistant in the Office of the Chairman and Chief Executive Officer of the Philippine Amusement and Gaming Corporation (PAGCOR), in the House of Representatives, and in the Senate.',
+        ],
+        'education' => [
+            'Bachelor\'s Degree in Geography, University of the Philippines, Diliman',
+            'Master\'s Degree in Public Management, Ateneo de Manila University',
+            'Master\'s Degree in Business Administration, Columbia University, USA',
+        ],
+        'experience' => [
+            'Government Sector' => [
+                'Executive Assistant, Office of the Chairman and Chief Executive Officer, Philippine Amusement and Gaming Corporation (PAGCOR)',
+                'Worked in the House of Representatives',
+                'Worked in the Senate',
+            ],
+            'Civic Service' => [
+                'Vice President for Luzon, League of Vice Governors of the Philippines',
+                'Vice President for Luzon, National Movement of Young Legislators',
+            ],
+        ],
+        'committees' => [
+            'Chairperson' => ['Education, Arts, and Culture'],
+            'Member' => [
+                'Rules, Privileges, and Ethics',
+                'Laws and Ordinances',
+                'Good Government and Accountability of Public Officers, Justice and Human Rights',
+                'Appropriations',
+                'Economic Affairs and Ways and Means',
+                'Agriculture',
+                'Housing, Land Utilization, and Agrarian Reform',
+                'Environment, Natural Resources, and Energy',
+                'Barangay and Rural Development, Public Order and Safety',
+                'Tourism, Foreign Affairs, and Migrant Workers Concerns',
+                'Health',
+                'Children, Women, Senior Citizens, Family Affairs, and Social Welfare',
+                'Human Resources and Development, Labor and Employment Concerns',
+                'Inter-Local Government and People\'s and Non-Governmental Organizations Relations',
+                'Information and Communication Technology and Games and Amusement',
+                'Infrastructure, Public Services, and Utilities',
+                'Youth and Sports',
+                'Cooperative, Micro, Small, and Medium Business and Entrepreneurship Development',
+            ],
+        ],
+    ],
+    'verna-t-nava-perez' => [
+        'biography' => [
+            'Before becoming Sangguniang Panlalawigan Secretary, Atty. Verna T. Nava-Perez served as Board Secretary IV in the Sangguniang Panlalawigan Secretariat Services and as Clerk of Court V at the Regional Trial Court Branch 69 in Lingayen, Pangasinan.',
+            'She obtained both her Bachelor of Science in Business Administration and Bachelor of Laws degrees from the University of the Philippines in Diliman, Quezon City.',
+            'She completed a Short Course on Citizen Participation and Inclusive Governance at The Hague Academy for Local Governance in The Netherlands and an Executive Education Program at Harvard University Kennedy School in the United States.',
+        ],
+        'education' => [
+            'Bachelor of Science in Business Administration, University of the Philippines, Diliman',
+            'Bachelor of Laws, University of the Philippines, Diliman',
+            'Short Course on Citizen Participation and Inclusive Governance, The Hague Academy for Local Governance, Netherlands',
+            'Executive Education Program, Harvard University Kennedy School, Cambridge, Massachusetts',
+        ],
+        'experience' => [
+            'Government Sector' => [
+                'Clerk of Court V, Regional Trial Court Branch 69, Lingayen, Pangasinan (1996-2004)',
+                'Board Secretary IV, Sangguniang Panlalawigan Secretariat Services (1994-1996)',
+                'Sangguniang Panlalawigan Secretary',
+            ],
+        ],
+    ],
     'apolonia-dg-bacay' => [
         'biography' => [
             'Served as an Alaminos City councilor for six years and worked as legislative staff for 13 years before joining the provincial board.',

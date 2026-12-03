@@ -83,11 +83,17 @@ $getProfileUrl = static function (array $member) use ($membersUrl): string {
                                     <?= htmlspecialchars($viceGovernor['district_name'], ENT_QUOTES, 'UTF-8') ?>
                                 </p>
                             <?php endif; ?>
-                            <p class="mt-4 max-w-2xl leading-relaxed text-slate-600">
-                                Presides over sessions of the Sangguniang Panlalawigan.
-                            </p>
+                            <?php if (!empty($viceGovernor['biography'][0])): ?>
+                                <p class="mt-4 max-w-2xl leading-relaxed text-slate-600">
+                                    <?= htmlspecialchars((string) $viceGovernor['biography'][0], ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                            <?php else: ?>
+                                <p class="mt-4 max-w-2xl leading-relaxed text-slate-600">
+                                    Presides over sessions of the Sangguniang Panlalawigan.
+                                </p>
+                            <?php endif; ?>
                             <a
-                                href="<?= BASE_URL ?>/public/portal/members/profile?id=<?= (int) $viceGovernor['sp_member_id'] ?>"
+                                href="<?= htmlspecialchars($getProfileUrl($viceGovernor), ENT_QUOTES, 'UTF-8') ?>"
                                 class="mt-5 inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-950">
                                 View Profile <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                             </a>
@@ -137,6 +143,11 @@ $getProfileUrl = static function (array $member) use ($membersUrl): string {
                                     <h3 class="mt-2 text-2xl font-bold leading-tight text-blue-950 sm:text-3xl">
                                         Atty. <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>
                                     </h3>
+                                    <?php if (!empty($member['biography'][0])): ?>
+                                        <p class="mt-3 max-w-2xl leading-relaxed text-slate-600">
+                                            <?= htmlspecialchars((string) $member['biography'][0], ENT_QUOTES, 'UTF-8') ?>
+                                        </p>
+                                    <?php endif; ?>
                                     <a
                                         href="<?= htmlspecialchars($getProfileUrl($member), ENT_QUOTES, 'UTF-8') ?>"
                                         class="mt-5 inline-flex w-fit items-center gap-2 rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-950">

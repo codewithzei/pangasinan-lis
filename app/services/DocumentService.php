@@ -72,6 +72,22 @@ class DocumentService
     // Validation helpers
     // -------------------------------------------------------------------------
 
+    private function getActiveLegislativeTerm(): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id, name
+               FROM terms
+              WHERE is_active = 1
+                AND is_deleted = 0
+              ORDER BY id DESC
+              LIMIT 1"
+        );
+        $stmt->execute();
+
+        $term = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $term ?: null;
+    }
+
     /**
      * Validate the fields common to every receive-document submission.
      *
@@ -81,6 +97,10 @@ class DocumentService
     public function validateSubmission(array $data): array
     {
         $errors = [];
+
+        if (!$this->getActiveLegislativeTerm()) {
+            $errors[] = 'An active legislative term is required before receiving documents.';
+        }
 
         if ($data['date_received'] === '') {
             $errors[] = 'Date received is required.';
@@ -391,6 +411,14 @@ class DocumentService
         $pendingFileLogs = [];
 
         try {
+            $activeTerm = $this->getActiveLegislativeTerm();
+            if (!$activeTerm) {
+                throw new RuntimeException(
+                    'An active legislative term is required before receiving documents.'
+                );
+            }
+            $activeTermId = (int) $activeTerm['id'];
+
             $currentYear = (int) date('Y');
             $isResubmission = !empty($data['is_resubmission']);
             $resubmissionReference = null;
@@ -531,7 +559,7 @@ class DocumentService
                     external_office_id, hospital_id, municipality_id,
                     source_name, source_contact_number, source_address, source_liaison_name,
                     current_status_id, current_owner_user_id, current_phase,
-                    remarks, created_by, updated_by
+                    remarks, legislative_term_id, created_by, updated_by
                 ) VALUES (
                     ?, ?, ?,
                     ?, ?, ?, ?,
@@ -539,7 +567,7 @@ class DocumentService
                     ?, ?, ?,
                     ?, ?, ?, ?,
                     ?, ?, ?,
-                    ?, ?, ?
+                    ?, ?, ?, ?
                 )
             ");
             $insertDoc->execute([
@@ -562,6 +590,7 @@ class DocumentService
                 null,           // current_owner_user_id — not assigned at intake
                 $docPhase,
                 $data['remarks']              ?: null,
+                $activeTermId,
                 $userId,
                 $userId,
             ]);

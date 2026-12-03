@@ -134,7 +134,7 @@ try {
                 da.id, da.decision, da.accepted_at,
                 d.id, d.tracking_number, d.subject_matter, d.date_received,
                 dt.name, dt.badge_color, ds.name, ds.badge_color
-            ORDER BY da.received_at ASC, d.date_received ASC
+            ORDER BY COALESCE(da.accepted_at, da.received_at) DESC, da.id DESC
             LIMIT 5
         ");
         $recentStmt->execute([$committeeRoleId, $userId, $userId, $userId]);
@@ -459,7 +459,7 @@ ob_start();
         </div>
 
         <!-- Quick actions sidebar (2/5 columns) ---------------------------->
-        <div class="rounded-xl border border-gray-200 bg-white shadow-sm lg:col-span-2">
+        <div class="self-start rounded-xl border border-gray-200 bg-white shadow-sm lg:col-span-2">
             <div class="border-b border-gray-100 px-5 py-5 sm:px-6">
                 <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Committee workbench</p>
                 <h2 class="mt-1 font-semibold text-gray-900">Frequently used actions</h2>

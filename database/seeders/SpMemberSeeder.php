@@ -10,12 +10,13 @@ class SpMemberSeeder extends Seeder
             // Vice Governor first
             [
                 'first_name'  => 'Mark Ronald',
-                'middle_name' => null,
+                'middle_name' => 'DG.',
                 'last_name'   => 'Lambino',
                 'suffix'      => null,
                 'position'    => 'Vice Governor',
                 'district'    => '4th District',
                 'sort_order'  => 1,
+                'profile_slug' => 'mark-ronald-dg-lambino',
             ],
             // Board Members — alphabetical by last name
             [
@@ -250,7 +251,7 @@ class SpMemberSeeder extends Seeder
                 'position' => 'Sangguniang Panlalawigan Secretariat',
                 'district' => null,
                 'sort_order' => 22,
-                'profile_slug' => 'atty-verna-t-nava-perez',
+                'profile_slug' => 'verna-t-nava-perez',
                 'membership_type' => 'secretariat',
             ],
         ]);
@@ -344,14 +345,14 @@ class SpMemberSeeder extends Seeder
             ");
             $updateStmt = $this->pdo->prepare("
                 UPDATE sp_members
-                SET middle_name = COALESCE(middle_name, ?),
-                    profile_slug = COALESCE(NULLIF(profile_slug, ''), ?),
-                    photo_path = COALESCE(photo_path, ?),
-                    representation = COALESCE(representation, ?),
-                    biography = COALESCE(biography, ?),
-                    education = COALESCE(education, ?),
-                    experience = COALESCE(experience, ?),
-                    committees = COALESCE(committees, ?)
+                SET middle_name = ?,
+                    profile_slug = ?,
+                    photo_path = ?,
+                    representation = ?,
+                    biography = ?,
+                    education = ?,
+                    experience = ?,
+                    committees = ?
                 WHERE sp_member_id = ?
             ");
 
@@ -387,6 +388,101 @@ class SpMemberSeeder extends Seeder
                     $row['committees'],
                     $memberId,
                 ]);
+            }
+
+            $viceGovernorStmt = $this->pdo->prepare("
+                SELECT sp_member_id, profile_slug, is_deleted
+                FROM sp_members
+                WHERE first_name = 'Mark Ronald'
+                  AND last_name = 'Lambino'
+                ORDER BY is_deleted ASC, sp_member_id ASC
+            ");
+            $viceGovernorStmt->execute();
+            $viceGovernorRows = $viceGovernorStmt->fetchAll();
+
+            if ($viceGovernorRows !== []) {
+                $keepViceGovernorId = (int) $viceGovernorRows[0]['sp_member_id'];
+
+                $viceGovernorPublicMember = $publicMembersBySlug['mark-ronald-dg-lambino'] ?? [];
+                $viceGovernorProfile = $profileDetails['mark-ronald-dg-lambino'] ?? [];
+
+                $keepViceGovernorStmt = $this->pdo->prepare("
+                    UPDATE sp_members
+                    SET middle_name = 'DG.',
+                        profile_slug = 'mark-ronald-dg-lambino',
+                        photo_path = ?,
+                        representation = ?,
+                        biography = ?,
+                        education = ?,
+                        experience = ?,
+                        committees = ?,
+                        position = 'Vice Governor',
+                        membership_type = 'board',
+                        is_active = 1,
+                        is_deleted = 0,
+                        deleted_at = NULL,
+                        updated_at = ?
+                    WHERE sp_member_id = ?
+                ");
+                $keepViceGovernorStmt->execute([
+                    $viceGovernorPublicMember['image_path'] ?? null,
+                    $viceGovernorPublicMember['representation'] ?? null,
+                    $encodeProfile($viceGovernorProfile['biography'] ?? null),
+                    $encodeProfile($viceGovernorProfile['education'] ?? null),
+                    $encodeProfile($viceGovernorProfile['experience'] ?? null),
+                    $encodeProfile($viceGovernorProfile['committees'] ?? null),
+                    $now,
+                    $keepViceGovernorId,
+                ]);
+
+                $retireViceGovernorStmt = $this->pdo->prepare("
+                    UPDATE sp_members
+                    SET profile_slug = NULL,
+                        is_active = 0,
+                        is_deleted = 1,
+                        deleted_at = COALESCE(deleted_at, ?),
+                        updated_at = ?
+                    WHERE sp_member_id = ?
+                ");
+                foreach ($viceGovernorRows as $viceGovernorRow) {
+                    if ((int) $viceGovernorRow['sp_member_id'] !== $keepViceGovernorId) {
+                        $retireViceGovernorStmt->execute([$now, $now, (int) $viceGovernorRow['sp_member_id']]);
+                    }
+                }
+            }
+
+            $activeTermId = $this->pdo->query("
+                SELECT id
+                FROM terms
+                WHERE is_active = 1
+                  AND is_deleted = 0
+                ORDER BY start_date DESC, id DESC
+                LIMIT 1
+            ")->fetchColumn();
+
+            if ($activeTermId !== false) {
+                $assignStmt = $this->pdo->prepare("
+                    INSERT IGNORE INTO term_legislators
+                        (term_id, sp_member_id, date_assigned, created_by, updated_by)
+                    VALUES (?, ?, CURDATE(), 1, 1)
+                ");
+
+                foreach ($rows as $row) {
+                    $memberIdStmt = $this->pdo->prepare("
+                        SELECT sp_member_id
+                        FROM sp_members
+                        WHERE profile_slug = ?
+                          AND is_active = 1
+                          AND is_deleted = 0
+                        LIMIT 1
+                    ");
+                    $memberIdStmt->execute([$row['profile_slug']]);
+                    $memberId = $memberIdStmt->fetchColumn();
+
+                    if ($memberId !== false) {
+                        $assignStmt->execute([(int) $activeTermId, (int) $memberId]);
+                    }
+                }
             }
         }
 

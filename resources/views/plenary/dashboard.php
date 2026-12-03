@@ -11,6 +11,8 @@ $firstReadingCount = (int) ($stats['first_reading_count'] ?? 0);
 $secondReadingCount = (int) ($stats['second_reading_count'] ?? 0);
 $approvedCount = (int) ($stats['approved_count'] ?? 0);
 $stageMax = max(1, $firstReadingCount, $secondReadingCount, $approvedCount);
+$monthlyTrend = $monthlyTrend ?? [];
+$monthlyTrendMax = max(1, (int) ($monthlyTrendMax ?? 1));
 $termProgress = null;
 if ($currentTerm && !empty($currentTerm['start_date']) && !empty($currentTerm['end_date'])) {
     $termStart = strtotime($currentTerm['start_date']);
@@ -75,6 +77,47 @@ ob_start();
                 </article>
             <?php endforeach; ?>
         </div>
+    </section>
+
+    <section aria-labelledby="plenary-monthly-intake-title">
+        <article class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">Plenary activity</p>
+                    <h2 id="plenary-monthly-intake-title" class="mt-1 text-lg font-semibold text-gray-900">Monthly document intake</h2>
+                    <p class="mt-1 text-xs text-gray-500">Documents received by Plenary over the last six months</p>
+                </div>
+                <span class="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-medium text-primary">6 months</span>
+            </div>
+            <?php if ($monthlyTrend === []): ?>
+                <div class="mt-6 flex h-44 items-center justify-center rounded-lg bg-gray-50 text-xs text-gray-500">
+                    No monthly intake data available.
+                </div>
+            <?php else: ?>
+                <div class="relative mt-6 h-48"
+                     role="img"
+                     aria-label="Monthly Plenary document intake: <?= htmlspecialchars(implode(', ', array_map(static fn(array $month): string => $month['label'] . ' ' . $month['count'], $monthlyTrend))) ?>">
+                    <div class="absolute inset-x-0 top-0 border-t border-dashed border-gray-200"></div>
+                    <div class="absolute inset-x-0 top-1/3 border-t border-dashed border-gray-200"></div>
+                    <div class="absolute inset-x-0 top-2/3 border-t border-dashed border-gray-200"></div>
+                    <div class="absolute inset-0 flex items-end justify-around gap-2 px-2">
+                        <?php foreach ($monthlyTrend as $index => $month):
+                            $count = (int) $month['count'];
+                            $barHeight = $count > 0 ? max(5, (int) round(($count / $monthlyTrendMax) * 70)) : 2;
+                            $isCurrentMonth = $index === count($monthlyTrend) - 1;
+                        ?>
+                            <div class="z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                                <span class="text-[10px] font-medium tabular-nums text-gray-600"><?= number_format($count) ?></span>
+                                <div class="w-full max-w-12 rounded-t-md <?= $isCurrentMonth ? 'bg-primary' : 'bg-blue-200' ?> transition-all"
+                                     style="height: <?= $barHeight ?>%"
+                                     title="<?= htmlspecialchars($month['label']) ?>: <?= number_format($count) ?> documents"></div>
+                                <span class="text-[10px] <?= $isCurrentMonth ? 'font-semibold text-gray-900' : 'text-gray-400' ?>"><?= htmlspecialchars($month['label']) ?></span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </article>
     </section>
 
     <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">

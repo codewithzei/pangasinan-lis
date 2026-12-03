@@ -405,15 +405,9 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
     <!-- Section 3: Pre-Decision Form (only for the owning user after accept)   -->
     <!-- ─────────────────────────────────────────────────────────────────────── -->
     <?php if ($canEditPreDecision): ?>
-        <section class="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-6" style="order: -2">
-            <div class="mb-4 flex items-center gap-2">
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100">
-                    <svg class="h-4 w-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                    </svg>
-                </span>
-                <h2 class="text-base font-semibold text-indigo-900">Pre-Decision Status</h2>
+        <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6" style="order: -2">
+            <div class="mb-4">
+                <h2 class="text-base font-semibold text-gray-900">Pre-Decision Status</h2>
             </div>
 
             <?php if ($hasRecordedPreDecision): ?>
@@ -466,11 +460,11 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     </div>
                 </div>
 
-                <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+                <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
                     <button type="submit"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5
-                                   text-sm font-semibold text-white hover:bg-indigo-700 transition
-                                   focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 sm:w-auto">
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5
+                                   text-sm font-semibold text-white hover:bg-primary-dark transition
+                                   focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 sm:w-auto">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M5 13l4 4L19 7"/>
@@ -672,18 +666,10 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 </script>
             </section>
             <?php else: ?>
-            <section class="rounded-2xl border border-violet-200 bg-white p-4 sm:p-6" style="order: -1">
-                <div class="mb-4 flex items-center gap-2">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100">
-                        <svg class="h-4 w-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                    </span>
-                    <div>
-                        <h2 class="text-base font-semibold text-violet-900">Plenary Processing Details</h2>
-                        <p class="text-xs text-violet-600">Available because status is "For Encoding"</p>
-                    </div>
+            <section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6" style="order: -1">
+                <div class="mb-4">
+                    <h2 class="text-base font-semibold text-gray-900">Plenary Processing Details</h2>
+                    <p class="text-xs text-gray-600">Available because status is "For Encoding"</p>
                 </div>
 
                 <?php
@@ -879,6 +865,10 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         <p class="mb-2 text-xs text-gray-500">Search and select multiple committees.</p>
                         <div class="ar-multi-select" data-list-key="committees"
                              data-selected="<?= htmlspecialchars(json_encode(array_values($currentCmtIds)), ENT_QUOTES, 'UTF-8') ?>">
+                            <button type="button" class="ar-select-all mb-2 rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                                    data-select-label="committees">
+                                Select all committees
+                            </button>
                             <div class="ar-multi-control">
                                 <div class="ar-multi-chips"></div>
                                 <input type="text" class="ar-multi-filter"
@@ -946,11 +936,11 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     </div>
                     <?php endif; ?>
 
-                    <div class="flex flex-col items-stretch gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center">
+                    <div class="flex flex-col items-stretch gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-end">
                         <button type="submit"
-                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5
-                                       text-sm font-semibold text-white hover:bg-violet-700 transition
-                                       focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 sm:w-auto">
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5
+                                       text-sm font-semibold text-white hover:bg-primary-dark transition
+                                       focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 sm:w-auto">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
@@ -999,6 +989,43 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
 
                 var widgets = [];
 
+                function showErrorToast(message) {
+                    var container = document.getElementById('multi-select-toast-container');
+                    if (!container) {
+                        container = document.createElement('div');
+                        container.id = 'multi-select-toast-container';
+                        container.className = 'pointer-events-none fixed top-24 right-6 z-50 space-y-2';
+                        document.body.appendChild(container);
+                    }
+
+                    var toast = document.createElement('div');
+                    toast.className = 'pointer-events-auto flex max-w-sm items-center gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 shadow-lg';
+                    toast.setAttribute('role', 'alert');
+
+                    var iconBox = document.createElement('div');
+                    iconBox.className = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600';
+                    iconBox.innerHTML = '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>';
+
+                    var content = document.createElement('div');
+                    content.className = 'min-w-0 flex-1';
+                    var title = document.createElement('p');
+                    title.className = 'text-sm font-semibold text-red-800';
+                    title.textContent = 'Error';
+                    var text = document.createElement('p');
+                    text.className = 'break-words text-xs text-red-700';
+                    text.textContent = message;
+                    content.append(title, text);
+                    toast.append(iconBox, content);
+                    container.appendChild(toast);
+
+                    setTimeout(function () {
+                        toast.style.transition = 'opacity 300ms, transform 300ms';
+                        toast.style.opacity = '0';
+                        toast.style.transform = 'translateX(20px)';
+                    }, 4500);
+                    setTimeout(function () { toast.remove(); }, 5000);
+                }
+
                 function initMultiSelect(widget) {
                     if (widget.dataset.msInited) { return; }
                     widget.dataset.msInited = '1';
@@ -1026,11 +1053,12 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                     function renderSelectAllButton() {
                         var selectAll = widget.querySelector('.ar-select-all');
                         if (!selectAll) { return; }
+                        var itemLabel = selectAll.dataset.selectLabel || 'members';
                         var selectableItems = items.filter(function (item) { return item.is_selectable !== false; });
                         var allSelected = selectableItems.length > 0 && selectableItems.every(function (item) {
                             return selected.has(String(item[idField]));
                         });
-                        selectAll.textContent = allSelected ? 'Clear all' : 'Select all members';
+                        selectAll.textContent = allSelected ? 'Clear all' : 'Select all ' + itemLabel;
                         selectAll.setAttribute('aria-pressed', String(allSelected));
                     }
 
@@ -1168,7 +1196,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                             }).map(function (item) { return String(item[idField]); });
                             var blockedIds = allIds.filter(assignedToOtherRole);
                             if (blockedIds.length > 0) {
-                                window.alert('Remove the selections in the other role before selecting all members here.');
+                                showErrorToast('Remove the selections in the other role before selecting all members here.');
                                 return;
                             }
                             if (allIds.length > 0 && allIds.every(function (id) { return selected.has(id); })) {

@@ -386,7 +386,7 @@ class PlenaryInboxController
             {$senderJoin}
             {$acceptedJoin}
             WHERE {$whereClause}
-            ORDER BY da.id DESC
+            ORDER BY COALESCE(da.accepted_at, da.received_at) DESC, da.id DESC
             LIMIT {$perPage} OFFSET {$offset}
         ";
 

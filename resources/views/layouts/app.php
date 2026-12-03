@@ -20,6 +20,9 @@ $pageTitle = $pageTitle ?? APP_SHORT_NAME;
         <?= htmlspecialchars($pageTitle) ?> | <?= APP_SHORT_NAME ?>
     </title>
 
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= BASE_URL ?>/public/assets/images/branding/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= BASE_URL ?>/public/assets/images/branding/apple-touch-icon.png">
+
     <link
         rel="stylesheet"
         href="<?= BASE_URL ?>/public/assets/css/output.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/output.css') ?>"

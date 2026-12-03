@@ -22,7 +22,7 @@ $accent = $accent ?? 'primary';
 
 <div class="space-y-6">
 
-    <section class="overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-indigo-700 shadow-md">
+    <section class="overflow-hidden rounded-2xl bg-primary shadow-md">
         <div class="relative px-6 py-7 sm:px-8">
             <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-3xl">
@@ -44,8 +44,6 @@ $accent = $accent ?? 'primary';
                     </button>
                 </div>
             </div>
-            <div class="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
-            <div class="pointer-events-none absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/5"></div>
         </div>
     </section>
 
@@ -59,19 +57,19 @@ $accent = $accent ?? 'primary';
         $elapsedDays = (int)(($today - $startDate) / (60 * 60 * 24));
         $progress = max(0, min(100, $elapsedDays > 0 ? ($elapsedDays / $totalDays) * 100 : 0));
     ?>
-    <section class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6">
+    <section class="rounded-2xl border border-blue-200 bg-blue-50 p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex items-start gap-4">
-                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-100">
-                    <svg class="h-7 w-7 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-100">
+                    <svg class="h-7 w-7 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"></span>
+                        <span class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-primary"></span>
                             CURRENTLY ACTIVE
                         </span>
                     </div>
@@ -98,7 +96,7 @@ $accent = $accent ?? 'primary';
                         <span class="font-medium"><?= number_format($progress, 1) ?>%</span>
                     </div>
                     <div class="h-2 w-full overflow-hidden rounded-full bg-gray-200">
-                        <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-primary transition-all"
+                        <div class="h-full rounded-full bg-primary transition-all"
                              style="width: <?= $progress ?>%"></div>
                     </div>
                 </div>
@@ -200,6 +198,12 @@ $accent = $accent ?? 'primary';
                     padding: 0.75rem 0 0;
                     justify-content: flex-end;
                     border-top: 1px solid #f3f4f6;
+                }
+
+                #master-terms-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child > div {
+                    flex-direction: row;
+                    align-items: center;
+                    flex-wrap: nowrap;
                 }
             }
         </style>

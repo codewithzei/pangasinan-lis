@@ -176,7 +176,7 @@ class SpsecInboxController
             LEFT  JOIN user_accounts     accepted_user ON da.accepted_by           = accepted_user.id
             LEFT  JOIN user_info         accepted_info ON accepted_user.id         = accepted_info.user_account_id
             WHERE {$whereClause}
-            ORDER BY da.received_at ASC, d.date_received ASC, d.id ASC
+            ORDER BY COALESCE(da.accepted_at, da.received_at) DESC, da.id DESC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute([...$params, $perPage, $offset]);

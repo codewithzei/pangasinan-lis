@@ -7,6 +7,9 @@
 
     <title><?= APP_SHORT_NAME ?> - Welcome</title>
 
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= BASE_URL ?>/public/assets/images/branding/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= BASE_URL ?>/public/assets/images/branding/apple-touch-icon.png">
+
     <link rel="stylesheet" href="<?= BASE_URL ?>/public/assets/css/output.css">
     <!-- Font Awesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">

@@ -15,6 +15,7 @@
   "dependencies": {
     "@tailwindcss/cli": "^4.3.3",
     "docx-preview": "^0.4.1",
+    "leaflet": "^1.9.4",
     "pdfjs-dist": "6.5.438",
     "tailwindcss": "^4.3.3"
   }

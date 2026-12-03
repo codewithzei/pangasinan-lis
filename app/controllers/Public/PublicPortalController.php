@@ -189,6 +189,15 @@ class PublicPortalController
             'sp.is_deleted = 0',
             'sp.profile_slug IS NOT NULL',
             "LOWER(sp.position) NOT LIKE '%vice governor%'",
+            "EXISTS (
+                SELECT 1
+                FROM term_legislators active_tl
+                INNER JOIN terms active_t
+                    ON active_t.id = active_tl.term_id
+                WHERE active_tl.sp_member_id = sp.sp_member_id
+                  AND active_t.is_active = 1
+                  AND active_t.is_deleted = 0
+            )",
         ];
         $params = [];
         if ($districtId === 'ex-officio') {
@@ -213,6 +222,7 @@ class PublicPortalController
         $memberStmt = $this->pdo->prepare("
             SELECT sp.sp_member_id, sp.first_name, sp.middle_name, sp.last_name, sp.suffix,
                    sp.photo_path AS image_path, sp.profile_slug, sp.position, sp.membership_type, sp.representation,
+                   sp.biography,
                    sp.district_id, d.name AS district_name
             FROM sp_members sp
             LEFT JOIN districts d ON d.id = sp.district_id
@@ -221,6 +231,11 @@ class PublicPortalController
         ");
         $memberStmt->execute($params);
         $members = $memberStmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($members as &$member) {
+            $biography = json_decode((string) ($member['biography'] ?? '[]'), true);
+            $member['biography'] = is_array($biography) ? $biography : [];
+        }
+        unset($member);
         $boardMembers = array_values(array_filter(
             $members,
             static fn(array $member): bool => $member['membership_type'] === 'board'
@@ -251,6 +266,8 @@ class PublicPortalController
                 sp.suffix,
                 sp.photo_path,
                 sp.position,
+                sp.profile_slug,
+                sp.biography,
                 sp.sort_order,
                 d.name AS district_name,
                 d.id AS district_id
@@ -261,16 +278,21 @@ class PublicPortalController
               AND LOWER(sp.position) LIKE '%vice governor%'
               AND EXISTS (
                   SELECT 1
-                  FROM term_legislators tl
-                  INNER JOIN terms t ON t.id = tl.term_id
-                  WHERE tl.sp_member_id = sp.sp_member_id
-                    AND t.is_active = 1
-                    AND t.is_deleted = 0
+                  FROM term_legislators active_tl
+                  INNER JOIN terms active_t
+                      ON active_t.id = active_tl.term_id
+                  WHERE active_tl.sp_member_id = sp.sp_member_id
+                    AND active_t.is_active = 1
+                    AND active_t.is_deleted = 0
               )
             ORDER BY sp.sort_order ASC, sp.last_name ASC
             LIMIT 1
         ");
         $viceGovernor = $viceGovernorStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($viceGovernor !== null) {
+            $biography = json_decode((string) ($viceGovernor['biography'] ?? '[]'), true);
+            $viceGovernor['biography'] = is_array($biography) ? $biography : [];
+        }
         
         ob_start();
         require __DIR__ . '/../../../resources/views/public/portal/members.php';
@@ -448,18 +470,25 @@ class PublicPortalController
                     public_records.record_source = 'workflow'
                     AND EXISTS (
                         SELECT 1
-                        FROM plenary_document_details pdd
+                        FROM documents document_term
+                        LEFT JOIN plenary_document_details pdd
+                            ON pdd.document_id = document_term.id
                         INNER JOIN terms selected_term
                             ON selected_term.id = ?
                            AND selected_term.is_deleted = 0
-                        WHERE pdd.document_id = public_records.id
-                          AND (
-                              pdd.legislative_term_id = selected_term.id
-                              OR (
-                                  pdd.legislative_term_id IS NULL
-                                  AND pdd.legislative_term_name = selected_term.name
-                              )
-                          )
+                           AND (
+                                document_term.legislative_term_id = selected_term.id
+                                OR (
+                                    document_term.legislative_term_id IS NULL
+                                    AND pdd.legislative_term_id = selected_term.id
+                                )
+                                OR (
+                                    document_term.legislative_term_id IS NULL
+                                    AND pdd.legislative_term_id IS NULL
+                                    AND pdd.legislative_term_name = selected_term.name
+                                )
+                           )
+                        WHERE document_term.id = public_records.id
                     )
                 )
                 OR (
@@ -896,6 +925,15 @@ class PublicPortalController
                 WHERE sp.profile_slug = ?
                   AND sp.is_active = 1
                   AND sp.is_deleted = 0
+                  AND EXISTS (
+                      SELECT 1
+                      FROM term_legislators active_tl
+                      INNER JOIN terms active_t
+                          ON active_t.id = active_tl.term_id
+                      WHERE active_tl.sp_member_id = sp.sp_member_id
+                        AND active_t.is_active = 1
+                        AND active_t.is_deleted = 0
+                  )
                 LIMIT 1
             ");
             $officialStmt->execute([$officialSlug]);
@@ -1181,13 +1219,14 @@ class PublicPortalController
                            WHEN 'SPECIAL_ONLINE' THEN 'Special Online Session'
                            ELSE NULL
                        END AS session_name,
-                       COALESCE(NULLIF(TRIM(pdd.legislative_term_name), ''), t.name) AS legislative_term,
+                       COALESCE(t_document.name, NULLIF(TRIM(pdd.legislative_term_name), ''), t.name) AS legislative_term,
                        pdd.authors_all, pdd.co_authors_all
                 FROM documents d
                 INNER JOIN document_filings df ON df.document_id = d.id
                 LEFT JOIN document_approvals da ON da.document_id = d.id
                 LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
                 LEFT JOIN terms t ON t.id = pdd.legislative_term_id AND t.is_deleted = 0
+                LEFT JOIN terms t_document ON t_document.id = d.legislative_term_id AND t_document.is_deleted = 0
                 LEFT JOIN document_types dt
                     ON d.document_type_id = dt.id
                    AND dt.is_active = 1

@@ -37,6 +37,7 @@ class CreateDocumentsTable
             -- Additional Information
             remarks TEXT NULL,
             is_public TINYINT(1) NOT NULL DEFAULT 0,
+            legislative_term_id BIGINT NULL,
             
             -- Workflow Timestamps
             finalized_at TIMESTAMP NULL,
@@ -59,6 +60,7 @@ class CreateDocumentsTable
             INDEX idx_documents_date_received (date_received),
             INDEX idx_documents_tracking_year (tracking_year),
             INDEX idx_documents_is_public (is_public),
+            INDEX idx_documents_legislative_term (legislative_term_id),
             INDEX idx_documents_finalized_at (finalized_at),
             INDEX idx_documents_filed_at (filed_at),
             
@@ -70,7 +72,8 @@ class CreateDocumentsTable
             CONSTRAINT fk_documents_current_status FOREIGN KEY (current_status_id) REFERENCES document_statuses(id) ON DELETE RESTRICT,
             CONSTRAINT fk_documents_current_owner FOREIGN KEY (current_owner_user_id) REFERENCES user_accounts(id) ON DELETE SET NULL,
             CONSTRAINT fk_documents_created_by FOREIGN KEY (created_by) REFERENCES user_accounts(id) ON DELETE SET NULL,
-            CONSTRAINT fk_documents_updated_by FOREIGN KEY (updated_by) REFERENCES user_accounts(id) ON DELETE SET NULL
+            CONSTRAINT fk_documents_updated_by FOREIGN KEY (updated_by) REFERENCES user_accounts(id) ON DELETE SET NULL,
+            CONSTRAINT fk_documents_legislative_term FOREIGN KEY (legislative_term_id) REFERENCES terms(id) ON DELETE SET NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
         $pdo->exec($sql);

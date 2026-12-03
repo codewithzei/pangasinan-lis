@@ -20,6 +20,7 @@ $checks = [
     'recent inbox supports long tracking numbers and committee names' => str_contains($view, 'flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-2')
         && str_contains($view, 'min-w-0 break-words text-[10px] text-gray-400'),
     'workbench descriptions can shrink and wrap' => substr_count($view, 'class="min-w-0 flex-1"') >= 5,
+    'committee workbench height is independent of the adjacent inbox' => str_contains($view, 'class="self-start rounded-xl border border-gray-200 bg-white shadow-sm lg:col-span-2"'),
     'dashboard uses card/list layouts rather than horizontal-only tables' => str_contains($view, 'flex items-start gap-4 px-6 py-4 hover:bg-gray-50/60 transition')
         && !str_contains($view, '<table')
         && !str_contains($view, 'overflow-x-auto'),

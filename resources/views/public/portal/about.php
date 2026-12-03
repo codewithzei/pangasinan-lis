@@ -206,9 +206,9 @@
         </div>
 
         <!-- Transparency and Accountability -->
-        <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-8 text-white">
-            <h2 class="text-2xl font-bold mb-4">Transparency and Public Access</h2>
-            <p class="text-blue-100 leading-relaxed mb-6">
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-4">Transparency and Public Access</h2>
+            <p class="text-gray-700 leading-relaxed mb-6">
                 The Sangguniang Panlalawigan is committed to transparency, accountability, and public participation in governance. 
                 This Legislative Information System provides the public with access to legislative records, session proceedings, 
                 and information about their elected representatives.

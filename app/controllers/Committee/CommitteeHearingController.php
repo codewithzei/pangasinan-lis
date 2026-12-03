@@ -1828,8 +1828,11 @@ class CommitteeHearingController
                     cr.id, cr.report_number, cr.report_type
             ) hearing_rows
             ORDER BY
-                CASE WHEN report_id IS NULL THEN 0 ELSE 1 END,
-                CASE WHEN hearing_outcome IS NULL THEN 0 ELSE 1 END,
+                CASE
+                    WHEN agenda_id IS NOT NULL AND hearing_outcome IS NULL THEN 0
+                    WHEN report_id IS NULL THEN 1
+                    ELSE 2
+                END,
                 COALESCE(outcome_date, agenda_date) DESC,
                 document_id DESC
             LIMIT ? OFFSET ?
@@ -1882,6 +1885,7 @@ class CommitteeHearingController
                 ag.id                           AS agenda_id,
                 ag.agenda_date,
                 ag.agenda_time,
+                ag.created_at,
                 ag.venue,
                 GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ')
                                                 AS committee_names,
@@ -1907,13 +1911,9 @@ class CommitteeHearingController
             GROUP BY
                 d.id, d.tracking_number, d.subject_matter,
                 dt.name, dt.badge_color, ds.name, ds.badge_color,
-                ag.id, ag.agenda_date, ag.agenda_time, ag.venue,
+                ag.id, ag.agenda_date, ag.agenda_time, ag.created_at, ag.venue,
                 cr.id, cr.report_number, cr.report_type
-            ORDER BY
-                CASE WHEN cr.id IS NULL THEN 0 ELSE 1 END,
-                ag.agenda_date ASC,
-                ag.agenda_time ASC,
-                d.id ASC
+            ORDER BY ag.created_at DESC, ag.id DESC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute([$onGoingId, ...$searchParams, $perPage, $offset]);
@@ -2148,7 +2148,7 @@ class CommitteeHearingController
                 cr.id, cr.report_number, cr.report_type
             {$caseOutcomeQuery}
             {$noAgendaApprovedOutcomeQuery}
-            ORDER BY report_id ASC, outcome_date DESC, document_id DESC
+            ORDER BY outcome_date DESC, report_id DESC, document_id DESC
             LIMIT ? OFFSET ?
         ");
         $caseOutcomeParams = $requireReadyStatus ? [] : [$outcome, ...$searchParams];

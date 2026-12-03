@@ -2477,7 +2477,7 @@ class CommitteeReferredController
             GROUP BY d.id, d.tracking_number, pdd.proposed_number, d.subject_matter,
                      dt.name, dt.badge_color, ds.name, ds.badge_color,
                      cc.id, cc.cycle_number
-            ORDER BY d.id DESC
+            ORDER BY cc.completed_at DESC, cc.id DESC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute([...$filterParams, $perPage, $offset]);

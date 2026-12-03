@@ -166,7 +166,7 @@ class ArchivedRecordsController
             FROM archived_records ar
             LEFT JOIN document_types dt ON ar.document_type_id = dt.id
             WHERE {$whereClause}
-            ORDER BY ar.date_approved DESC, ar.approved_no DESC
+            ORDER BY ar.created_at DESC, ar.id DESC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute($listParams);

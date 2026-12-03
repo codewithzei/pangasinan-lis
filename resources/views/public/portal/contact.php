@@ -133,12 +133,12 @@
 
             <!-- How to Submit a Communication -->
             <div>
-                <div class="rounded-2xl border border-blue-200 bg-blue-50 p-8 text-slate-800 mb-8">
-                    <h2 class="text-2xl font-bold text-blue-950 mb-4">
+                <div class="rounded-2xl border border-blue-200 bg-blue-50 p-8 mb-8 shadow-md">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-4">
                         <i class="fa-solid fa-paper-plane mr-2 text-blue-700"></i>
                         Submit a Communication
                     </h2>
-                    <p class="text-slate-700 leading-relaxed mb-6">
+                    <p class="text-gray-700 leading-relaxed mb-6">
                         Members of the public may submit written communications to the Sangguniang Panlalawigan 
                         regarding matters that require legislative action or attention.
                     </p>
@@ -246,18 +246,12 @@
         <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">Visit Us</h2>
         
         <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
-            <iframe
-                title="Map showing Pangasinan Provincial Capitol"
-                src="https://www.openstreetmap.org/export/embed.html?bbox=120.22658%2C16.02846%2C120.23658%2C16.03846&amp;layer=mapnik&amp;marker=16.0334652%2C120.2315805"
-                class="h-96 w-full border-0"
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-            ></iframe>
+            <div id="contactMap" class="h-96 w-full" role="application" aria-label="Interactive map showing Pangasinan Provincial Capitol"></div>
             <div class="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="font-semibold text-gray-900">Pangasinan Provincial Capitol</p>
                     <p class="text-sm text-gray-600">Capitol Road, Poblacion, Lingayen, Pangasinan 2401</p>
-                    <p class="mt-1 text-xs text-gray-500">Map data © OpenStreetMap contributors</p>
+                    <p class="mt-1 text-xs text-gray-500">Drag to move the map; scroll, pinch, or use the controls to zoom.</p>
                 </div>
                 <a href="https://www.google.com/maps/search/?api=1&amp;query=16.0334652%2C120.2315805"
                    target="_blank" rel="noopener noreferrer"
@@ -300,6 +294,26 @@
         </div>
     </div>
 </section>
+
+<script src="<?= BASE_URL ?>/public/assets/vendor/leaflet/leaflet.js"></script>
+<script>
+    const contactMap = L.map('contactMap', {
+        center: [16.0334652, 120.2315805],
+        zoom: 16,
+        dragging: true,
+        touchZoom: true,
+        scrollWheelZoom: true
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(contactMap);
+
+    L.marker([16.0334652, 120.2315805])
+        .addTo(contactMap)
+        .bindPopup('Pangasinan Provincial Capitol');
+</script>
 
 <script>
     const copyEmailButton = document.getElementById('copyContactEmail');

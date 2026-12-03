@@ -1059,7 +1059,7 @@ class PlenaryReadingController
             LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
             LEFT JOIN plenary_readings         pr1 ON pr1.document_id = d.id AND pr1.reading_number = 1
             WHERE {$baseWhere} {$tabWhere} {$whereExtra}
-            ORDER BY pr1.reading_date DESC, d.id DESC
+            ORDER BY pr1.performed_at DESC, pr1.id DESC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute([...$tabParams, ...$whereParams, $perPage, $offset]);
@@ -1262,7 +1262,7 @@ class PlenaryReadingController
                 LEFT JOIN user_accounts ab  ON ab.id  = da_a.accepted_by
                 LEFT JOIN user_info     aui ON aui.user_account_id = da_a.accepted_by
                 WHERE d.current_status_id IN ({$idPlaceholders}) {$whereExtra}
-                ORDER BY d.id ASC
+                ORDER BY d.created_at DESC, d.id DESC
                 LIMIT ? OFFSET ?
             ");
             $listStmt->execute([...$whereParams, $perPage, $offset]);
@@ -2054,7 +2054,7 @@ class PlenaryReadingController
                     pdd.proposed_number, pdd.session_type,
                     psrd.approved_no, psrd.date_finalized, psrd.approved_subject_matter,
                     pr1.reading_date, pr1.action, pr2.reading_date
-                ORDER BY psrd.date_finalized DESC, d.id DESC
+                ORDER BY d.finalized_at DESC, d.id DESC
                 LIMIT ? OFFSET ?
             ");
             $listStmt->execute([...$whereParams, $perPage, $offset]);
@@ -3674,7 +3674,7 @@ class PlenaryReadingController
             LEFT JOIN document_types           dt  ON dt.id  = d.document_type_id AND dt.is_deleted = 0
             LEFT JOIN plenary_document_details pdd ON pdd.document_id = d.id
             WHERE {$whereSql}
-            ORDER BY pdd.target_first_reading_date ASC, d.id ASC
+            ORDER BY d.created_at DESC, d.id DESC
             LIMIT ? OFFSET ?
         ");
         $listStmt->execute([...$whereParams, $perPage, $offset]);

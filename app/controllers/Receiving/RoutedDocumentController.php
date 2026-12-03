@@ -112,6 +112,7 @@ class RoutedDocumentController
                 d.current_phase,
                 d.date_received,
                 d.time_received,
+                d.created_at,
                 ds.id as status_id,
                 ds.name as status,
                 ds.badge_color as status_badge_color
@@ -119,7 +120,7 @@ class RoutedDocumentController
             LEFT JOIN document_types dt ON d.document_type_id = dt.id
             LEFT JOIN document_statuses ds ON d.current_status_id = ds.id
             WHERE {$whereClause}
-            ORDER BY d.date_received DESC, d.time_received DESC, d.id DESC
+            ORDER BY d.created_at DESC, d.id DESC
             LIMIT ? OFFSET ?
         ";
         

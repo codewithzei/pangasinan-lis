@@ -232,7 +232,7 @@ class AdminDashboardController
               AND da.completed_at        IS NULL
               AND da.accepted_by         IS NULL
               AND (da.assigned_to_user_id IS NULL OR da.assigned_to_user_id = ?)
-            ORDER BY da.received_at ASC
+            ORDER BY da.received_at DESC, da.id DESC
             LIMIT 5
         ");
         $queueStmt->execute([$adminRoleId, $userId]);

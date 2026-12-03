@@ -157,6 +157,35 @@ class PlenaryDashboardController
             $approvedCount = (int) $approvedStmt->fetchColumn();
         }
 
+        $monthlyStmt = $this->pdo->prepare("
+            SELECT
+                DATE_FORMAT(da.received_at, '%Y-%m') AS month_key,
+                COUNT(DISTINCT da.document_id) AS document_count
+            FROM document_assignments da
+            WHERE da.assigned_to_role_id = ?
+              AND da.phase = 'PLENARY'
+              AND da.received_at >= DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 5 MONTH)
+              AND da.received_at < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)
+            GROUP BY DATE_FORMAT(da.received_at, '%Y-%m')
+            ORDER BY month_key ASC
+        ");
+        $monthlyStmt->execute([$roleId]);
+        $monthlyCounts = [];
+        foreach ($monthlyStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $monthlyCounts[$row['month_key']] = (int) $row['document_count'];
+        }
+
+        $monthlyTrend = [];
+        $monthStart = new DateTimeImmutable('first day of this month');
+        for ($offset = 5; $offset >= 0; $offset--) {
+            $month = $monthStart->modify("-{$offset} months");
+            $monthKey = $month->format('Y-m');
+            $monthlyTrend[] = [
+                'label' => $month->format('M'),
+                'count' => $monthlyCounts[$monthKey] ?? 0,
+            ];
+        }
+
         $recentStmt = $this->pdo->prepare("
             SELECT
                 d.id,
@@ -188,6 +217,7 @@ class PlenaryDashboardController
             'second_reading_count' => $secondReadingCount,
             'approved_count' => $approvedCount,
         ];
+        $monthlyTrendMax = max(1, ...array_column($monthlyTrend, 'count'));
 
         $pageTitle = 'Plenary Dashboard';
         require __DIR__ . '/../../../resources/views/plenary/dashboard.php';

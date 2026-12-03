@@ -37,6 +37,10 @@ $checks = [
     'report creation accepts approved hearings without an agenda' =>
         str_contains($hearingController, 'if ($agendaId !== $linkedAgendaId)')
         && !str_contains($hearingController, "linkedAgendaId === 0 && \$hearing['document_type_name']"),
+    'All Hearings prioritizes scheduled rows, then rows without reports' =>
+        str_contains($hearingController, 'WHEN agenda_id IS NOT NULL AND hearing_outcome IS NULL THEN 0')
+        && str_contains($hearingController, 'WHEN report_id IS NULL THEN 1')
+        && str_contains($hearingController, 'ELSE 2'),
 ];
 
 $failed = 0;

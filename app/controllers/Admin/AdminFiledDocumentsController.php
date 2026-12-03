@@ -58,7 +58,7 @@ class AdminFiledDocumentsController
             LEFT JOIN document_filings   df      ON df.document_id = d.id
             WHERE d.current_phase = 'FINALIZED'
               AND df.id IS NULL
-            ORDER BY d.finalized_at ASC
+            ORDER BY d.finalized_at DESC, d.id DESC
         ");
         $toBeFiledDocs = $toBeFiledStmt->fetchAll();
         $toBeFiledCount = count($toBeFiledDocs);

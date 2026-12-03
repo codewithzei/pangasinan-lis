@@ -2,6 +2,14 @@
 
 return [
     [
+        'display_name' => 'Mark Ronald DG. Lambino',
+        'position' => 'Vice Governor',
+        'district_number' => null,
+        'district_name' => null,
+        'representation' => null,
+        'image_path' => 'assets/images/board-members/mark-ronald-dg-lambino.png',
+    ],
+    [
         'display_name' => 'Apolonia DG. Bacay',
         'position' => 'Board Member',
         'district_number' => 1,
@@ -120,5 +128,13 @@ return [
         'district_name' => null,
         'representation' => 'SK Provincial Federation President',
         'image_path' => 'assets/images/board-members/joyce-fernandez.png',
+    ],
+    [
+        'display_name' => 'Atty. Verna T. Nava-Perez',
+        'position' => 'Provincial Board Secretary',
+        'district_number' => null,
+        'district_name' => null,
+        'representation' => null,
+        'image_path' => 'assets/images/board-members/verna-t-nava-perez.png',
     ],
 ];

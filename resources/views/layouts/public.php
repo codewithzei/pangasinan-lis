@@ -23,8 +23,14 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle) ?> | <?= APP_NAME ?></title>
-    
+
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= BASE_URL ?>/public/assets/images/branding/favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= BASE_URL ?>/public/assets/images/branding/apple-touch-icon.png">
+
     <link rel="stylesheet" href="<?= BASE_URL ?>/public/assets/css/output.css?v=<?= filemtime(__DIR__ . '/../../../public/assets/css/output.css') ?>">
+    <?php if ($currentRoute === 'public/portal/contact'): ?>
+        <link rel="stylesheet" href="<?= BASE_URL ?>/public/assets/vendor/leaflet/leaflet.css">
+    <?php endif; ?>
     <!-- Font Awesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -282,12 +288,12 @@ $navLinkClass = static function (string $target) use ($currentRoute, $currentCat
     </main>
 
     <!-- Public Footer -->
-    <footer class="bg-gray-900 text-gray-300 mt-16">
+    <footer class="bg-gray-900 text-gray-300 <?= $currentRoute === 'public/portal/contact' ? 'mt-0' : 'mt-16' ?>">
         <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
             <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <div class="mb-4 flex items-center gap-3">
-                        <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10">
+                        <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/10">
                             <img
                                 src="<?= BASE_URL ?>/public/assets/images/branding/logo.png"
                                 alt="<?= APP_NAME ?> Logo"

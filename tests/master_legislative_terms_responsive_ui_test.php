@@ -21,6 +21,11 @@ $checks = [
         && str_contains($view, 'id="master-terms-mobile-status"')
         && str_contains($view, 'Apply Filters'),
     'empty table state is excluded from responsive data cards' => str_contains($view, '<tr class="inbox-empty-row">'),
+    'active term uses a calendar icon and responsive row actions stay horizontal' => str_contains($view, 'd="M8 7V3m8 4V3m-9 8h10')
+        && !str_contains($view, 'd="M13 10V3L4 14h7v7l9-11h-7z"')
+        && str_contains($view, '#master-terms-list .inbox-responsive-table tbody > tr:not(.inbox-empty-row) > td:last-child > div')
+        && str_contains($view, 'flex-direction: row;')
+        && str_contains($view, 'Total Terms'),
     'server-side search and year/status filters remain active' => str_contains($controller, '(t.name LIKE ? OR t.description LIKE ?)')
         && str_contains($controller, 't.year = ?')
         && str_contains($controller, 't.is_active = ?'),
