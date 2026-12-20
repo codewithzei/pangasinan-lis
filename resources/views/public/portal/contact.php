@@ -246,7 +246,7 @@
         <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">Visit Us</h2>
         
         <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
-            <div id="contactMap" class="h-96 w-full" role="application" aria-label="Interactive map showing Pangasinan Provincial Capitol"></div>
+            <div id="contactMap" class="relative z-10 h-96 w-full" role="application" aria-label="Interactive map showing Pangasinan Provincial Capitol"></div>
             <div class="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="font-semibold text-gray-900">Pangasinan Provincial Capitol</p>

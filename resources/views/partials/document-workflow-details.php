@@ -42,6 +42,13 @@ $workflowRenderRemark = static function (string $text, string $source, ?string $
     }
     echo '</p>';
 };
+$workflowIsAutomaticMfrHearingRemark = static function (string $text): bool {
+    $normalized = strtolower(trim(preg_replace('/\s+/', ' ', $text) ?? ''));
+    return str_contains($normalized, 'motion for reconsideration')
+        && str_contains($normalized, 'automatically approved')
+        && str_contains($normalized, 'no agenda')
+        && str_contains($normalized, 'hearing required');
+};
 ?>
 
             <?php if (!empty($plenaryDetails) || !empty($plenaryReadings)): ?>
@@ -130,6 +137,7 @@ $workflowRenderRemark = static function (string $text, string $source, ?string $
                 <?php endif; ?>
             </section>
             <?php endif; ?>
+            <?php require __DIR__ . '/subject-matter-revisions.php'; ?>
 
             <?php if (!empty($committeeHearings) || !empty($committeeCase) || !empty($committeeCommunication) || !empty($committeeReports) || !empty($committeeEndorsements) || !empty($committeeCaseActions)): ?>
             <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
@@ -170,7 +178,7 @@ $workflowRenderRemark = static function (string $text, string $source, ?string $
                                                 <?= !empty($hearing['venue']) ? ' · ' . htmlspecialchars($hearing['venue']) : '' ?>
                                             </p>
                                         <?php endif; ?>
-                                        <?php if (!empty($hearing['remarks'])): ?>
+                                        <?php if (!empty($hearing['remarks']) && !$workflowIsAutomaticMfrHearingRemark((string) $hearing['remarks'])): ?>
                                             <?php $workflowRenderRemark((string) $hearing['remarks'], 'Committee · Hearing', $hearing['remark_author'] ?? null); ?>
                                         <?php endif; ?>
                                     </div>

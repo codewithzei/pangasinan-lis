@@ -754,12 +754,11 @@ if ($autoOpenModal) {
             <!-- Description -->
             <div>
                 <label for="filing-description" class="block text-sm font-medium text-gray-700">
-                    Filing Description <span class="text-red-500">*</span>
+                    Description <span class="text-xs font-normal text-gray-400">(Optional)</span>
                 </label>
                 <textarea id="filing-description"
                           name="description"
                           rows="3"
-                          required
                           placeholder="Brief description of this filing…"
                           class="mt-1.5 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm
                                  text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none
@@ -845,9 +844,9 @@ if ($autoOpenModal) {
 
             <div>
                 <label for="filing-edit-description" class="block text-sm font-medium text-gray-700">
-                    Filing Description <span class="text-red-500">*</span>
+                    Description <span class="text-xs font-normal text-gray-400">(Optional)</span>
                 </label>
-                <textarea id="filing-edit-description" name="description" rows="3" maxlength="5000" required
+                <textarea id="filing-edit-description" name="description" rows="3" maxlength="5000"
                           class="mt-1.5 w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= htmlspecialchars($filingEditForm['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
             </div>
 

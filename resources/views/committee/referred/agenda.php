@@ -32,6 +32,18 @@ $agendaSourceUrl = $isResetReschedule
 // Old input helper for repopulation
 $oldCommitteeIds   = old_get()['committee_ids']   ?? $assignedCommitteeIds;
 $oldChairpersonIds = old_get()['chairperson_ids'] ?? $preselectedChairpersonIds;
+$selectedCommitteeIds = array_fill_keys(array_map('intval', (array) $oldCommitteeIds), true);
+$selectedChairpersonIds = array_fill_keys(array_map('intval', (array) $oldChairpersonIds), true);
+usort($allCommittees, static function (array $a, array $b) use ($selectedCommitteeIds): int {
+    $aSelected = isset($selectedCommitteeIds[(int) ($a['id'] ?? 0)]);
+    $bSelected = isset($selectedCommitteeIds[(int) ($b['id'] ?? 0)]);
+    return $aSelected === $bSelected ? 0 : ($aSelected ? -1 : 1);
+});
+usort($spMembers, static function (array $a, array $b) use ($selectedChairpersonIds): int {
+    $aSelected = isset($selectedChairpersonIds[(int) ($a['sp_member_id'] ?? 0)]);
+    $bSelected = isset($selectedChairpersonIds[(int) ($b['sp_member_id'] ?? 0)]);
+    return $aSelected === $bSelected ? 0 : ($aSelected ? -1 : 1);
+});
 $headerTitle       = $headerTitle ?? 'Agenda';
 
 ob_start();

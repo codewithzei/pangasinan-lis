@@ -122,12 +122,23 @@ ob_start();
                             <option value="">-- Select Document Type --</option>
                             <?php foreach ($documentTypes as $type): ?>
                                 <option value="<?= (int) $type['id'] ?>"
+                                        data-document-type-name="<?= htmlspecialchars((string) $type['name'], ENT_QUOTES, 'UTF-8') ?>"
                                         <?= old('document_type_id') == $type['id'] ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($type['name']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
                         <input type="hidden" name="document_type_id" id="resubmission_document_type_id" disabled>
+                        <div id="otherDocumentTypeContainer" class="mt-2 hidden">
+                            <label for="custom_document_type_name" class="block text-sm font-medium text-gray-700">
+                                Specify document type <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" name="custom_document_type_name" id="custom_document_type_name"
+                                   maxlength="50"
+                                   value="<?= htmlspecialchars(old('custom_document_type_name') ?? '') ?>"
+                                   class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"
+                                   placeholder="Enter document type">
+                        </div>
                         <p class="mt-1 text-xs text-gray-500">Select the type of document</p>
                     </div>
                 </div>
@@ -597,6 +608,26 @@ document.addEventListener('DOMContentLoaded', function () {
     const form             = document.getElementById('documentForm');
 
     if (!sourceTypeSelect || !documentTypeSelect || !attachmentsInput || !fileList || !submitBtn || !form) return;
+
+    const otherDocumentTypeContainer = document.getElementById('otherDocumentTypeContainer');
+    const customDocumentTypeInput = document.getElementById('custom_document_type_name');
+
+    function syncOtherDocumentTypeField() {
+        const selectedOption = documentTypeSelect.options[documentTypeSelect.selectedIndex];
+        const isOthers = selectedOption
+            && (selectedOption.dataset.documentTypeName || '').trim().toLowerCase() === 'others';
+
+        if (otherDocumentTypeContainer) {
+            otherDocumentTypeContainer.classList.toggle('hidden', !isOthers);
+        }
+        if (customDocumentTypeInput) {
+            customDocumentTypeInput.required = isOthers;
+            if (!isOthers) customDocumentTypeInput.removeAttribute('aria-invalid');
+        }
+    }
+
+    syncOtherDocumentTypeField();
+    documentTypeSelect.addEventListener('change', syncOtherDocumentTypeField);
 
     const contactNumberInput = document.getElementById('source_contact_number');
     if (contactNumberInput) {

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../services/DocumentService.php';
 
 /**
  * AdminDashboardController
@@ -218,6 +219,7 @@ class AdminDashboardController
                 d.subject_matter,
                 d.date_received,
                 da.received_at,
+                d.remarks,
                 dt.name            AS document_type_name,
                 dt.badge_color     AS document_type_badge_color,
                 ds.name            AS status,
@@ -237,6 +239,13 @@ class AdminDashboardController
         ");
         $queueStmt->execute([$adminRoleId, $userId]);
         $recentQueue = $queueStmt->fetchAll();
+        foreach ($recentQueue as &$queueDocument) {
+            $queueDocument['document_type_name'] = DocumentService::displayDocumentTypeName(
+                (string) ($queueDocument['document_type_name'] ?? ''),
+                $queueDocument['remarks'] ?? null
+            );
+        }
+        unset($queueDocument);
 
         $pageTitle = 'Admin / Routing Dashboard';
         $this->render($stats, $recentQueue, $currentTerm, $legislativeOverview);

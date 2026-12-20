@@ -49,6 +49,11 @@ $checks = [
         && str_contains($view, 'Apply Filters'),
     'status pills include soft backgrounds and dots' => substr_count($view, 'h-1.5 w-1.5 rounded-full') >= 4
         && str_contains($view, 'background-color:<?= $stColor ?>1a; color:<?= $stColor ?>;'),
+    'for opinion offices show one initially and can be toggled' =>
+        str_contains($view, 'data-office-section')
+        && substr_count($view, 'officeIndex >= 1') >= 2
+        && str_contains($view, 'data-office-toggle')
+        && str_contains($view, "toggle.textContent = expanded"),
     'pagination preserves filters and wraps responsively' => str_contains($pagination, 'referredQueryWith')
         && str_contains($pagination, 'flex-wrap items-center justify-center')
         && str_contains($pagination, 'Showing page')

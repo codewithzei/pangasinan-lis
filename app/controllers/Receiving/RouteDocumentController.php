@@ -87,6 +87,7 @@ class RouteDocumentController
             'time_received'         => trim($_POST['time_received']         ?? ''),
             'subject_matter'        => trim($_POST['subject_matter']        ?? ''),
             'document_type_id'      => (int) ($_POST['document_type_id']   ?? 0),
+            'custom_document_type_name' => trim($_POST['custom_document_type_name'] ?? ''),
             'source_type_id'        => (int) ($_POST['source_type_id']     ?? 0),
             'remarks'               => trim($_POST['remarks']               ?? ''),
             'external_office_id'    => !empty($_POST['external_office_id'])  ? (int) $_POST['external_office_id']  : null,

@@ -183,6 +183,8 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 </div>
             </section>
 
+            <?php require __DIR__ . '/../../partials/subject-matter-revisions.php'; ?>
+
             <!-- Source Information -->
             <section class="rounded-2xl border border-gray-200 bg-white p-6">
                 <h2 class="text-lg font-semibold text-gray-900">Source Information</h2>
@@ -382,7 +384,17 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                                 <?= !empty($hearing['venue']) ? ' · ' . htmlspecialchars($hearing['venue']) : '' ?>
                                             </p>
                                         <?php endif; ?>
-                                        <?php if (!empty($hearing['remarks'])): ?>
+                                        <?php
+                                        $automaticMfrRemark = false;
+                                        if (!empty($hearing['remarks'])) {
+                                            $normalizedRemark = strtolower(trim(preg_replace('/\s+/', ' ', (string) $hearing['remarks']) ?? ''));
+                                            $automaticMfrRemark = str_contains($normalizedRemark, 'motion for reconsideration')
+                                                && str_contains($normalizedRemark, 'automatically approved')
+                                                && str_contains($normalizedRemark, 'no agenda')
+                                                && str_contains($normalizedRemark, 'hearing required');
+                                        }
+                                        ?>
+                                        <?php if (!empty($hearing['remarks']) && !$automaticMfrRemark): ?>
                                             <p class="mt-2 whitespace-pre-wrap text-sm italic text-gray-700">&ldquo;<?= htmlspecialchars($hearing['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                                         <?php endif; ?>
                                     </div>

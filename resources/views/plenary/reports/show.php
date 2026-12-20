@@ -288,8 +288,16 @@ ob_start();
                                                 <span class="text-gray-500">No hearing outcome recorded</span>
                                             <?php endif; ?>
                                         </dd>
-                                        <?php if (!empty($adoption['committee_hearing_remarks'])): ?>
-                                            <p class="mt-1 whitespace-pre-wrap text-xs italic text-gray-500">&ldquo;<?= escape_trimmed_text($adoption['committee_hearing_remarks']) ?>&rdquo;</p>
+                                        <?php
+                                        $committeeHearingRemark = (string) ($adoption['committee_hearing_remarks'] ?? '');
+                                        $normalizedCommitteeHearingRemark = strtolower(trim(preg_replace('/\s+/', ' ', $committeeHearingRemark) ?? ''));
+                                        $automaticMfrCommitteeHearingRemark = str_contains($normalizedCommitteeHearingRemark, 'motion for reconsideration')
+                                            && str_contains($normalizedCommitteeHearingRemark, 'automatically approved')
+                                            && str_contains($normalizedCommitteeHearingRemark, 'no agenda')
+                                            && str_contains($normalizedCommitteeHearingRemark, 'hearing required');
+                                        ?>
+                                        <?php if ($committeeHearingRemark !== '' && !$automaticMfrCommitteeHearingRemark): ?>
+                                            <p class="mt-1 whitespace-pre-wrap text-xs italic text-gray-500">&ldquo;<?= escape_trimmed_text($committeeHearingRemark) ?>&rdquo;</p>
                                         <?php endif; ?>
                                     </div>
                                 </dl>

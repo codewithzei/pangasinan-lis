@@ -103,7 +103,7 @@ $accent = $accent ?? 'primary';
     <section id="master-external-offices-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <?php
         $responsiveInboxId = 'master-external-offices-list';
-        $responsiveInboxLabels = ['Provincial Government Office', 'Abbreviation', 'Sort', 'Status', 'Actions'];
+        $responsiveInboxLabels = ['Provincial Government Office', 'Abbreviation', 'Status', 'Actions'];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
         <style>
@@ -221,7 +221,6 @@ $accent = $accent ?? 'primary';
                     <tr>
                         <th class="px-6 py-3 font-bold">Provincial Government Offices</th>
                         <th class="px-6 py-3 font-bold">Abbreviation</th>
-                        <th class="px-6 py-3 font-bold">Sort</th>
                         <th class="px-6 py-3 font-bold">Status</th>
                         <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
@@ -229,7 +228,7 @@ $accent = $accent ?? 'primary';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($externalOffices)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="5" class="px-6 py-16 text-center">
+                            <td colspan="4" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building-icon lucide-building"><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M12 6h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/><path d="M8 6h.01"/><path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><rect x="4" y="2" width="16" height="20" rx="2"/></svg>
                                 </div>
@@ -267,11 +266,6 @@ $accent = $accent ?? 'primary';
                                 <?php else: ?>
                                     <span class="text-xs text-gray-400">—</span>
                                 <?php endif; ?>
-                            </td>
-                            <td class="px-6 py-4">
-                                <span class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
-                                    #<?= (int)$eo['sort_order'] ?>
-                                </span>
                             </td>
                             <td class="px-6 py-4">
                                 <?php if ($eo['is_active']): ?>

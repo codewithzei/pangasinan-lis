@@ -107,7 +107,7 @@ $accent = $accent ?? 'primary';
     <section id="master-municipalities-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <?php
         $responsiveInboxId = 'master-municipalities-list';
-        $responsiveInboxLabels = ['Municipality / City', 'District', 'Type', 'Sort', 'Status', 'Actions'];
+        $responsiveInboxLabels = ['Municipality / City', 'District', 'Type', 'Status', 'Actions'];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
         <style>
@@ -253,7 +253,6 @@ $accent = $accent ?? 'primary';
                         <th class="px-6 py-3 font-bold"> Municipality / City </th>
                         <th class="px-6 py-3 font-bold">District</th>
                         <th class="px-6 py-3 font-bold">Type</th>
-                        <th class="px-6 py-3 font-bold">Sort</th>
                         <th class="px-6 py-3 font-bold">Status</th>
                         <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
@@ -261,7 +260,7 @@ $accent = $accent ?? 'primary';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($municipalities)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="6" class="px-6 py-16 text-center">
+                            <td colspan="5" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building2-icon lucide-building-2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18"/><path d="M6 5h12"/><path d="M6 10h12"/><path d="M10 15h4"/><path d="M10 19h4"/></svg>
                                 </div>
@@ -299,11 +298,6 @@ $accent = $accent ?? 'primary';
                             <td class="px-6 py-4">
                                 <span class="inline-flex items-center rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-medium text-blue-700">
                                     <?= htmlspecialchars($m['type'] ?: 'Municipality') ?>
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <span class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
-                                    #<?= (int)$m['sort_order'] ?>
                                 </span>
                             </td>
                             <td class="px-6 py-4">

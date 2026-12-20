@@ -106,7 +106,7 @@ $accent = $accent ?? 'primary';
     <section id="master-communication-categories-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <?php
         $responsiveInboxId = 'master-communication-categories-list';
-        $responsiveInboxLabels = ['Category', 'Sort', 'Status', 'Actions'];
+        $responsiveInboxLabels = ['Category', 'Status', 'Actions'];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
         <style>
@@ -219,7 +219,6 @@ $accent = $accent ?? 'primary';
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="px-6 py-3 font-bold">Category</th>
-                        <th class="px-6 py-3 font-bold">Sort</th>
                         <th class="px-6 py-3 font-bold">Status</th>
                         <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
@@ -227,7 +226,7 @@ $accent = $accent ?? 'primary';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($communicationCategories)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="4" class="px-6 py-16 text-center">
+                            <td colspan="3" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
@@ -255,11 +254,6 @@ $accent = $accent ?? 'primary';
                                             <div class="mt-0.5 text-xs text-gray-500 line-clamp-1 max-w-xl"><?= htmlspecialchars($communicationCategory['description']) ?></div>
                                         <?php endif; ?>
                                     </div>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <span class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
-                                        #<?= (int)$communicationCategory['sort_order'] ?>
-                                    </span>
                                 </td>
                                 <td class="px-6 py-4">
                                     <?php if ($communicationCategory['is_active']): ?>

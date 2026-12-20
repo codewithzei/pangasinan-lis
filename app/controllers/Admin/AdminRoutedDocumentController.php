@@ -168,7 +168,9 @@ class AdminRoutedDocumentController
                 ) AS is_resubmission,
                 d.tracking_number,
                 d.subject_matter,
-                dt.name              AS document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color       AS document_type_badge_color,
                 d.current_phase,
                 d.date_received,
@@ -320,7 +322,9 @@ class AdminRoutedDocumentController
         $sql = "
             SELECT
                 d.*,
-                dt.name              AS document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color       AS document_type_badge_color,
                 ds.name              AS status,
                 ds.badge_color       AS status_badge_color,

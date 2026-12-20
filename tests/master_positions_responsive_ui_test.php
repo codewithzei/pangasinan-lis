@@ -3,11 +3,24 @@
 $root = dirname(__DIR__);
 $view = (string) file_get_contents($root . '/resources/views/master/positions/index.php');
 $controller = (string) file_get_contents($root . '/app/controllers/Master/PositionController.php');
+$sortTableColumnsHidden = true;
+foreach (glob($root . '/resources/views/master/*/index.php') as $masterView) {
+    $content = (string) file_get_contents($masterView);
+    if (preg_match('/<th[^>]*>[^<]*Sort(?: Order)?[^<]*<\/th>/i', $content)
+        || preg_match('/\[.*[\'"]Sort[\'"].*\]/', $content)
+        || preg_match('/#<\?=\s*\(int\)\$[^[]+\[\'sort_order\'\]\s*\?>/', $content)) {
+        $sortTableColumnsHidden = false;
+        break;
+    }
+}
 
 $checks = [
     'positions table uses the shared responsive card layout' => str_contains($view, "require __DIR__ . '/../../partials/responsive-inbox-table.php';")
         && str_contains($view, '<table class="inbox-responsive-table w-full text-left text-sm">')
-        && str_contains($view, "['Position', 'Abbreviation', 'Sort', 'Status', 'Actions']"),
+        && str_contains($view, "['Position', 'Status', 'Actions']")
+        && !str_contains($view, "['Position', 'Abbreviation', 'Sort', 'Status', 'Actions']")
+        && !str_contains($view, "['Position', 'Sort', 'Status', 'Actions']"),
+    'sort table columns are hidden across master index pages' => $sortTableColumnsHidden,
     'mobile filters preserve search and expose the status filter' => str_contains($view, 'id="master-positions-filter-sheet"')
         && str_contains($view, 'data-inbox-filter-target="#master-positions-filter-sheet"')
         && str_contains($view, 'name="search" value="<?= htmlspecialchars($search, ENT_QUOTES, \'UTF-8\') ?>"')

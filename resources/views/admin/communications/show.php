@@ -122,6 +122,7 @@ $statusBadgeColor = !empty($document['status_badge_color'])
                         <p class="text-xs font-medium text-gray-500">Subject Matter</p>
                         <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-relaxed"><?= escape_trimmed_text($document['subject_matter'] ?? '—') ?></p>
                     </div>
+                    <?php require __DIR__ . '/../../partials/subject-matter-revisions.php'; ?>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>

@@ -112,7 +112,7 @@ $accent            = $accent            ?? 'primary';
     <section id="master-sp-members-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <?php
         $responsiveInboxId = 'master-sp-members-list';
-        $responsiveInboxLabels = ['Member', 'Position', 'District', 'Sort', 'Status', 'Actions'];
+        $responsiveInboxLabels = ['Member', 'Position', 'District', 'Status', 'Actions'];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
         <style>
@@ -273,7 +273,6 @@ $accent            = $accent            ?? 'primary';
                         <th class="px-6 py-3 font-bold">Member</th>
                         <th class="px-6 py-3 font-bold">Position</th>
                         <th class="px-6 py-3 font-bold">District</th>
-                        <th class="px-6 py-3 font-bold">Sort</th>
                         <th class="px-6 py-3 font-bold">Status</th>
                         <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
@@ -281,7 +280,7 @@ $accent            = $accent            ?? 'primary';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($spMembers)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-16 text-center">
+                            <td colspan="5" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>
                                 </div>
@@ -357,11 +356,6 @@ $accent            = $accent            ?? 'primary';
                                 <?php endif; ?>
                             </td>
                             <!-- Sort -->
-                            <td class="px-6 py-4">
-                                <span class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
-                                    #<?= (int)$sm['sort_order'] ?>
-                                </span>
-                            </td>
                             <!-- Status -->
                             <td class="px-6 py-4">
                                 <?php if ($sm['is_active']): ?>

@@ -251,6 +251,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         <dd class="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-800"><?= escape_trimmed_text($document['subject_matter']) ?></dd>
                     </div>
                 <?php endif; ?>
+                <?php require __DIR__ . '/../../partials/subject-matter-revisions.php'; ?>
                 <?php if (!empty($document['remarks'])): ?>
                     <div class="mt-4">
                         <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Remarks / Notes</dt>

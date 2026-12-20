@@ -107,7 +107,9 @@ class RoutedDocumentController
                 d.tracking_number,
                 d.subject_matter,
                 d.document_type_id,
-                dt.name as document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color as document_type_badge_color,
                 d.current_phase,
                 d.date_received,
@@ -186,7 +188,9 @@ class RoutedDocumentController
         $sql = "
             SELECT 
                 d.*,
-                dt.name as document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color as document_type_badge_color,
                 ds.name as status,
                 ds.badge_color as status_badge_color,

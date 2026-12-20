@@ -117,6 +117,7 @@ function _typeLabel(string $type): string
                         <p class="text-xs font-medium text-gray-500">Subject Matter</p>
                         <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap"><?= escape_trimmed_text($document['subject_matter']) ?></p>
                     </div>
+                    <?php require __DIR__ . '/../../partials/subject-matter-revisions.php'; ?>
 
                     <div>
                         <p class="text-xs font-medium text-gray-500">Document Type</p>
@@ -497,7 +498,7 @@ function _typeLabel(string $type): string
                     </div>
 
                     <div>
-                        <p class="text-xs font-medium text-gray-500">Filing Description</p>
+                        <p class="text-xs font-medium text-gray-500">Description</p>
                         <?php if (trim((string) ($document['filing_description'] ?? '')) !== ''): ?>
                             <p class="mt-1 text-sm text-gray-900 whitespace-pre-wrap"><?= escape_trimmed_text($document['filing_description']) ?></p>
                         <?php else: ?>

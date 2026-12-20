@@ -48,7 +48,9 @@ class AdminFiledDocumentsController
                 d.tracking_number,
                 d.subject_matter,
                 d.finalized_at,
-                dt.name        AS document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color AS document_type_badge_color,
                 da_appr.approved_number,
                 da_appr.date_approved
@@ -118,7 +120,9 @@ class AdminFiledDocumentsController
                 d.subject_matter,
                 d.filed_at,
                 d.finalized_at,
-                dt.name            AS document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color     AS document_type_badge_color,
                 da_appr.approved_number,
                 da_appr.date_approved,
@@ -236,9 +240,7 @@ class AdminFiledDocumentsController
 
         $errors = [];
 
-        if ($description === '') {
-            $errors[] = 'Filing description is required.';
-        } elseif (mb_strlen($description) > 5000) {
+        if (mb_strlen($description) > 5000) {
             $errors[] = 'Filing description must not exceed 5000 characters.';
         }
 
@@ -377,9 +379,7 @@ class AdminFiledDocumentsController
         $isPublic = isset($_POST['is_public']) ? 1 : 0;
 
         $errors = [];
-        if ($description === '') {
-            $errors[] = 'Filing description is required.';
-        } elseif (mb_strlen($description) > 5000) {
+        if (mb_strlen($description) > 5000) {
             $errors[] = 'Filing description must not exceed 5000 characters.';
         }
 
@@ -409,7 +409,7 @@ class AdminFiledDocumentsController
             SET description = ?, tags = ?, is_public = ?
             WHERE id = ? AND document_id = ?
         ")->execute([
-            $description,
+            $description ?: null,
             $tagsJson,
             $isPublic,
             $filing['filing_id'],
@@ -458,7 +458,9 @@ class AdminFiledDocumentsController
         $docSql = "
             SELECT
                 d.*,
-                dt.name            AS document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color     AS document_type_badge_color,
                 ds.name            AS status,
                 ds.badge_color     AS status_badge_color,
@@ -892,7 +894,9 @@ class AdminFiledDocumentsController
         $docSql = "
             SELECT
                 d.*,
-                dt.name            AS document_type_name,
+                CASE WHEN LOWER(TRIM(dt.name)) = 'others' AND d.remarks LIKE 'Other document type: %'
+                     THEN CONCAT('Others - ', TRIM(SUBSTRING(SUBSTRING_INDEX(d.remarks, '\\n', 1), 22)))
+                     ELSE dt.name END AS document_type_name,
                 dt.badge_color     AS document_type_badge_color,
                 ds.name            AS status,
                 ds.badge_color     AS status_badge_color,

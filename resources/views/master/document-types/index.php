@@ -105,7 +105,7 @@ $accent = $accent ?? 'primary';
     <section id="master-document-types-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <?php
         $responsiveInboxId = 'master-document-types-list';
-        $responsiveInboxLabels = ['Document Type', 'Badge', 'Sort', 'Status', 'Actions'];
+        $responsiveInboxLabels = ['Document Type', 'Badge', 'Status', 'Actions'];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
         <style>
@@ -219,7 +219,6 @@ $accent = $accent ?? 'primary';
                     <tr>
                         <th class="px-6 py-3 font-bold">Document Type</th>
                         <th class="px-6 py-3 font-bold">Badge</th>
-                        <th class="px-6 py-3 font-bold">Sort</th>
                         <th class="px-6 py-3 font-bold">Status</th>
                         <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
@@ -227,7 +226,7 @@ $accent = $accent ?? 'primary';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($documentTypes)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="5" class="px-6 py-16 text-center">
+                            <td colspan="4" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -260,11 +259,6 @@ $accent = $accent ?? 'primary';
                                     <span class="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-sm" style="background-color: <?= htmlspecialchars($badgeColor) ?>; border-color: <?= htmlspecialchars($badgeColor) ?>; color: white;">
                                         <span class="h-2.5 w-2.5 rounded-full bg-white/80"></span>
                                         <?= htmlspecialchars($badgeColor) ?>
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <span class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
-                                        #<?= (int)$documentType['sort_order'] ?>
                                     </span>
                                 </td>
                                 <td class="px-6 py-4">

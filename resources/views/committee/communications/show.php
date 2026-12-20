@@ -274,10 +274,18 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                 <?= htmlspecialchars($linkedHearing['performed_by_username'] ?? '—') ?>
                             </dd>
                         </div>
-                        <?php if (!empty($linkedHearing['remarks'])): ?>
+                        <?php
+                        $linkedHearingRemark = (string) ($linkedHearing['remarks'] ?? '');
+                        $normalizedLinkedHearingRemark = strtolower(trim(preg_replace('/\s+/', ' ', $linkedHearingRemark) ?? ''));
+                        $automaticMfrLinkedHearingRemark = str_contains($normalizedLinkedHearingRemark, 'motion for reconsideration')
+                            && str_contains($normalizedLinkedHearingRemark, 'automatically approved')
+                            && str_contains($normalizedLinkedHearingRemark, 'no agenda')
+                            && str_contains($normalizedLinkedHearingRemark, 'hearing required');
+                        ?>
+                        <?php if ($linkedHearingRemark !== '' && !$automaticMfrLinkedHearingRemark): ?>
                             <div class="sm:col-span-2">
                                 <dt class="text-xs font-medium uppercase tracking-wide text-blue-600">Remarks</dt>
-                                <dd class="mt-0.5 break-words text-sm italic text-blue-800 whitespace-pre-wrap">&ldquo;<?= escape_trimmed_text($linkedHearing['remarks']) ?>&rdquo;</dd>
+                                <dd class="mt-0.5 break-words text-sm italic text-blue-800 whitespace-pre-wrap">&ldquo;<?= escape_trimmed_text($linkedHearingRemark) ?>&rdquo;</dd>
                             </div>
                         <?php endif; ?>
                     </dl>

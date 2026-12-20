@@ -153,8 +153,16 @@ ob_start();
                         <?= htmlspecialchars(date('F j, Y', strtotime($hearing['performed_at']))) ?>
                     </p>
                 <?php endif; ?>
-                <?php if (!empty($hearing['remarks'])): ?>
-                    <p class="text-xs italic text-emerald-700">&ldquo;<?= htmlspecialchars($hearing['remarks'], ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
+                <?php
+                $reportHearingRemark = (string) ($hearing['remarks'] ?? '');
+                $normalizedReportHearingRemark = strtolower(trim(preg_replace('/\s+/', ' ', $reportHearingRemark) ?? ''));
+                $automaticMfrReportHearingRemark = str_contains($normalizedReportHearingRemark, 'motion for reconsideration')
+                    && str_contains($normalizedReportHearingRemark, 'automatically approved')
+                    && str_contains($normalizedReportHearingRemark, 'no agenda')
+                    && str_contains($normalizedReportHearingRemark, 'hearing required');
+                ?>
+                <?php if ($reportHearingRemark !== '' && !$automaticMfrReportHearingRemark): ?>
+                    <p class="text-xs italic text-emerald-700">&ldquo;<?= htmlspecialchars($reportHearingRemark, ENT_QUOTES, 'UTF-8') ?>&rdquo;</p>
                 <?php endif; ?>
             </div>
 

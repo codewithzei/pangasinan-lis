@@ -21,6 +21,29 @@ class DocumentService
     protected PDO $pdo;
     private ?bool $hasPersistentResubmissionLineage = null;
 
+    public static function customDocumentTypeNameFromRemarks(?string $remarks): string
+    {
+        $remarks = (string) $remarks;
+        $prefix = 'Other document type: ';
+        $firstLine = explode("\n", $remarks, 2)[0];
+
+        return str_starts_with($firstLine, $prefix)
+            ? trim(substr($firstLine, strlen($prefix)))
+            : '';
+    }
+
+    public static function displayDocumentTypeName(string $documentTypeName, ?string $remarks): string
+    {
+        if (strcasecmp(trim($documentTypeName), 'Others') !== 0) {
+            return $documentTypeName;
+        }
+
+        $customName = self::customDocumentTypeNameFromRemarks($remarks);
+        return $customName !== ''
+            ? 'Others - ' . $customName
+            : $documentTypeName;
+    }
+
     /**
      * @param PDO|null $pdo Connection owned by the caller. Pass it whenever the
      *                      caller also opens a transaction: writing through a
@@ -124,13 +147,22 @@ class DocumentService
             $errors[] = 'Document type is required.';
         } else {
             $stmt = $this->pdo->prepare(
-                "SELECT id FROM document_types
+                "SELECT id, name FROM document_types
                   WHERE id = ? AND is_active = 1 AND is_deleted = 0 LIMIT 1"
             );
             $stmt->execute([$data['document_type_id']]);
-            if (!$stmt->fetch()) {
+            $documentType = $stmt->fetch();
+            if (!$documentType) {
                 $errors[] = 'Invalid or inactive document type selected.';
             } else {
+                if (strcasecmp(trim((string) $documentType['name']), 'Others') === 0) {
+                    $customDocumentTypeName = trim((string) ($data['custom_document_type_name'] ?? ''));
+                    if ($customDocumentTypeName === '') {
+                        $errors[] = 'Specify document type is required when Others is selected.';
+                    } elseif (mb_strlen($customDocumentTypeName) > 50) {
+                        $errors[] = 'Specified document type must not exceed 50 characters.';
+                    }
+                }
                 $errors = array_merge(
                     $errors,
                     $this->validateRequiredChecklistItems(
@@ -418,6 +450,21 @@ class DocumentService
                 );
             }
             $activeTermId = (int) $activeTerm['id'];
+
+            $selectedTypeStmt = $this->pdo->prepare(
+                'SELECT name FROM document_types WHERE id = ? AND is_active = 1 AND is_deleted = 0 LIMIT 1'
+            );
+            $selectedTypeStmt->execute([(int) $data['document_type_id']]);
+            $selectedType = $selectedTypeStmt->fetch();
+            if ($selectedType && strcasecmp(trim((string) $selectedType['name']), 'Others') === 0) {
+                $customDocumentTypeName = trim((string) ($data['custom_document_type_name'] ?? ''));
+                if ($customDocumentTypeName === '') {
+                    throw new RuntimeException('Specify document type is required when Others is selected.');
+                }
+                $remarks = trim((string) ($data['remarks'] ?? ''));
+                $data['remarks'] = 'Other document type: ' . $customDocumentTypeName
+                    . ($remarks !== '' ? "\n" . $remarks : '');
+            }
 
             $currentYear = (int) date('Y');
             $isResubmission = !empty($data['is_resubmission']);
@@ -1862,6 +1909,7 @@ class DocumentService
                 d.document_type_id,
                 d.tracking_number,
                 d.subject_matter,
+                d.remarks,
                 dt.name AS document_type_name,
                 outcome_status.name AS status_name,
                 pdd.proposed_number
@@ -1883,7 +1931,15 @@ class DocumentService
             LIMIT 50
         ");
         $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $documents = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($documents as &$document) {
+            $document['document_type_name'] = self::displayDocumentTypeName(
+                (string) ($document['document_type_name'] ?? ''),
+                $document['remarks'] ?? null
+            );
+        }
+        unset($document);
+        return $documents;
     }
 
     /**

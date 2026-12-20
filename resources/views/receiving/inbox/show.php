@@ -432,6 +432,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                                   placeholder="Enter the subject matter or title of the document"><?= htmlspecialchars(oldOrDoc('subject_matter', $old, $document)) ?></textarea>
                         <p class="mt-1 text-xs text-gray-500">Brief description or title of the document. Maximum 5000 characters.</p>
                     </div>
+                    <?php require __DIR__ . '/../../partials/subject-matter-revisions.php'; ?>
 
                     <!-- Document Type -->
                     <div>

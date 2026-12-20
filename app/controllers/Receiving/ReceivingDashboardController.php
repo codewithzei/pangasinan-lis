@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../services/DocumentService.php';
 
 class ReceivingDashboardController
 {
@@ -117,6 +118,7 @@ class ReceivingDashboardController
                 d.date_received,
                 d.created_at,
                 d.current_phase,
+                d.remarks,
                 dt.name AS document_type_name,
                 ds.name AS status
             FROM documents d
@@ -128,6 +130,13 @@ class ReceivingDashboardController
         ");
         $recentStmt->execute([$userId]);
         $recentDocuments = $recentStmt->fetchAll();
+        foreach ($recentDocuments as &$recentDocument) {
+            $recentDocument['document_type_name'] = DocumentService::displayDocumentTypeName(
+                (string) ($recentDocument['document_type_name'] ?? ''),
+                $recentDocument['remarks'] ?? null
+            );
+        }
+        unset($recentDocument);
 
         $stats = [
             'received_today' => (int) ($stats['received_today'] ?? 0),

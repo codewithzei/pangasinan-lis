@@ -292,6 +292,7 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                 <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Subject Matter</dt>
                 <dd class="mt-1 text-sm text-gray-900 whitespace-pre-wrap leading-6"><?= escape_trimmed_text($document['subject_matter'] ?? '—') ?></dd>
             </div>
+            <?php require __DIR__ . '/../../partials/subject-matter-revisions.php'; ?>
             <?php if (!empty($document['source_name'])): ?>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wide text-gray-400">Source</dt>
@@ -1121,6 +1122,12 @@ require __DIR__ . '/../../partials/mfr-relationship.php';
                         focusedIdx = -1;
                         var matching = items.filter(function (item) {
                             return String(item[nameField] || '').toLocaleLowerCase().indexOf(q) !== -1;
+                        });
+                        matching.sort(function (a, b) {
+                            var aSelected = selected.has(String(a[idField]));
+                            var bSelected = selected.has(String(b[idField]));
+                            if (aSelected !== bSelected) { return aSelected ? -1 : 1; }
+                            return 0;
                         });
                         if (!matching.length) {
                             var empty = document.createElement('div');

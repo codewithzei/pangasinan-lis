@@ -456,7 +456,17 @@ document.addEventListener('DOMContentLoaded', function () {
         setText('slipTrackingNumber', getText('trackingNumberPreview'));
         setText('slipAgency', sourceName);
         setText('slipSourceType', sourceType);
-        setText('slipDocumentType', getSelectedLabel('document_type_id'));
+        const documentTypeSelect = document.getElementById('document_type_id');
+        const documentTypeOption = documentTypeSelect
+            ? documentTypeSelect.options[documentTypeSelect.selectedIndex]
+            : null;
+        const isOthersDocumentType = documentTypeOption
+            && (documentTypeOption.dataset.documentTypeName || '').trim().toLowerCase() === 'others';
+        const customDocumentTypeName = getValue('custom_document_type_name').trim();
+        const documentTypeLabel = isOthersDocumentType && customDocumentTypeName
+            ? 'Others - ' + customDocumentTypeName
+            : getSelectedLabel('document_type_id');
+        setText('slipDocumentType', documentTypeLabel);
         setText('slipSubject', getValue('subject_matter'));
         setText('slipDateReceived', formattedDate);
         setText('slipTimeReceived', formattedTime);

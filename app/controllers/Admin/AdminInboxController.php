@@ -186,6 +186,7 @@ class AdminInboxController
                 d.tracking_number,
                 d.subject_matter,
                 d.document_type_id,
+                d.remarks,
                 dt.name                      AS document_type_name,
                 dt.badge_color               AS document_type_badge_color,
                 d.current_phase,
@@ -224,6 +225,13 @@ class AdminInboxController
         ");
         $listStmt->execute([...$params, $perPage, $offset]);
         $assignments = $listStmt->fetchAll();
+        foreach ($assignments as &$assignment) {
+            $assignment['document_type_name'] = DocumentService::displayDocumentTypeName(
+                (string) ($assignment['document_type_name'] ?? ''),
+                $assignment['remarks'] ?? null
+            );
+        }
+        unset($assignment);
 
         // ── Statistics cards (user-scoped) ────────────────────────────────────
         // Pending and returned counts include only unclaimed work for this role.
@@ -328,6 +336,10 @@ class AdminInboxController
             flash_set('error', 'Document not found.');
             redirect('admin/inbox');
         }
+        $document['document_type_name'] = DocumentService::displayDocumentTypeName(
+            (string) ($document['document_type_name'] ?? ''),
+            $document['remarks'] ?? null
+        );
 
         // ── Find the current Admin assignment for this document ───────────────
         // We need to look for PENDING assignments visible to this user OR

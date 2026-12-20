@@ -139,16 +139,16 @@ $hasFilter = $search !== '' || $filterDocType > 0;
             .referred-table td:nth-child(6) { width: 10%; }
 
             .for-opinion-table th:nth-child(1),
-            .for-opinion-table td:nth-child(1) { width: 16%; }
+            .for-opinion-table td:nth-child(1) { width: 15%; }
 
             .for-opinion-table th:nth-child(2),
             .for-opinion-table td:nth-child(2) { width: 24%; }
 
             .for-opinion-table th:nth-child(3),
-            .for-opinion-table td:nth-child(3) { width: 14%; }
+            .for-opinion-table td:nth-child(3) { width: 12%; }
 
             .for-opinion-table th:nth-child(4),
-            .for-opinion-table td:nth-child(4) { width: 32%; }
+            .for-opinion-table td:nth-child(4) { width: 35%; }
 
             .for-opinion-table th:nth-child(5),
             .for-opinion-table td:nth-child(5) { width: 14%; }
@@ -830,12 +830,12 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                 </td>
 
                                 <!-- Opinion office actions -->
-                                <td data-label="Offices" class="px-6 py-4">
-                                    <div class="mb-3 flex items-center justify-between gap-3 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                                        <span class="text-xs font-medium text-gray-600">Progress</span>
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-xs font-semibold text-gray-700"><?= $clearedCount ?>/<?= $totalOffices ?></span>
-                                            <div class="h-1.5 w-20 overflow-hidden rounded-full bg-gray-200">
+                                <td data-label="Offices" class="px-4 py-4">
+                                    <div class="mb-2 flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 px-2.5 py-1.5">
+                                        <span class="text-[11px] font-medium text-gray-600">Progress</span>
+                                        <div class="ml-auto flex items-center gap-2">
+                                            <span class="text-[11px] font-semibold text-gray-700"><?= $clearedCount ?>/<?= $totalOffices ?></span>
+                                            <div class="h-1.5 w-16 overflow-hidden rounded-full bg-gray-200">
                                                 <div class="h-full rounded-full transition-all <?= $allCleared ? 'bg-emerald-500' : 'bg-primary' ?>"
                                                      style="width:<?= $progressPct ?>%"></div>
                                             </div>
@@ -844,9 +844,10 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                     <?php if (empty($officeMap)): ?>
                                         <span class="text-xs text-gray-400">—</span>
                                     <?php else: ?>
-                                        <div class="min-w-0 space-y-1.5">
-                                            <?php foreach ($officeMap as $officeId => $end):
-                                                $officeId  = (int) $officeId;
+                                        <div class="min-w-0 space-y-1.5" data-office-section>
+                                            <?php
+                                            $officeIndex = 0;
+                                            foreach ($officeMap as $officeId => $end):
                                                 $oFullName = $end['office_name']      ?? '—';
                                                 $endNum    = (int) ($end['endorsement_number'] ?? 1);
                                                 $endId     = (int) ($end['endorsement_id']     ?? 0);
@@ -874,13 +875,13 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                                     default                  => ['bg-gray-50 border-gray-200',     'text-gray-600'],
                                                 };
                                             ?>
-                                                <div class="w-full rounded-xl border border-gray-200 bg-gray-50 p-3">
-                                                    <div class="flex min-w-0 flex-1 items-center justify-between gap-3">
+                                                <div class="w-full rounded-lg border border-gray-200 bg-white p-2.5 <?= $officeIndex >= 1 ? 'hidden' : '' ?>" data-office-extra="<?= $officeIndex >= 1 ? 'true' : 'false' ?>">
+                                                    <div class="flex min-w-0 items-start justify-between gap-2">
                                                         <div class="min-w-0 flex-1">
-                                                            <p class="break-words text-xs font-semibold leading-4 text-gray-800">
+                                                            <p class="break-words text-[11px] font-semibold leading-4 text-gray-800">
                                                                 <?= htmlspecialchars($oFullName) ?>
                                                             </p>
-                                                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                                            <div class="mt-1 flex flex-wrap items-center gap-1">
                                                                 <span class="text-[10px] text-gray-500">Endorsement #<?= $endNum ?></span>
                                                                 <span class="inline-flex rounded-full border px-2 py-0.5
                                                                              text-[10px] font-semibold <?= $chipBg ?> <?= $chipText ?>">
@@ -888,7 +889,7 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                                                 </span>
                                                             </div>
                                                             <?php if ($awaitingCurrent): ?>
-                                                                <p class="mt-1.5 text-[10px] leading-4 text-gray-500">
+                                                                <p class="mt-1 text-[10px] leading-4 text-gray-500">
                                                                     Awaiting opinion #<?= $endNum ?>
                                                                     <?php if ($lastSubmittedNumber !== null): ?>
                                                                         &middot; last submitted #<?= (int) $lastSubmittedNumber ?>
@@ -896,46 +897,39 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                                                 </p>
                                                             <?php endif; ?>
                                                         </div>
-                                                        <?php if (!($pending === 'SUBMIT_OPINION' || $pending === 'NEXT_ENDORSEMENT') && $endId > 0): ?>
+                                                        <?php if ($pending === 'SUBMIT_OPINION' && $endId > 0): ?>
                                                             <a href="<?= BASE_URL ?>/committee/referred/opinion?endorsement_id=<?= $endId ?>"
                                                                class="inline-flex shrink-0 items-center gap-1 rounded-md border border-gray-200 bg-white
                                                                       px-2.5 py-1.5 text-[11px] font-semibold text-gray-700
                                                                       transition hover:border-primary hover:bg-blue-50 hover:text-primary
                                                                       focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1">
-                                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5s8.268 2.943 9.542 7c-1.274 4.057-5.065 7-9.542 7s-8.268-2.943-9.542-7z"/>
-                                                                </svg>
-                                                                View
-                                                            </a>
-                                                        <?php endif; ?>
-                                                    </div>
-                                                    <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
-                                                        <?php if ($pending === 'SUBMIT_OPINION' && $endId > 0): ?>
-                                                            <a href="<?= BASE_URL ?>/committee/referred/opinion?endorsement_id=<?= $endId ?>"
-                                                               class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-[11px]
-                                                                      font-semibold text-white transition hover:bg-indigo-700
-                                                                      focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1">
-                                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                                                                </svg>
                                                                 Submit
                                                             </a>
                                                         <?php elseif ($pending === 'NEXT_ENDORSEMENT' && $endId > 0): ?>
                                                             <a href="<?= BASE_URL ?>/committee/referred/opinion?endorsement_id=<?= $endId ?>"
-                                                               class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50
-                                                                      px-2.5 py-1.5 text-[11px] font-semibold text-amber-800
-                                                                      transition hover:bg-amber-100 focus:outline-none
-                                                                      focus:ring-2 focus:ring-amber-500 focus:ring-offset-1">
-                                                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5-5 5M6 12h12"/>
-                                                                </svg>
+                                                               class="inline-flex shrink-0 items-center rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800">
                                                                 Issue #<?= $endNum + 1 ?>
+                                                            </a>
+                                                        <?php elseif ($endId > 0): ?>
+                                                            <a href="<?= BASE_URL ?>/committee/referred/opinion?endorsement_id=<?= $endId ?>"
+                                                               class="inline-flex shrink-0 items-center rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-gray-700 hover:border-primary hover:text-primary">
+                                                                View
                                                             </a>
                                                         <?php endif; ?>
                                                     </div>
                                                 </div>
-                                            <?php endforeach; ?>
+                                            <?php
+                                            $officeIndex++;
+                                            endforeach;
+                                            ?>
+                                            <?php if (count($officeMap) > 1): ?>
+                                                <button type="button"
+                                                        data-office-toggle
+                                                        aria-expanded="false"
+                                                        class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-gray-700 hover:border-primary hover:text-primary">
+                                                    Show all <?= count($officeMap) ?> offices
+                                                </button>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>
@@ -1055,14 +1049,15 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                         <?php if (!empty($officeMap)): ?>
                             <div class="mt-4">
                                 <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Opinion Offices</p>
-                                <div class="mt-2 space-y-2">
-                                    <?php foreach ($officeMap as $officeId => $office): ?>
-                                        <?php
+                                <div class="mt-2 space-y-2" data-office-section>
+                                    <?php
+                                    $officeIndex = 0;
+                                    foreach ($officeMap as $officeId => $office):
                                         $officeStatus = trim((string) ($office['display_status_name'] ?? $office['label'] ?? $office['display_opinion_type'] ?? 'Pending'));
                                         $officePending = $office['pending_action'] ?? null;
                                         $officeEndId = (int) ($office['endorsement_id'] ?? 0);
-                                        ?>
-                                        <div class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                    ?>
+                                        <div class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-center sm:justify-between <?= $officeIndex >= 1 ? 'hidden' : '' ?>" data-office-extra="<?= $officeIndex >= 1 ? 'true' : 'false' ?>">
                                             <div class="min-w-0">
                                                 <p class="break-words text-sm font-medium text-gray-800"><?= htmlspecialchars($office['office_name'] ?? 'Opinion Office') ?></p>
                                                 <p class="mt-1 text-xs text-gray-500"><?= htmlspecialchars($officeStatus) ?></p>
@@ -1087,7 +1082,18 @@ $hasFilter = $search !== '' || $filterDocType > 0;
                                                 <?php endif; ?>
                                             </div>
                                         </div>
-                                    <?php endforeach; ?>
+                                    <?php
+                                    $officeIndex++;
+                                    endforeach;
+                                    ?>
+                                    <?php if (count($officeMap) > 1): ?>
+                                        <button type="button"
+                                                data-office-toggle
+                                                aria-expanded="false"
+                                                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-primary hover:text-primary">
+                                            Show all <?= count($officeMap) ?> offices
+                                        </button>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -1674,6 +1680,28 @@ $hasFilter = $search !== '' || $filterDocType > 0;
             })();
         </script>
     <?php endif; ?>
+
+    <script>
+        (() => {
+            document.querySelectorAll('[data-office-section]').forEach((section) => {
+                const toggle = section.querySelector('[data-office-toggle]');
+                if (!toggle) return;
+
+                const extras = section.querySelectorAll('[data-office-extra="true"]');
+                const officeCount = section.querySelectorAll('[data-office-extra]').length;
+                let expanded = false;
+
+                toggle.addEventListener('click', () => {
+                    expanded = !expanded;
+                    extras.forEach((office) => office.classList.toggle('hidden', !expanded));
+                    toggle.setAttribute('aria-expanded', String(expanded));
+                    toggle.textContent = expanded
+                        ? 'Show less'
+                        : `Show all ${officeCount} offices`;
+                });
+            });
+        })();
+    </script>
 
 </div>
 

@@ -127,6 +127,7 @@ class ReceivingInboxController
                     d.tracking_number,
                     d.subject_matter,
                     d.document_type_id,
+                    d.remarks,
                     dt.name            AS document_type_name,
                     dt.badge_color     AS document_type_badge_color,
                     d.current_phase,
@@ -174,6 +175,7 @@ class ReceivingInboxController
                     d.tracking_number,
                     d.subject_matter,
                     d.document_type_id,
+                    d.remarks,
                     dt.name            AS document_type_name,
                     dt.badge_color     AS document_type_badge_color,
                     d.current_phase,
@@ -203,6 +205,13 @@ class ReceivingInboxController
         
         $listStmt->execute([...$params, $perPage, $offset]);
         $assignments = $listStmt->fetchAll();
+        foreach ($assignments as &$assignment) {
+            $assignment['document_type_name'] = DocumentService::displayDocumentTypeName(
+                (string) ($assignment['document_type_name'] ?? ''),
+                $assignment['remarks'] ?? null
+            );
+        }
+        unset($assignment);
 
         // Statistics for the dashboard cards
         $statsStmt = $this->pdo->prepare("
@@ -369,6 +378,10 @@ class ReceivingInboxController
             flash_set('error', 'Document not found.');
             redirect('receiving/inbox');
         }
+        $document['document_type_name'] = DocumentService::displayDocumentTypeName(
+            (string) ($document['document_type_name'] ?? ''),
+            $document['remarks'] ?? null
+        );
 
         // Accept both PENDING (returned, not yet accepted by Receiving) and
         // ACCEPTED (accepted, ready to edit) assignments.  COMPLETED assignments

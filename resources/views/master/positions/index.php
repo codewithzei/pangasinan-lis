@@ -103,7 +103,7 @@ $accent = $accent ?? 'primary';
     <section id="master-positions-list" class="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <?php
         $responsiveInboxId = 'master-positions-list';
-        $responsiveInboxLabels = ['Position', 'Abbreviation', 'Sort', 'Status', 'Actions'];
+        $responsiveInboxLabels = ['Position', 'Status', 'Actions'];
         require __DIR__ . '/../../partials/responsive-inbox-table.php';
         ?>
         <style>
@@ -221,8 +221,6 @@ $accent = $accent ?? 'primary';
                 <thead class="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="px-6 py-3 font-bold">Position</th>
-                        <th class="px-6 py-3 font-bold">Abbreviation</th>
-                        <th class="px-6 py-3 font-bold">Sort</th>
                         <th class="px-6 py-3 font-bold">Status</th>
                         <th class="px-6 py-3 font-bold text-right">Actions</th>
                     </tr>
@@ -230,7 +228,7 @@ $accent = $accent ?? 'primary';
                 <tbody class="divide-y divide-gray-100">
                     <?php if (empty($positions)): ?>
                         <tr class="inbox-empty-row">
-                            <td colspan="5" class="px-6 py-16 text-center">
+                            <td colspan="3" class="px-6 py-16 text-center">
                                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-shield-icon lucide-user-shield"><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="M22 17.5c0 2.499-1.75 3.749-3.83 4.474a.5.5 0 0 1-.335-.005c-2.085-.72-3.835-1.97-3.835-4.47V14a.5.5 0 0 1 .5-.499c1 0 2.25-.6 3.12-1.36a.6.6 0 0 1 .76-.001c.875.765 2.12 1.36 3.12 1.36a.5.5 0 0 1 .5.5z"/><circle cx="9" cy="7" r="4"/></svg>
                                 </div>
@@ -262,20 +260,6 @@ $accent = $accent ?? 'primary';
                                         <div class="mt-0.5 text-xs text-gray-500 line-clamp-1 max-w-lg"><?= htmlspecialchars($p['description']) ?></div>
                                     <?php endif; ?>
                                 </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <?php if (!empty($p['abbreviation'])): ?>
-                                    <span class="inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
-                                        <?= htmlspecialchars($p['abbreviation']) ?>
-                                    </span>
-                                <?php else: ?>
-                                    <span class="text-xs text-gray-400">—</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-6 py-4">
-                                <span class="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
-                                    #<?= (int)$p['sort_order'] ?>
-                                </span>
                             </td>
                             <td class="px-6 py-4">
                                 <?php if ($p['is_active']): ?>
